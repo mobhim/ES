@@ -493,6 +493,7 @@
     "am-h3": 13,
     "am-hero": 1,
     "am-hero-d": 1,
+    "am-hero-l": 1,
     "am-hero-n": 1,
     "am-hero-t": 1,
     "am-hint": 6,
@@ -540,7 +541,7 @@
     "mk-high": 2,
     "mk-low": 2,
     "mk-med": 1,
-    "more": 34,
+    "more": 35,
     "nav": 1,
     "pat": 1,
     "pitch": 1,
@@ -669,97 +670,97 @@
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',lo",
      "color": "#E5484D",
-     "line": 1292
+     "line": 1296
     },
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#C8600F",
-     "line": 1292
+     "line": 1296
     },
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#AD7A05",
-     "line": 1292
+     "line": 1296
     },
     {
      "code": "{crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#8B8070",
-     "line": 1292
+     "line": 1296
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'],",
      "color": "#7A6F60",
-     "line": 1294
+     "line": 1298
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['من",
      "color": "#AD7A05",
-     "line": 1294
+     "line": 1298
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['منخفض','متوس",
      "color": "#C8600F",
-     "line": 1294
+     "line": 1298
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['منخفض','متوسط','مرتفع'",
      "color": "#E5484D",
-     "line": 1294
+     "line": 1298
     },
     {
      "code": "ang)*r,g[1]+Math.cos(ang)*r*1.1],{radius:7,color:'#F1E8D7',weight:2,fillColor:HEX[s[0]],fi",
      "color": "#F1E8D7",
-     "line": 1317
+     "line": 1321
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','",
      "color": "#2A1F17",
-     "line": 1434
+     "line": 1438
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','",
      "color": "#6F4E33",
-     "line": 1434
+     "line": 1438
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#A99A6E",
-     "line": 1434
+     "line": 1438
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#5B5141",
-     "line": 1434
+     "line": 1438
     },
     {
      "code": "ol=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#8B8070",
-     "line": 1434
+     "line": 1438
     },
     {
      "code": "#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#9A7450",
-     "line": 1434
+     "line": 1438
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#2A1F17",
-     "line": 1457
+     "line": 1461
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#6F4E33",
-     "line": 1457
+     "line": 1461
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#A99A6E",
-     "line": 1457
+     "line": 1461
     },
     {
      "code": "دّلة بالبوليمر'], C=['var(--gold)','var(--teal)','#A99A6E'];",
      "color": "#A99A6E",
-     "line": 1460
+     "line": 1464
     }
    ],
    "icon_constants_sha256": {
@@ -769,71 +770,71 @@
    },
    "inline_styles_with_color_in_js_templates": [
     {
-     "line": 1247,
+     "line": 1251,
      "style": "color:${tcol[sevOf(a.p)[0]]}"
     },
     {
-     "line": 1249,
+     "line": 1253,
      "style": "color:var(--ink-2);font-size:12.5px"
     },
     {
-     "line": 1275,
+     "line": 1279,
      "style": "color:${d.n===dSel?'var(--brand)':col[riskLv(d.risk)]}"
     },
     {
-     "line": 1283,
+     "line": 1287,
      "style": "color:var(--ink-2)"
     },
     {
-     "line": 1284,
+     "line": 1288,
      "style": "color:var(--ink-2)"
     },
     {
-     "line": 1286,
+     "line": 1290,
      "style": "color:${tcol[sevOf(a.p)[0]]}"
     },
     {
-     "line": 1334,
+     "line": 1338,
      "style": "font-size:13px;color:var(--ink-2)"
     },
     {
-     "line": 1334,
+     "line": 1338,
      "style": "font-size:12.5px;color:var(--ink-2)"
     },
     {
-     "line": 1334,
+     "line": 1338,
      "style": "color:var(--ink-2);font-size:13px"
     },
     {
-     "line": 1377,
+     "line": 1381,
      "style": "font-size:13px;color:var(--ink-2)"
     },
     {
-     "line": 1396,
+     "line": 1400,
      "style": "color:var(--low)"
     },
     {
-     "line": 1402,
+     "line": 1406,
      "style": "color:var(--low)"
     },
     {
-     "line": 1440,
+     "line": 1444,
      "style": "background:${col[i%6]}"
     },
     {
-     "line": 1441,
+     "line": 1445,
      "style": "font-size:12px;color:var(--ink-2);margin-top:8px"
     },
     {
-     "line": 1458,
+     "line": 1462,
      "style": "color:var(--ink-2);font-size:12.5px"
     },
     {
-     "line": 1461,
+     "line": 1465,
      "style": "width:${c[k]}%;background:${C[i]}"
     },
     {
-     "line": 1547,
+     "line": 1551,
      "style": "color:var(--ink-2)"
     }
    ],
@@ -2519,7 +2520,7 @@
     "map": 1,
     "mapwrap": 1,
     "med": 0,
-    "more": 34,
+    "more": 35,
     "n": 0,
     "nav": 1,
     "note": 0,
@@ -2672,7 +2673,7 @@
    "views": [
     {
      "children": [
-      "div.am-hero#hero(div(p.am-hero-t p.am-hero-d ul.am-hero-n#heroN) button.btn.pri#tourGo(svg.ic))",
+      "div.am-hero#hero(div(p.am-hero-t p.am-hero-d ul.am-hero-n#heroN p.am-hero-l) button.btn.pri#tourGo(svg.ic))",
       "dl.figs#figs",
       "div.sec(div.head-row(h2 a.more[href=#alerts]) p.sub div.arcade#arc1 div.legend(span span span))",
       "div.cols(div.sec(div.head-row p.sub ul.rows#topAlerts) div.sec(div.head-row p.sub#topDistS div.fbars#topDist))",
@@ -3568,5 +3569,5 @@
    ]
   }
  },
- "strict_sha256": "256210178f68fb268f1d2679f4ff0c9f54002d9a06449c05c6c88432a66c3d70"
+ "strict_sha256": "7413d1ea26552028f3e58f5d05d3ade74a3f7648e41c79a06011e55b54a3259a"
 }

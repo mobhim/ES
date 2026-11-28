@@ -574,6 +574,8 @@ svg.ic{stroke-width:calc(var(--sh-icon-stroke) * 24 / 20)}
 .am-hero-n{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;margin:0;padding:0;font-size:13.5px;color:var(--ink-2)}
 .am-hero-n b{font-size:18px;font-weight:600;color:var(--ink);margin-inline-end:4px}
 .am-hero>.btn{flex:none;min-height:48px;padding-inline:20px}
+.am-hero-l{margin:6px 0 0;font-size:13.5px}
+.am-hero-l a{display:inline-flex;align-items:center;min-height:44px}
 .am-more{margin-top:14px;border-top:1px solid var(--line)}
 .am-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:15px}
 .am-more>summary::marker{color:var(--ink-2)}
@@ -583,7 +585,8 @@ svg.ic{stroke-width:calc(var(--sh-icon-stroke) * 24 / 20)}
 path.am-rc{stroke:var(--ink);fill:var(--ink)}
 :root[data-theme="dark"] .map .leaflet-tile-pane{filter:grayscale(1) sepia(.45) brightness(.62) contrast(1.05)}
 .map .leaflet-amReal-pane{z-index:410}
-.map .leaflet-amReal-pane svg{width:auto;height:auto}
+.map .leaflet-pane svg{width:auto;height:auto}
+#v-contractors th button{min-height:44px}
 .am-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 4px}
 .am-flow>div{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:13.5px;background:var(--surface)}
 .am-flow b{display:block;font-weight:600;font-size:14px;margin-bottom:2px}
@@ -644,6 +647,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
           <p class="am-hero-t"><b>صاهود</b> يتنبأ بأعطال طرق الأحساء مقطعاً مقطعاً قبل أن يصل البلاغ، ويقول لماذا، وما الإجراء الأعلى عائداً، ومن ينفّذه بجودة تصمد.</p>
           <p class="am-hero-d">ما لا تفعله الأنظمة المستوردة: يقرأ أرض الأحساء ومناخها، مثل تجمّع الأمطار في المقاطع المنخفضة والحرارة، ويقيّم المقاول بصمود إصلاحه لا بإغلاق البلاغ، ويتعلّم من تحقق المتطوعين في الميدان.</p>
           <ul class="am-hero-n" id="heroN"></ul>
+          <p class="am-hero-l"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>
         </div>
         <button class="btn pri" id="tourGo" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>ابدأ الجولة · دقيقتان</button>
       </div>
