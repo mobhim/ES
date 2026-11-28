@@ -496,7 +496,7 @@
     "am-hero-n": 1,
     "am-hero-t": 1,
     "am-hint": 6,
-    "am-more": 4,
+    "am-more": 5,
     "am-phases": 1,
     "am-pick": 5,
     "am-qr": 1,
@@ -668,97 +668,97 @@
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',lo",
      "color": "#E5484D",
-     "line": 1278
+     "line": 1280
     },
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#C8600F",
-     "line": 1278
+     "line": 1280
     },
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#AD7A05",
-     "line": 1278
+     "line": 1280
     },
     {
      "code": "{crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#8B8070",
-     "line": 1278
+     "line": 1280
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'],",
      "color": "#7A6F60",
-     "line": 1280
+     "line": 1282
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['من",
      "color": "#AD7A05",
-     "line": 1280
+     "line": 1282
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['منخفض','متوس",
      "color": "#C8600F",
-     "line": 1280
+     "line": 1282
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['منخفض','متوسط','مرتفع'",
      "color": "#E5484D",
-     "line": 1280
+     "line": 1282
     },
     {
      "code": "ang)*r,g[1]+Math.cos(ang)*r*1.1],{radius:7,color:'#F1E8D7',weight:2,fillColor:HEX[s[0]],fi",
      "color": "#F1E8D7",
-     "line": 1303
+     "line": 1305
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','",
      "color": "#2A1F17",
-     "line": 1420
+     "line": 1422
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','",
      "color": "#6F4E33",
-     "line": 1420
+     "line": 1422
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#A99A6E",
-     "line": 1420
+     "line": 1422
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#5B5141",
-     "line": 1420
+     "line": 1422
     },
     {
      "code": "ol=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#8B8070",
-     "line": 1420
+     "line": 1422
     },
     {
      "code": "#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#9A7450",
-     "line": 1420
+     "line": 1422
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#2A1F17",
-     "line": 1443
+     "line": 1445
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#6F4E33",
-     "line": 1443
+     "line": 1445
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#A99A6E",
-     "line": 1443
+     "line": 1445
     },
     {
      "code": "دّلة بالبوليمر'], C=['var(--gold)','var(--teal)','#A99A6E'];",
      "color": "#A99A6E",
-     "line": 1446
+     "line": 1448
     }
    ],
    "icon_constants_sha256": {
@@ -768,71 +768,71 @@
    },
    "inline_styles_with_color_in_js_templates": [
     {
-     "line": 1233,
+     "line": 1235,
      "style": "color:${tcol[sevOf(a.p)[0]]}"
     },
     {
-     "line": 1235,
+     "line": 1237,
      "style": "color:var(--ink-2);font-size:12.5px"
     },
     {
-     "line": 1261,
+     "line": 1263,
      "style": "color:${d.n===dSel?'var(--brand)':col[riskLv(d.risk)]}"
     },
     {
-     "line": 1269,
-     "style": "color:var(--ink-2)"
-    },
-    {
-     "line": 1270,
+     "line": 1271,
      "style": "color:var(--ink-2)"
     },
     {
      "line": 1272,
+     "style": "color:var(--ink-2)"
+    },
+    {
+     "line": 1274,
      "style": "color:${tcol[sevOf(a.p)[0]]}"
     },
     {
-     "line": 1320,
+     "line": 1322,
      "style": "font-size:13px;color:var(--ink-2)"
     },
     {
-     "line": 1320,
+     "line": 1322,
      "style": "font-size:12.5px;color:var(--ink-2)"
     },
     {
-     "line": 1320,
+     "line": 1322,
      "style": "color:var(--ink-2);font-size:13px"
     },
     {
-     "line": 1363,
+     "line": 1365,
      "style": "font-size:13px;color:var(--ink-2)"
     },
     {
-     "line": 1382,
+     "line": 1384,
      "style": "color:var(--low)"
     },
     {
-     "line": 1388,
+     "line": 1390,
      "style": "color:var(--low)"
     },
     {
-     "line": 1426,
+     "line": 1428,
      "style": "background:${col[i%6]}"
     },
     {
-     "line": 1427,
+     "line": 1429,
      "style": "font-size:12px;color:var(--ink-2);margin-top:8px"
     },
     {
-     "line": 1444,
+     "line": 1446,
      "style": "color:var(--ink-2);font-size:12.5px"
     },
     {
-     "line": 1447,
+     "line": 1449,
      "style": "width:${c[k]}%;background:${C[i]}"
     },
     {
-     "line": 1533,
+     "line": 1535,
      "style": "color:var(--ink-2)"
     }
    ],
@@ -2738,7 +2738,6 @@
       "div.cols(div.sec(h2 p.sub#mSub div.tw p) div.sec(h2 p.sub div.fbars#mLift))",
       "div.cols(div.sec(h2 p.sub div.fbars#mImp) div.sec(h2 p.sub div.tw))",
       "div.sec(h2 p.sub div.tw(table))",
-      "div.sec(h2 p.sub div.tw(table))",
       "div.sec(h2 p.sub div.am-up(label.btn.pri input#upFile[hidden] a.more) div#upOut)",
       "div.sec#realSec(h2(span.sev.s-low) p.sub div.tw(table) p.am-pick h3.am-h3 p.sub p.am-cite(a.more a.more[href=#map]))",
       "div.sec#hoodSec(h2(span.sev.s-low) p.sub div.tw(table) p.am-pick h3.am-h3 div.tw(table) p.am-cite h3.am-h3 p.sub(span) p.am-cite(a.more span))",
@@ -2746,6 +2745,7 @@
       "div.sec#realSrc(h2(span.sev.s-low) p.sub div.tw(table) p.am-cite)",
       "div.sec(h2 p.sub div.tw(table))",
       "div.sec(h2 p.sub div.cols(div div) p.am-cite)",
+      "div.sec(h2 p.sub details.am-more(summary div.tw))",
       "div.sec(h2 p.sub details.am-more(summary div.tw))"
      ],
      "view": "section.view#v-model"
@@ -3566,5 +3566,5 @@
    ]
   }
  },
- "strict_sha256": "72a87b12a1bc25acda385672a759c369ab9b76bd0d80e1bcb71bb1646f38197c"
+ "strict_sha256": "95a6db8d6225873fe0b6d84c9bcf08d99721111b6d6c1928d9d5ffebde723902"
 }
