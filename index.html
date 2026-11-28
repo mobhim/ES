@@ -804,6 +804,20 @@ svg.ic{stroke-width:calc(var(--sh-icon-stroke) * 24 / 20)}
         <div class="am-up"><label class="btn pri" for="upFile">اختيار ملف البلاغات (CSV)</label><input type="file" id="upFile" accept=".csv,text/csv" hidden><a class="more" href="data/templates/reports.csv" download>تنزيل القالب</a></div>
         <div id="upOut" aria-live="polite"></div>
       </div>
+      <div class="sec" style="margin-top:18px" id="realSec"><h2>اختبار على بلاغات الأمانة الحقيقية <span class="sev s-low">رقم رسمي</span></h2>
+        <p class="sub">بلاغات 940 المنشورة من أمانة الأحساء، 7 أرباع من يناير 2025 إلى سبتمبر 2026، بالتصنيف الرئيسي «الطرق والأرصفة»: 30,748 بلاغاً. قسمنا بلاغات كل منطقة على طول شبكتها في النموذج، وقارنّا الترتيب بمؤشر الخطورة الذي يحسبه النموذج.</p>
+        <div class="tw"><table style="min-width:0"><thead><tr><th>المنطقة</th><th>النموذج</th><th>البلاغات</th><th>لكل 100 كم</th></tr></thead><tbody>
+          <tr><td>الجفر</td><td>87</td><td>1,913</td><td><b style="font-weight:600">2,898</b></td></tr>
+          <tr><td>الهفوف</td><td>88</td><td>17,080</td><td><b style="font-weight:600">2,302</b></td></tr>
+          <tr><td>المبرز</td><td>78</td><td>6,476</td><td><b style="font-weight:600">1,877</b></td></tr>
+          <tr><td>العمران</td><td>29</td><td>1,207</td><td>1,006</td></tr>
+          <tr><td>العيون</td><td>31</td><td>1,863</td><td>736</td></tr>
+        </tbody></table></div>
+        <p class="am-pick">أعلى 3 مناطق في النموذج هي أعلى 3 في البلاغات الحقيقية، في كل ربع من الأرباع السبعة. معامل ارتباط الترتيب 0.8.</p>
+        <h3 class="am-h3">الحفريات والطرق</h3>
+        <p class="sub">ترتيب المناطق في تصاريح الحفر لكل كيلومتر قريب من ترتيبها في بلاغات الطرق: الجفر الأعلى في الاثنين، والعيون والعمران الأقل. وفي 2026 كان 1,637 بلاغ طرق من 13,069 (12.5%) مرتبطاً بالحفريات مباشرة، مثل هبوط مسار حفرية أو حفرية غير مؤمّنة. هذا ارتباط على مستوى المنطقة، ويدعم إدخال الحفريات سبباً جذرياً في النموذج، ولا يثبت السببية.</p>
+        <p class="am-cite">الحدود: خمس مناطق فقط، وحدود البلدية لا تطابق مناطق النموذج تماماً. شبكة النموذج للطرق الرئيسية والبلاغات لكل الشوارع. النموذج مدرَّب على المحاكاة، فهذا اختبار للترتيب لا لدقة كل مقطع. ملف الربع الثالث 2026 ناقص، وبلدية جواثا (2,061 بلاغاً) لا تقابلها منطقة في النموذج. المصدر: <a class="more" href="https://open.data.gov.sa/ar/datasets/view/974389dd-793c-4d30-a6d0-1e4352630de6" target="_blank" rel="noopener">بلاغات 940</a> و<a class="more" href="https://open.data.gov.sa/ar/datasets/view/d1983c66-0af7-4ff5-a5d3-ee937c74925e" target="_blank" rel="noopener">تصاريح الحفريات</a> في منصة البيانات المفتوحة، قُرئت في 28 نوفمبر 2026. <a class="more" href="https://github.com/mobhim/ES/blob/main/data/real/SOURCES.md" target="_blank" rel="noopener">الملفات ومصادرها</a></p>
+      </div>
       <div class="sec" style="margin-top:18px" id="gisSec"><h2>طبّقناه على خريطة الأمانة الجغرافية <span class="sev s-low">مطابقة حقيقية</span></h2>
         <p class="sub">قارنّا مقاطع النموذج بطبقة «الشوارع الرئيسية» في <a class="more" href="https://gis-2026.alhasa.gov.sa/portal/apps/webappviewer/index.html?id=56d562327701419887f54d61407b1f31" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>، منصة نظم المعلومات الجغرافية في الأمانة، في نطاق وسط الهفوف.</p>
         <div class="tw"><table style="min-width:0"><thead><tr><th>المقارنة</th><th>النتيجة</th></tr></thead><tbody>
@@ -828,7 +842,7 @@ svg.ic{stroke-width:calc(var(--sh-icon-stroke) * 24 / 20)}
             <li>استبدال المحاكاة ببلاغات البلدية يتم بأمر واحد <span dir="ltr">ml/ingest_reports.py</span>، وقد اختُبر ذهاباً وإياباً.</li>
           </ul></div>
           <div><h3 class="am-h3" style="margin-top:0">لا يثبت بعد</h3><ul class="am-steps">
-            <li>دقة التنبؤ على طرق الأحساء الفعلية. هذا يُقاس فقط على بلاغات الأمانة.</li>
+            <li>دقة التنبؤ مقطعاً مقطعاً. على مستوى المنطقة اتفق ترتيب النموذج مع بلاغات الأمانة الحقيقية، أما المقطع فيحتاج بلاغات بإحداثياتها.</li>
             <li>أوزان الأسباب الجذرية، لأن المحاكاة بُنيت بافتراضات عنها.</li>
             <li>أرقام العائد بالريال، لأن التكاليف افتراضية.</li>
           </ul></div>
@@ -878,6 +892,14 @@ svg.ic{stroke-width:calc(var(--sh-icon-stroke) * 24 / 20)}
           <tr><td>2025</td><td>السلع والخدمات</td><td>100,720,272 ر.س</td></tr>
         </tbody></table></div>
         <p class="am-cite">المصدر: «ميزانية الأمانة حسب العام»، <a class="more" href="https://www.alhasa.gov.sa/Pages/OpenData.aspx#library" target="_blank" rel="noopener">البيانات المفتوحة لأمانة الأحساء</a>. الملفات لا تفصّل حصة صيانة الطرق من الميزانية.</p>
+<h3 class="am-h3">بلاغات الطرق والحفريات <span class="sev s-low">رقم رسمي</span></h3>
+<div class="tw"><table style="min-width:0"><thead><tr><th>المؤشر</th><th>الرقم</th></tr></thead><tbody>
+  <tr><td>بلاغات 940 «الطرق والأرصفة»، يناير 2025 إلى سبتمبر 2026</td><td>30,748</td></tr>
+  <tr><td>منها في 2026: إصلاح الحفر وصيانة المطبات</td><td>6,452</td></tr>
+  <tr><td>منها في 2026: مرتبطة بالحفريات</td><td>1,637</td></tr>
+  <tr><td>تصاريح الحفريات، يناير 2025 إلى يونيو 2026</td><td>11,818 (60% لشبكة الكهرباء)</td></tr>
+</tbody></table></div>
+<p class="am-cite">المصدر: ملفات بلاغات 940 وتصاريح الحفريات التي تنشرها أمانة الأحساء في <a class="more" href="https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1" target="_blank" rel="noopener">منصة البيانات المفتوحة</a>. ملف الربع الثالث 2026 ناقص.</p>
         <p class="am-cite">رقم منشور: عالجت أمانة الأحساء «أكثر 15000 بلاغٍ بلدي» في ربع سنة واحد، لكل أنواع البلاغات لا الطرق وحدها (<a class="more" href="https://www.spa.gov.sa/2368510" target="_blank" rel="noopener">وكالة الأنباء السعودية</a>). لم نجد رقماً منشوراً لبلاغات الطرق وحدها.</p>
       </div>
 
