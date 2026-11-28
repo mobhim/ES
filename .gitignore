@@ -8,3 +8,7 @@ __pycache__/
 
 # SAHOOD guide page renders used only for matching during the re-skin (21MB); the site uses brand/assets/
 brand/reference/
+
+# raw open data files (local only; source: national open data platform)
+data/real/open-data/
+data/real/SOURCES.md

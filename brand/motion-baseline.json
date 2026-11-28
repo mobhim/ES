@@ -215,8 +215,8 @@
     "--high-f": 9,
     "--high-soft": 1,
     "--hover": 1,
-    "--ink": 20,
-    "--ink-2": 55,
+    "--ink": 22,
+    "--ink-2": 56,
     "--line": 30,
     "--low": 7,
     "--low-f": 7,
@@ -488,7 +488,7 @@
     "#291F16"
    ],
    "static_class_counts": {
-    "am-cite": 12,
+    "am-cite": 13,
     "am-flow": 1,
     "am-h3": 9,
     "am-hero": 1,
@@ -501,6 +501,7 @@
     "am-pick": 3,
     "am-qr": 1,
     "am-range": 1,
+    "am-real": 1,
     "am-sens": 1,
     "am-steps": 3,
     "am-tl": 1,
@@ -512,7 +513,7 @@
     "arcade": 2,
     "arr": 2,
     "brand": 1,
-    "btn": 10,
+    "btn": 11,
     "caps": 1,
     "cnt": 1,
     "col": 3,
@@ -618,6 +619,7 @@
     "q",
     "rBody",
     "realSec",
+    "realT",
     "sF",
     "sN",
     "sS",
@@ -663,97 +665,97 @@
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',lo",
      "color": "#E5484D",
-     "line": 1213
+     "line": 1216
     },
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#C8600F",
-     "line": 1213
+     "line": 1216
     },
     {
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#AD7A05",
-     "line": 1213
+     "line": 1216
     },
     {
      "code": "{crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};",
      "color": "#8B8070",
-     "line": 1213
+     "line": 1216
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'],",
      "color": "#7A6F60",
-     "line": 1215
+     "line": 1218
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['من",
      "color": "#AD7A05",
-     "line": 1215
+     "line": 1218
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['منخفض','متوس",
      "color": "#C8600F",
-     "line": 1215
+     "line": 1218
     },
     {
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['منخفض','متوسط','مرتفع'",
      "color": "#E5484D",
-     "line": 1215
+     "line": 1218
     },
     {
      "code": "ang)*r,g[1]+Math.cos(ang)*r*1.1],{radius:7,color:'#F1E8D7',weight:2,fillColor:HEX[s[0]],fi",
      "color": "#F1E8D7",
-     "line": 1238
+     "line": 1241
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','",
      "color": "#2A1F17",
-     "line": 1355
+     "line": 1358
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','",
      "color": "#6F4E33",
-     "line": 1355
+     "line": 1358
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#A99A6E",
-     "line": 1355
+     "line": 1358
     },
     {
      "code": "const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#5B5141",
-     "line": 1355
+     "line": 1358
     },
     {
      "code": "ol=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#8B8070",
-     "line": 1355
+     "line": 1358
     },
     {
      "code": "#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];",
      "color": "#9A7450",
-     "line": 1355
+     "line": 1358
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#2A1F17",
-     "line": 1378
+     "line": 1381
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#6F4E33",
-     "line": 1378
+     "line": 1381
     },
     {
      "code": "curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);",
      "color": "#A99A6E",
-     "line": 1378
+     "line": 1381
     },
     {
      "code": "دّلة بالبوليمر'], C=['var(--gold)','var(--teal)','#A99A6E'];",
      "color": "#A99A6E",
-     "line": 1381
+     "line": 1384
     }
    ],
    "icon_constants_sha256": {
@@ -763,68 +765,72 @@
    },
    "inline_styles_with_color_in_js_templates": [
     {
-     "line": 1168,
+     "line": 1171,
      "style": "color:${tcol[sevOf(a.p)[0]]}"
     },
     {
-     "line": 1170,
+     "line": 1173,
      "style": "color:var(--ink-2);font-size:12.5px"
     },
     {
-     "line": 1196,
+     "line": 1199,
      "style": "color:${d.n===dSel?'var(--brand)':col[riskLv(d.risk)]}"
     },
     {
-     "line": 1204,
-     "style": "color:var(--ink-2)"
-    },
-    {
-     "line": 1205,
-     "style": "color:var(--ink-2)"
-    },
-    {
      "line": 1207,
+     "style": "color:var(--ink-2)"
+    },
+    {
+     "line": 1208,
+     "style": "color:var(--ink-2)"
+    },
+    {
+     "line": 1210,
      "style": "color:${tcol[sevOf(a.p)[0]]}"
     },
     {
-     "line": 1255,
+     "line": 1258,
      "style": "font-size:13px;color:var(--ink-2)"
     },
     {
-     "line": 1255,
+     "line": 1258,
      "style": "font-size:12.5px;color:var(--ink-2)"
     },
     {
-     "line": 1255,
+     "line": 1258,
      "style": "color:var(--ink-2);font-size:13px"
     },
     {
-     "line": 1298,
+     "line": 1301,
      "style": "font-size:13px;color:var(--ink-2)"
     },
     {
-     "line": 1317,
+     "line": 1320,
      "style": "color:var(--low)"
     },
     {
-     "line": 1323,
+     "line": 1326,
      "style": "color:var(--low)"
     },
     {
-     "line": 1361,
+     "line": 1364,
      "style": "background:${col[i%6]}"
     },
     {
-     "line": 1362,
+     "line": 1365,
      "style": "font-size:12px;color:var(--ink-2);margin-top:8px"
     },
     {
-     "line": 1379,
+     "line": 1382,
      "style": "color:var(--ink-2);font-size:12.5px"
     },
     {
-     "line": 1382,
+     "line": 1385,
      "style": "width:${c[k]}%;background:${C[i]}"
+    },
+    {
+     "line": 1449,
+     "style": "color:var(--ink-2)"
     }
    ],
    "other_functions_sha256": {
@@ -837,7 +843,7 @@
     "overview": "83d6cf126c86884e30aa302229e689e51ed77a7fbc8452b6f0ffe2950ce6de67",
     "roadsExtras": "d18872ede08194e75eaf1b51e86a25c2c78c653b45926f04ef34fa71ba037797"
    },
-   "script_sha256_color_masked": "dd560a2ebfa35ec4802fdcde8071853eb54dcefa7e709fe23af7c42d70cabd6d"
+   "script_sha256_color_masked": "ba12651fbafaaf100c457f2d08b6baadab61b33a9dbd3cd5b9f084f552a98b3e"
   }
  },
  "signature_version": 1,
@@ -2465,7 +2471,7 @@
     "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
    ],
    "hook_class_counts_in_static_html": {
-    "am-cite": 12,
+    "am-cite": 13,
     "am-err": 0,
     "am-gis": 0,
     "am-hero": 1,
@@ -2476,7 +2482,7 @@
     "b": 0,
     "bay": 0,
     "brand": 1,
-    "btn": 10,
+    "btn": 11,
     "bump": 0,
     "caps": 1,
     "chip": 0,
@@ -2606,6 +2612,7 @@
     "probSec": "div",
     "q": "input",
     "rBody": "tbody",
+    "realT": "button",
     "sF": "b",
     "sN": "b",
     "sS": "b",
@@ -2673,7 +2680,7 @@
      "children": [
       "p.lede",
       "div.filters#mapChips",
-      "div.mapwrap(div.sec(div.map#map div.legend) div.sec.dp#dp)"
+      "div.mapwrap(div.sec(div.map#map div.legend div.am-real) div.sec.dp#dp)"
      ],
      "view": "section.view#v-map"
     },
@@ -2729,7 +2736,7 @@
       "div.sec(h2 p.sub div.tw(table))",
       "div.sec(h2 p.sub div.tw(table))",
       "div.sec(h2 p.sub div.am-up(label.btn.pri input#upFile[hidden] a.more) div#upOut)",
-      "div.sec#realSec(h2(span.sev.s-low) p.sub div.tw(table) p.am-pick h3.am-h3 p.sub p.am-cite(a.more a.more a.more))",
+      "div.sec#realSec(h2(span.sev.s-low) p.sub div.tw(table) p.am-pick h3.am-h3 p.sub p.am-cite(a.more a.more[href=#map]))",
       "div.sec#gisSec(h2(span.sev.s-low) p.sub(a.more) div.tw(table) p.am-pick(a.more) p.am-cite)",
       "div.sec(h2 p.sub div.tw(table))",
       "div.sec(h2 p.sub div.cols(div div) p.am-cite)",
@@ -3145,6 +3152,7 @@
     "probSec",
     "q",
     "rBody",
+    "realT",
     "sF",
     "sN",
     "sS",
@@ -3277,6 +3285,7 @@
     "#probSec",
     "#q",
     "#rBody",
+    "#realT",
     "#sF",
     "#sN",
     "#sS",
@@ -3551,5 +3560,5 @@
    ]
   }
  },
- "strict_sha256": "1adfd7f9be7ed5dea3ed63ed33923f9b404ed67552d0c87f0247942182f8587b"
+ "strict_sha256": "fdff90d1b103133f90c1feb807e4c206569324f4e4d134250ff6b764d7e48912"
 }
