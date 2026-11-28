@@ -581,6 +581,7 @@ svg.ic{stroke-width:calc(var(--sh-icon-stroke) * 24 / 20)}
 .am-real{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
 .am-real .am-cite{margin:0}
 path.am-rc{stroke:var(--ink);fill:var(--ink)}
+:root[data-theme="dark"] .map .leaflet-tile-pane{filter:grayscale(1) sepia(.45) brightness(.62) contrast(1.05)}
 .map .leaflet-amReal-pane{z-index:410}
 .map .leaflet-amReal-pane svg{width:auto;height:auto}
 .am-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 4px}
@@ -1439,6 +1440,26 @@ const gisLink=e=>{
   c.appendChild(document.createElement('br')); c.appendChild(a);
 };
 if(window.L){ L.Map.addInitHook(function(){ this.on('popupopen',gisLink) }); if(typeof LM!=='undefined'&&LM) LM.on('popupopen',gisLink) }
+/* base map from the Amanah GIS explorer: the same imagery basemap, with the Amanah's boundaries and street centrelines on top */
+const AMS='https://gis-2025.alhasa.gov.sa/server/rest/services/AlhasaGeographicalExplorer/';
+const AmTile=window.L&&L.TileLayer.extend({ getTileUrl(c){
+  const s=this.getTileSize(), m=this._map, a=L.CRS.EPSG3857.project(m.unproject(c.scaleBy(s),c.z)), b=L.CRS.EPSG3857.project(m.unproject(c.add([1,1]).scaleBy(s),c.z));
+  return this._url+'&bbox='+[a.x,b.y,b.x,a.y].map(v=>v.toFixed(1)).join(',')+'&size='+s.x+','+s.y } });
+const amExp=(svc,show)=>AMS+svc+'/MapServer/export?bboxSR=3857&imageSR=3857&format=png32&transparent=true&f=image&layers=show:'+show;
+/* the Amanah's district and municipality layers are filled polygons; redraw them as outlines with district names */
+const amOl=(c,w)=>({type:'simple',symbol:{type:'esriSFS',style:'esriSFSNull',outline:{type:'esriSLS',style:'esriSLSSolid',color:c,width:w}}});
+const amDL=JSON.stringify([{id:4,source:{type:'mapLayer',mapLayerId:4},drawingInfo:{renderer:amOl([255,255,255,230],2)}},
+  {id:3,source:{type:'mapLayer',mapLayerId:3},drawingInfo:{renderer:amOl([255,255,255,170],.8),showLabels:true,labelingInfo:[{labelExpression:'[NAME]',labelPlacement:'esriServerPolygonPlacementAlwaysHorizontal',maxScale:0,minScale:40000,
+    symbol:{type:'esriTS',color:[255,255,255,255],haloSize:1.5,haloColor:[42,31,23,200],font:{family:'Arial',size:10,weight:'bold'}}}]}}]);
+const amBase=map=>{
+  map.eachLayer(l=>{ if(l._url&&/openstreetmap/.test(l._url)) map.removeLayer(l) });
+  if(map._amBase) return; map._amBase=true;
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'صور فضائية: Esri World Imagery'}).addTo(map);
+  new AmTile(AMS+'Administrative/MapServer/export?bboxSR=3857&imageSR=3857&format=png32&transparent=true&f=image&dynamicLayers='+encodeURIComponent(amDL),{tileSize:512,maxZoom:19,attribution:'الحدود والشوارع: <a href="'+GIS+'" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي، أمانة الأحساء</a>'}).addTo(map);
+  new AmTile(amExp('Roads_and_Streets','1'),{tileSize:512,minZoom:13,maxZoom:19}).addTo(map);
+  if($('#mapNote')) $('#mapNote').textContent='الخريطة من مستكشف الأحساء الجغرافي لأمانة الأحساء. مقاطع النموذج من شبكة OpenStreetMap، ومستوى الخطورة ناتج النموذج على بيانات محاكاة، وهو ترتيب نسبي داخل الشبكة.';
+};
+if(window.L){ L.Map.addInitHook(function(){ this.on('layeradd',e=>{ if(e.layer._url&&/openstreetmap/.test(e.layer._url)) Promise.resolve().then(()=>amBase(this)) }) }); if(typeof LM!=='undefined'&&LM) amBase(LM) }
 /* real road reports per area (Amanah 940 reports and excavation permits, national open data platform) */
 window.REAL={"src": "بيانات من المنصة الوطنية للبيانات المفتوحة", "url": "https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1", "quarters": ["2025-q1", "2025-q2", "2025-q3", "2025-q4", "2026-q1", "2026-q2", "2026-q3"], "areas": [{"n": "الهفوف", "ll": [25.379, 49.587], "road": 17080, "q": [1630, 2156, 3012, 3692, 2137, 3059, 1394], "pot26": 3116, "exc": 5837, "excKm": 634, "risk": 88, "per100": 2302}, {"n": "المبرز", "ll": [25.41, 49.581], "road": 6476, "q": [723, 795, 1383, 987, 935, 1122, 531], "pot26": 1290, "exc": 2338, "excKm": 203, "risk": 78, "per100": 1877}, {"n": "الجفر", "ll": [25.379, 49.722], "road": 1913, "q": [161, 210, 261, 264, 346, 492, 179], "pot26": 625, "exc": 1131, "excKm": 80, "risk": 87, "per100": 2898}, {"n": "جواثا", "ll": [25.4551, 49.6518], "road": 2061, "q": [147, 166, 192, 316, 459, 556, 225], "pot26": 669, "exc": 701, "excKm": 78, "risk": null, "per100": null}, {"n": "العيون", "ll": [25.603, 49.565], "road": 1863, "q": [174, 238, 235, 238, 293, 501, 184], "pot26": 428, "exc": 1065, "excKm": 104, "risk": 31, "per100": 736}, {"n": "العمران", "ll": [25.456, 49.705], "road": 1207, "q": [96, 159, 172, 188, 210, 275, 107], "pot26": 288, "exc": 369, "excKm": 14, "risk": 29, "per100": 1006}]};
 const realLayer=()=>{
