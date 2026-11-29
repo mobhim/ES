@@ -7,7 +7,8 @@
 //
 // What is sent: the observation bundle (photo statistics, the box, and the depth result in
 // relative units and pixels; no centimetres, no image), plus, only if the user ticks it, a
-// 768 px copy with faces and plates blurred. The access code stays in memory only.
+// 768 px copy with faces and plates blurred. The access code is kept on this device only
+// (localStorage), sent as a header to the agent, and cleared by «تسجيل خروج» or a 401.
 // When the server's model is external (Gemini), the page asks first and sends the answer as
 // consent.external_llm; the server enforces it and keeps everything local without a yes.
 
@@ -20,15 +21,30 @@ const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const LOCAL = LOCAL_HOSTS.includes(location.hostname) || location.hostname.endsWith('.trycloudflare.com');
 const API = !LOCAL && CONFIG.AGENT_API ? new URL(CONFIG.AGENT_API) : new URL('../api/', import.meta.url);
 
-let code = null;
-export function setCode(c) { code = (c || '').trim() || null; }
+// The access code: asked once per device, only when an agent feature needs it, kept in
+// localStorage on this device (never in the address, never logged), removed by «تسجيل خروج» or
+// when the server answers 401. Storage can be unavailable (private mode): then memory only.
+const CODE_KEY = 'rased.agentCode';
+const store = {
+  get() { try { return localStorage.getItem(CODE_KEY); } catch { return null; } },
+  set(v) { try { if (v) localStorage.setItem(CODE_KEY, v); else localStorage.removeItem(CODE_KEY); } catch { /* memory only */ } },
+};
+const valid = (c) => (typeof c === 'string' && c.trim().length >= 8 && c.trim().length <= 200 && !/\s/.test(c.trim()) ? c.trim() : null);
+let code = valid(store.get());
+const codeListeners = new Set();
+export function setCode(c) {
+  code = valid(c);
+  store.set(code);
+  for (const fn of codeListeners) { try { fn(!!code); } catch { /* ignore */ } }
+}
 export function hasCode() { return !!code; }
+export function clearCode() { setCode(null); }
+/** Subscribe to "a code is saved / not saved"; returns an unsubscribe function. */
+export function onCodeChange(fn) { codeListeners.add(fn); return () => codeListeners.delete(fn); }
 
-/** Pick up a code passed as #code=… (the fragment never reaches a server), then drop it. */
-export function codeFromFragment() {
-  const m = /(?:^|[#&])code=([\w-]{8,200})/.exec(location.hash);
-  if (!m) return false;
-  setCode(m[1]);
+/** Codes are never taken from the address: an old «#code=…» link is removed unused. */
+export function dropCodeFromAddress() {
+  if (!/(?:^|[#&])code=/.test(location.hash)) return false;
   history.replaceState(null, '', location.pathname + location.search);
   return true;
 }
