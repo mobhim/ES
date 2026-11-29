@@ -5,6 +5,11 @@ export const CONFIG = Object.freeze({
   // Accurate mode (server). Empty in Phase 1: everything runs on the device.
   API_BASE_URL: '',
 
+  // Hosted agent (Azure App Service, ES-rased AZURE_SUMMARY.md), used on GitHub Pages only.
+  // A public address, no secret: the agent itself requires an access code. The same origin must
+  // be in index.html's CSP connect-src. Empty = no agent on GitHub Pages.
+  AGENT_API: 'https://rased-agent-ahsa.azurewebsites.net/api/',
+
   // Upload limits checked on the device before anything is decoded.
   MAX_FILE_MB: 25,
   MAX_PIXELS: 40_000_000,

@@ -1,8 +1,9 @@
-// Client for the Rased agent server (ES-rased backend). Opt-in, same origin only.
+// Client for the Rased agent server (ES-rased backend). Opt-in.
 //
-// The page never talks to another host: the agent is reached at ./api/ on the page's own
-// origin, which scripts/serve.py --api proxies to the local backend. On GitHub Pages there is
-// no ./api/, nothing is probed, and the page stays fully on-device.
+// Locally the agent is reached at ./api/ on the page's own origin (scripts/serve.py --api
+// proxies it). On GitHub Pages it is the hosted agent named in CONFIG.AGENT_API, the only other
+// host the page's CSP allows; with it empty, nothing is probed and the page stays on-device.
+// The on-device analysis never depends on it.
 //
 // What is sent: the observation bundle (photo statistics, the box, and the depth result in
 // relative units and pixels; no centimetres, no image), plus, only if the user ticks it, a
@@ -10,9 +11,14 @@
 // When the server's model is external (Gemini), the page asks first and sends the answer as
 // consent.external_llm; the server enforces it and keeps everything local without a yes.
 
+import { CONFIG } from './config.js';
+
 const QS = new URLSearchParams(location.search);
-const API = new URL('../api/', import.meta.url);
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+// On the presenter's machine and through a tunnel the agent is same-origin (serve.py --api);
+// on GitHub Pages it is the hosted agent in CONFIG.AGENT_API (allowed by the page's CSP).
+const LOCAL = LOCAL_HOSTS.includes(location.hostname) || location.hostname.endsWith('.trycloudflare.com');
+const API = !LOCAL && CONFIG.AGENT_API ? new URL(CONFIG.AGENT_API) : new URL('../api/', import.meta.url);
 
 let code = null;
 export function setCode(c) { code = (c || '').trim() || null; }
@@ -27,10 +33,10 @@ export function codeFromFragment() {
   return true;
 }
 
-/** Only where a backend can exist: the presenter's machine or a quick tunnel, or ?agent=1. */
+/** Only where a backend can exist: local, a quick tunnel, the hosted agent, or ?agent=1. */
 function mayProbe() {
   if (QS.get('agent') === '0' || QS.has('demo')) return false;
-  return QS.get('agent') === '1' || LOCAL_HOSTS.includes(location.hostname) || location.hostname.endsWith('.trycloudflare.com');
+  return QS.get('agent') === '1' || LOCAL || !!CONFIG.AGENT_API;
 }
 
 let healthPromise = null;
