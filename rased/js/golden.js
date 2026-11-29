@@ -5,9 +5,10 @@
 // Recordings (schema rased.golden/1): <name>.json (metadata + recorded agent response) and
 // <name>.bin (crop depth, uint16 little-endian, value = lo + (hi − lo)·q/65535, row-major W×H).
 //   demo/golden/cprid-2.*            public CPRID sample (CC BY 4.0), shipped with the page;
-//   demo_local/golden-granada-04.*   the presenter's own Al-Ahsa photo, local only (git-ignored,
-//                                    never served by serve.py --public).
-import { DEMOS, loadLocalDemos } from './demo.js';
+//   demo_local/golden-granada-04.*   recording for the public Al-Ahsa photo granada-04; the
+//                                    recording itself stays local (git-ignored, never served by
+//                                    serve.py --public).
+import { ALAHSA_DEMOS, DEMOS, loadLocalDemos } from './demo.js';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
@@ -31,7 +32,8 @@ export async function loadGolden() {
     try {
       const g = await fetchPair('demo_local/golden-granada-04');
       if (g) {
-        const d = (await loadLocalDemos()).find((x) => x.id === g.meta.demo_id);
+        // granada-04's photo is public now; its recording stays local.
+        const d = [...ALAHSA_DEMOS, ...(await loadLocalDemos())].find((x) => x.id === g.meta.demo_id);
         if (d) return { ...g, demo: { ...d, golden: true } };
       }
     } catch { /* fall through to the public recording */ }

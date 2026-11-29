@@ -9,7 +9,7 @@ import { measurePothole, scaleFromReference, DEFAULT_FOCAL_FRACTION } from './ge
 import { classifyRange, SEVERITY_AR, TREATMENT } from './rules.js';
 import { loadCosts, estimateCost } from './cost.js';
 import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } from './scale.js';
-import { DEMOS, loadLocalDemos } from './demo.js';
+import { ALAHSA_CREDIT, ALAHSA_DEMOS, DEMOS, loadLocalDemos } from './demo.js';
 import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor } from './report.js';
 import { detectPotholes } from './detector.js';
 import { localPhases, agentPhases, renderTimeline } from './timeline.js';
@@ -960,6 +960,14 @@ function init() {
     b.addEventListener('click', () => takeDemo(d));
     return b;
   };
+  // Al-Ahsa first, each with its credit under it (a link next to the button, never inside it).
+  $('#alahsaDemos').replaceChildren(...ALAHSA_DEMOS.map((d) => {
+    const item = document.createElement('div'); item.className = 'demo-item';
+    const a = document.createElement('a'); a.className = 'credit'; a.href = d.post; a.rel = 'noopener noreferrer';
+    a.textContent = ALAHSA_CREDIT.text;
+    item.append(demoButton(d, d.title, d.size.w, d.size.h), a);
+    return item;
+  }));
   $('#demos').replaceChildren(...DEMOS.map((d, i) => demoButton(d, `مثال ${i + 1}`, 1024, 568)));
   // Real Al-Ahsa photos appear only where demo_local/ exists (the presenter's machine).
   loadLocalDemos().then((list) => {

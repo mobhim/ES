@@ -156,6 +156,10 @@ label.btn:focus-within { outline: 2px solid var(--beige); outline-offset: 2px; }
 
 .demos.local { grid-template-columns: repeat(4, 1fr); margin-bottom: var(--s2); }
 .demos.local img { aspect-ratio: 3 / 4; }
+.demo-item { display: grid; gap: 6px; align-content: start; }
+.demo-item .demo { width: 100%; }
+.demo-item .credit { font-size: 12px; line-height: 1.5; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.demo-item .credit:hover { color: var(--beige); }
 @media (max-width: 480px) { .demos.local { grid-template-columns: repeat(2, 1fr); } }
 #viewerNote { margin-top: var(--s1); }
 .retake { margin-bottom: var(--s3); }

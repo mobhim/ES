@@ -1,6 +1,23 @@
-// Demo samples: frames from the CPRID dataset (CC BY 4.0), cropped and re-encoded.
-// The pothole boxes come from the dataset's own pothole masks. No reference object is used:
-// like a real report, the scale comes from the marker-free estimate (js/scale.js).
+// Demo samples. Al-Ahsa first: public photos from X under the hashtag #الراصد_المعتمد
+// (launched by Amanat Al-Ahsa), published here by the owner's decision with a credit under each
+// and removal on request. Then CPRID frames (CC BY 4.0), cropped and re-encoded; their pothole
+// boxes come from the dataset's own masks. No reference object is used: like a real report, the
+// scale comes from the marker-free estimate (js/scale.js).
+
+/** Credit shown under every Al-Ahsa example and in «المواصفات». */
+export const ALAHSA_CREDIT = {
+  text: 'المصدر: منصة X، وسم #الراصد_المعتمد (أطلقته أمانة الأحساء)',
+  hashtagUrl: 'https://x.com/hashtag/الراصد_المعتمد',
+};
+
+// Granada, Al-Hofuf: one public post. Boxes are in original pixels (`size`), scaled on load.
+const GRANADA_POST = 'https://x.com/i/status/2048472980045336983';
+export const ALAHSA_DEMOS = [
+  { id: 'granada-04', kind: 'alahsa', src: 'demo/granada_04_pothole_alligator.jpg', title: 'حفرة مع تشقق تمساحي', size: { w: 1320, h: 1760 }, box: { x: 420, y: 860, w: 600, h: 560 }, post: GRANADA_POST },
+  { id: 'granada-03', kind: 'alahsa', src: 'demo/granada_03_manhole_pothole.jpg', title: 'حفرة بجانب غطاء', size: { w: 1320, h: 1760 }, box: { x: 600, y: 890, w: 360, h: 190 }, post: GRANADA_POST },
+  { id: 'granada-01', kind: 'alahsa', src: 'demo/granada_01_manhole_crack.jpg', title: 'تشقق حول غطاء', size: { w: 1320, h: 1760 }, box: { x: 480, y: 800, w: 540, h: 340 }, post: GRANADA_POST },
+  { id: 'granada-02', kind: 'alahsa', src: 'demo/granada_02_street.jpg', title: 'شارع بعدة حفر', size: { w: 1320, h: 1760 }, box: { x: 600, y: 960, w: 400, h: 250 }, post: GRANADA_POST },
+];
 
 export const DEMOS = [
   { id: 'cprid-1', kind: 'cprid', src: 'demo/cprid-1.jpg', source: '883075_RS_290_290RS150131_16105', box: { x: 293, y: 316, w: 163, h: 251 } },
@@ -9,9 +26,9 @@ export const DEMOS = [
 ];
 
 /**
- * Real Al-Ahsa photos kept in demo_local/ on the presenter's machine only. That folder is
- * git-ignored (third-party copyright), so on GitHub Pages the manifest is absent and only the
- * CPRID samples show. Boxes in the manifest are in original image pixels.
+ * Extra photos kept in demo_local/ on the presenter's machine only (git-ignored, never pushed).
+ * On GitHub Pages the manifest is absent and nothing extra shows. Boxes in the manifest are in
+ * original image pixels.
  * @returns {Promise<Array>} local demo entries, or [] when the folder is not there
  */
 export async function loadLocalDemos() {
