@@ -1283,7 +1283,16 @@ function init() {
   if ('serviceWorker' in navigator && QS.get('sw') !== '0') {
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch((e) => console.warn('service worker not registered', e));
   }
-  agentApi.codeFromFragment();
+  agentApi.dropCodeFromAddress();
+  // «تسجيل خروج»: shown while an access code is saved on this device.
+  const renderSession = (saved) => { $('#agentSession').hidden = !saved; };
+  renderSession(agentApi.hasCode());
+  agentApi.onCodeChange(renderSession);
+  $('#agentLogout').addEventListener('click', (e) => {
+    e.preventDefault();
+    agentApi.clearCode();
+    showError('#agentErr', 'سُجّل الخروج: حُذف رمز الوصول من هذا الجهاز، وسيُطلب عند استعمال الوكيل مرة أخرى.');
+  });
   addEventListener('hashchange', route);
   route();
   setStep('capture', false);

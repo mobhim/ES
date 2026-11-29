@@ -246,6 +246,7 @@
         <span>اطلب رأي الوكيل</span>
       </button>
       <p class="error" id="agentErr" role="alert" hidden></p>
+      <p class="muted small" id="agentSession" hidden>رمز الوصول محفوظ على هذا الجهاز · <a href="#" id="agentLogout">تسجيل خروج</a></p>
     </div>
     <div class="agent-out" id="agentOut" hidden aria-live="polite">
       <p class="agent-decision" id="agentDecision"></p>
@@ -256,7 +257,7 @@
 
   <dialog class="code-dlg" id="codeDlg" aria-labelledby="codeTitle">
     <p class="h3" id="codeTitle">رمز الوصول التجريبي</p>
-    <p class="muted">يبقى في هذه الصفحة فقط ولا يُحفظ. اطلبه من فريق راصد.</p>
+    <p class="muted">يُطلب مرة واحدة لميزات الوكيل فقط، ويُحفظ على هذا الجهاز وحده (لا في الرابط). يمكنك «تسجيل خروج» في أي وقت. اطلبه من فريق راصد.</p>
     <div class="field">
       <label for="codeInput">الرمز</label>
       <input id="codeInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="200">
