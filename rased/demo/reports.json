@@ -1,0 +1,371 @@
+{
+ "schema": "rased.demo-reports/1",
+ "note": "بيانات تجريبية مولّدة: مواقع تقريبية على شوارع عامة في الأحساء، وخطورة وأبعاد مخترعة. ليست بلاغات حقيقية.",
+ "note_en": "Synthetic demo data: approximate positions on public streets in Al-Ahsa; severities and sizes are invented. Not real reports.",
+ "reports": [
+  {
+   "id": "0d687743-b269-4613-a987-34c039b06e81",
+   "lat": 25.3757,
+   "lon": 49.5734,
+   "severity": "high",
+   "created_at": "2026-11-02T13:57:00+03:00",
+   "title_ar": "الهفوف، حي المحمدية",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     1,
+     2.2,
+     4.7
+    ],
+    "mix_kg": [
+     19,
+     60
+    ]
+   }
+  },
+  {
+   "id": "2cfbfc64-90fd-4d0a-a8a8-d6ef6c8300d1",
+   "lat": 25.375729,
+   "lon": 49.573362,
+   "severity": "high",
+   "created_at": "2026-11-03T10:33:00+03:00",
+   "title_ar": "الهفوف، حي المحمدية",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     3.4,
+     9.4,
+     19.6
+    ],
+    "mix_kg": [
+     80,
+     252
+    ]
+   }
+  },
+  {
+   "id": "e1ffc95d-a848-4f9e-a2fb-4d5e7831cd4c",
+   "lat": 25.375698,
+   "lon": 49.573369,
+   "severity": "medium",
+   "created_at": "2026-11-04T10:51:00+03:00",
+   "title_ar": "الهفوف، حي المحمدية",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     1.5,
+     3.6,
+     8.5
+    ],
+    "mix_kg": [
+     31,
+     97
+    ]
+   }
+  },
+  {
+   "id": "5af7c2a7-3479-4478-aad7-83c519638e62",
+   "lat": 25.375664,
+   "lon": 49.573362,
+   "severity": "medium",
+   "created_at": "2026-11-05T15:50:00+03:00",
+   "title_ar": "الهفوف، حي المحمدية",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     2.7,
+     5.6,
+     14.6
+    ],
+    "mix_kg": [
+     47,
+     150
+    ]
+   }
+  },
+  {
+   "id": "4eb8687b-0cc0-4790-afe3-257fc7299f51",
+   "lat": 25.3655,
+   "lon": 49.5902,
+   "severity": "medium",
+   "created_at": "2026-11-07T11:57:00+03:00",
+   "title_ar": "الهفوف، حي الخالدية",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     1.7,
+     3.6,
+     7.3
+    ],
+    "mix_kg": [
+     30,
+     96
+    ]
+   }
+  },
+  {
+   "id": "2ea285ad-08dc-423b-a1bd-658318cf8fe5",
+   "lat": 25.365469,
+   "lon": 49.590206,
+   "severity": "medium",
+   "created_at": "2026-11-09T16:28:00+03:00",
+   "title_ar": "الهفوف، حي الخالدية",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     3.6,
+     8.2,
+     17.8
+    ],
+    "mix_kg": [
+     70,
+     220
+    ]
+   }
+  },
+  {
+   "id": "d05fbec0-0808-4874-ac10-e6e55e4764f9",
+   "lat": 25.3828,
+   "lon": 49.5862,
+   "severity": "low",
+   "created_at": "2026-11-11T08:32:00+03:00",
+   "title_ar": "الهفوف، حي النعاثل",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     3.1,
+     8.1,
+     15.8
+    ],
+    "mix_kg": [
+     69,
+     218
+    ]
+   }
+  },
+  {
+   "id": "11da0869-f1bd-4916-aaba-45f9978b46c1",
+   "lat": 25.379,
+   "lon": 49.581,
+   "severity": "medium",
+   "created_at": "2026-11-13T11:37:00+03:00",
+   "title_ar": "الهفوف، حي الكوت",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     2.9,
+     5.6,
+     10.8
+    ],
+    "mix_kg": [
+     47,
+     150
+    ]
+   }
+  },
+  {
+   "id": "7f2277d6-7bbd-45e3-a1d1-c67a0e61581b",
+   "lat": 25.392,
+   "lon": 49.598,
+   "severity": "high",
+   "created_at": "2026-11-15T09:25:00+03:00",
+   "title_ar": "الهفوف، حي المزروع",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     2.7,
+     7,
+     15
+    ],
+    "mix_kg": [
+     59,
+     188
+    ]
+   }
+  },
+  {
+   "id": "cfc12010-1eab-4a0f-accc-c64ea14e07ec",
+   "lat": 25.3586,
+   "lon": 49.5747,
+   "severity": "low",
+   "created_at": "2026-11-17T16:36:00+03:00",
+   "title_ar": "الهفوف، حي الرفعة",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     3.6,
+     8.7,
+     18.9
+    ],
+    "mix_kg": [
+     74,
+     234
+    ]
+   }
+  },
+  {
+   "id": "453e3ce1-f186-42b8-a9cc-f4840bea22a5",
+   "lat": 25.358622,
+   "lon": 49.574666,
+   "severity": "low",
+   "created_at": "2026-11-18T11:38:00+03:00",
+   "title_ar": "الهفوف، حي الرفعة",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     3.1,
+     7.9,
+     22
+    ],
+    "mix_kg": [
+     67,
+     211
+    ]
+   }
+  },
+  {
+   "id": "6526527e-65b1-4ca6-a7e3-bdcafeb5afe5",
+   "lat": 25.415,
+   "lon": 49.579,
+   "severity": "medium",
+   "created_at": "2026-11-20T09:18:00+03:00",
+   "title_ar": "المبرز، حي العيوني",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     3.6,
+     9.9,
+     17.9
+    ],
+    "mix_kg": [
+     83,
+     264
+    ]
+   }
+  },
+  {
+   "id": "8235b5e6-74cf-4736-a568-732c1792d2c8",
+   "lat": 25.414965,
+   "lon": 49.578966,
+   "severity": "medium",
+   "created_at": "2026-11-21T09:22:00+03:00",
+   "title_ar": "المبرز، حي العيوني",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     2.8,
+     7.1,
+     19.2
+    ],
+    "mix_kg": [
+     60,
+     190
+    ]
+   }
+  },
+  {
+   "id": "79db7bdb-29e2-4e15-acc5-ccb240a9d595",
+   "lat": 25.414987,
+   "lon": 49.579026,
+   "severity": "medium",
+   "created_at": "2026-11-22T09:41:00+03:00",
+   "title_ar": "المبرز، حي العيوني",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     1.6,
+     3.7,
+     10.2
+    ],
+    "mix_kg": [
+     31,
+     99
+    ]
+   }
+  },
+  {
+   "id": "e06aea32-26dc-48ad-a3e0-8b60e4a097c6",
+   "lat": 25.4083,
+   "lon": 49.5713,
+   "severity": "low",
+   "created_at": "2026-11-23T15:39:00+03:00",
+   "title_ar": "المبرز، حي الراشدية",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     1.9,
+     4.6,
+     12.8
+    ],
+    "mix_kg": [
+     39,
+     123
+    ]
+   }
+  },
+  {
+   "id": "12f9df77-a7ab-464f-ac7e-d238c27be6c5",
+   "lat": 25.4225,
+   "lon": 49.5925,
+   "severity": "high",
+   "created_at": "2026-11-25T09:30:00+03:00",
+   "title_ar": "المبرز، حي المحاسن",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {
+    "max_depth_cm": [
+     3.5,
+     7,
+     16.8
+    ],
+    "mix_kg": [
+     59,
+     187
+    ]
+   }
+  },
+  {
+   "id": "b7da586a-f024-4ff4-a60b-7c30b326a61a",
+   "lat": 25.3712,
+   "lon": 49.5655,
+   "severity": null,
+   "created_at": "2026-11-26T09:06:00+03:00",
+   "title_ar": "الهفوف، طريق الملك عبدالله",
+   "demo": true,
+   "status": "open",
+   "source": "demo",
+   "estimate": {}
+  }
+ ]
+}

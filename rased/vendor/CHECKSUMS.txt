@@ -1,0 +1,28 @@
+# SHA-256 of third-party files shipped with Rased. Verified by ES-rased/scripts/prepush_check.py.
+# three 0.187.0 (npm), @huggingface/transformers 4.3.2 (npm, dist/transformers.min.js),
+# onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (npm, dist/), Depth Anything V2 Small ONNX
+# (onnx-community/depth-anything-v2-small @ 4472b7362082ad9968fee890ca0f1e5aca36b93d). All files unmodified.
+104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341  vendor/three/three.module.js
+613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578  vendor/three/three.core.js
+e7fca2fe9e7670a828af9b28084669a5909445b7f36f1f26cee9bf8f2961c32c  vendor/three/OrbitControls.js
+569793baeba62baeb4ab0b3619b6b1495b45d4b2ba9690430497adb58307bdf2  vendor/three/GLTFExporter.js
+8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb  vendor/transformers/transformers.min.js
+c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f  vendor/ort/ort-wasm-simd-threaded.mjs
+06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3  vendor/ort/ort-wasm-simd-threaded.wasm
+0966b6105cd936744498aa60df7a22cbd47af3374dbc64a9ab561c08a71e3611  vendor/ort/ort-wasm-simd-threaded.asyncify.mjs
+49871f5a4409519797e127440868a6d1923339d9185907f301a5b2a1d90af082  vendor/ort/ort-wasm-simd-threaded.asyncify.wasm
+3aee5b9bc4f711ee885c2526d871f0c8c6c8c4b26b8e04253d0167f6a83264f5  models/depth-anything-v2-small/config.json
+03576db3c13dd0471fdf5f5e1428befcb95de063fe699879150b293dc9e0a2c6  models/depth-anything-v2-small/preprocessor_config.json
+fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d  models/depth-anything-v2-small/onnx/model_quantized.onnx
+eca72971aea64216d767c70c534160de53b5435b588d362bac6dbd5a73f9bf1e  models/depth-anything-v2-small/onnx/model_q4f16.onnx
+# Privacy blur (2026-11-29): YuNet face detector, MIT (opencv/face_detection_yunet @ 3cc26e7f1014a5ee5d74a42acee58bafc9d0a310,
+# face_detection_yunet_2023mar.onnx renamed onnx/model.onnx); LPD-YuNet licence-plate detector, Apache-2.0
+# (opencv/license_plate_detection_yunet @ 962e8d8849878106cb84039dab61cf97bb683b31, license_plate_detection_lpd_yunet_2023mar.onnx
+# renamed onnx/model.onnx). SHA-256 equal to Hugging Face's LFS oid for those commits. config.json files are ours.
+8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  models/yunet-face/onnx/model.onnx
+d021d4e6889e994921e97bea83d9b81e3f57ce5e84df8796b07a0316c5014ba8  models/yunet-face/config.json
+6d4978a7b6d25514d5e24811b82bfb511d166bdd8ca3b03aa63c1623d4d039c7  models/lpd-yunet/onnx/model.onnx
+b05b1e5974db30b6b36fb80ae87fbb40f071f1c9c9520c9ccd1fceb2a5057e07  models/lpd-yunet/config.json
+# Demo-safe golden path (2026-11-29): our own recording of the CPRID sample 2 crop depth (uint16) and agent run.
+8dc4ae22426344e11e2705b9804eea8fc0b6c83ab6843bd014b62b43459d4324  demo/golden/cprid-2.bin
+69cfc476221a790e2bb76dec257b78579de95d435dbeebe727140f6ba0c17939  demo/golden/cprid-2.json

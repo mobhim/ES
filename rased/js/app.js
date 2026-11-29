@@ -1,0 +1,1137 @@
+// Rased fast mode: capture → analyse → review → send, all on the device.
+// The user brings nothing but a phone: no card, sheet or marker. Metric values come from a
+// fused, marker-free scale (js/scale.js) and are always shown as ranges marked «تقديري».
+// A hidden calibration mode (?calib=1) adds a tape-measured reference line, only for the
+// team's own validation against hand measurements.
+import { CONFIG } from './config.js';
+import { loadPhoto, waterHint, assessQuality, CaptureError, framingCheck, viewAngleCheck, depthSignalCheck } from './capture.js';
+import { measurePothole, scaleFromReference, DEFAULT_FOCAL_FRACTION } from './geometry.js';
+import { classifyRange, SEVERITY_AR, TREATMENT } from './rules.js';
+import { loadCosts, estimateCost } from './cost.js';
+import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } from './scale.js';
+import { DEMOS, loadLocalDemos } from './demo.js';
+import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor } from './report.js';
+import { detectPotholes } from './detector.js';
+import { localPhases, agentPhases, renderTimeline } from './timeline.js';
+import { blurRegions, jpegCopy } from './privacy.js';
+import * as agentApi from './agent-client.js';
+
+const $ = (s) => document.querySelector(s);
+const STEPS = ['capture', 'analyze', 'review', 'send'];
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const QS = new URLSearchParams(location.search);
+const CALIB = QS.has('calib');
+const DEBUG = QS.has('debug');
+// Demo-safe mode: a recorded golden path, no model, no server, no network (js/golden.js).
+const DEMO_SAFE = QS.get('demo') === '1';
+let golden = null;
+const D2R = Math.PI / 180;
+
+const state = {
+  step: 'capture', reached: 'capture',
+  photo: null, original: null, sha256: null, quality: null, photoName: null,
+  demo: null, box: null, boxSource: null, boxScore: null, ref: null, tool: 'box', sensor: null, agent: null,
+  privacy: null, privacyPromise: null, blurBoxes: [], publicCanvas: null,
+  depthFor: null, depth: null, metric: null, metricFor: null,
+  result: null, severity: null, scale: null, estimate: null, metrics: null, gps: null,
+  reportId: null, createdAt: null, cardBlob: null, viewer: null, busy: false,
+  timings: {},
+};
+
+// ---------------------------------------------------------------- timing
+// Wall-clock per stage, in ms. Durations only: no image content ever goes into this.
+const now = () => performance.now();
+async function timed(id, fn) {
+  const t0 = now();
+  try { return await fn(); } finally { state.timings[id] = Math.round((state.timings[id] || 0) + now() - t0); }
+}
+
+// ---------------------------------------------------------------- steps
+function setStep(step, focus = true) {
+  state.step = step;
+  if (STEPS.indexOf(step) > STEPS.indexOf(state.reached)) state.reached = step;
+  for (const s of STEPS) $(`#s-${s}`).hidden = s !== step;
+  document.querySelectorAll('#steps li').forEach((li) => {
+    const s = li.dataset.step, b = li.querySelector('button');
+    const done = STEPS.indexOf(s) < STEPS.indexOf(step);
+    li.toggleAttribute('data-done', done);
+    if (s === step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    b.disabled = state.busy || s === step || STEPS.indexOf(s) > STEPS.indexOf(state.reached) || !canEnter(s);
+  });
+  if (focus) {
+    const h = $(`#s-${step} h1`);
+    h?.focus({ preventScroll: true });
+    $('#main').scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  if (step === 'review') state.viewer?.resize();
+}
+
+function canEnter(s) {
+  if (s === 'capture') return true;
+  if (s === 'analyze') return !!state.photo;
+  return !!state.result;
+}
+
+// ---------------------------------------------------------------- capture
+async function takePhoto(file, demo = null, sensor = null) {
+  showError('#capErr', null);
+  try {
+    // loadPhoto redraws the image into a canvas: from here on only those pixels are used,
+    // so EXIF (GPS, camera, time) never reaches the overlay, card, models or report.
+    const t0 = now();
+    const p = await loadPhoto(file);
+    // Local demo boxes are given in original pixels; CPRID boxes already match the working size.
+    const k = demo?.size ? p.canvas.width / demo.size.w : 1;
+    const scaleBox = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
+    Object.assign(state, {
+      photo: p.canvas, original: p.original, sha256: p.sha256, quality: p.quality,
+      photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
+      box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, ref: null,
+      depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
+      privacy: null, privacyPromise: null, blurBoxes: [], publicCanvas: null,
+      timings: { photo_decode: Math.round(now() - t0) },
+    });
+    $('#demoFlag').hidden = !demo;
+    $('#demoFlagText').textContent = demo?.kind === 'local'
+      ? `عرض تجريبي · ${demo.label}`
+      : 'عرض تجريبي: صورة من مجموعة بيانات لطرق في البرازيل، لا من الأحساء';
+    renderQuality();
+    state.reached = 'analyze';
+    setTool('box');
+    // Detector hook: when fine-tuned weights exist, a found pothole pre-fills the box.
+    if (!state.box) {
+      const found = await detectPotholes(state.photo).catch(() => []);
+      if (found.length) Object.assign(state, { box: found[0].box, boxSource: 'detector', boxScore: found[0].score });
+    }
+    if (DEMO_SAFE && demo?.golden && golden) {
+      // Golden path: the recorded box and depth; nothing is loaded or computed by a model.
+      const m = golden.meta;
+      if (p.canvas.width !== m.photo_size[0] || p.canvas.height !== m.photo_size[1]) throw new Error('golden photo size mismatch');
+      const c = m.crop;
+      Object.assign(state, {
+        box: { ...m.box }, boxSource: 'demo',
+        depth: { depth: golden.depth, W: m.W, H: m.H, crop: c, timings: {}, modelInput: m.model_input, backend: `مسجّل مسبقًا (${m.backend}، ${m.recorded})` },
+        depthFor: state.photo, depthKey: `${c.x},${c.y},${c.w},${c.h}`,
+        privacy: { faces: [], plates: [], ok: true, ms: 0, precomputed: true },
+      });
+      state.privacyPromise = Promise.resolve(state.privacy);
+      drawStage(); updateRunState(); setStep('analyze'); renderPrivacyNote();
+      $('#toolHint').textContent = 'العرض التجريبي: المربع محدد مسبقًا وثابت، وخريطة العمق محفوظة. اضغط «حلّل الحفرة».';
+      return;
+    }
+    drawStage();
+    updateRunState();
+    setStep('analyze');
+    if ((!state.box && (CONFIG.AUTO_PROPOSE || QS.has('autobox'))) || QS.has('autoeval')) {
+      // Experimental (off by default, see config.js): propose a box from a whole-photo depth run.
+      autoPropose(state.photo);
+    } else {
+      // Load the model (and compile GPU shaders) while the user checks the box.
+      const hint = cropRect(state.box, state.photo);
+      import('./fast-depth.js').then((api) => api.preload(hint.w, hint.h)).then((r) => {
+        if (r) state.timings.preload_background = Math.round(r.ms);
+      });
+    }
+    startPrivacy(state.photo);
+    renderPrivacyNote();
+  } catch (e) {
+    showError('#capErr', e instanceof CaptureError ? e.messageAr : 'تعذّر فتح الصورة. جرّب صورة أخرى.');
+    if (!(e instanceof CaptureError)) console.error(e);
+  }
+}
+
+async function takeDemo(demo) {
+  const res = await fetch(demo.src);
+  if (!res.ok) { showError('#capErr', 'تعذّر تحميل الصورة التجريبية.'); return; }
+  await takePhoto(await res.blob(), demo);
+}
+
+function renderQuality() {
+  const ul = $('#quality');
+  ul.replaceChildren();
+  const bad = state.quality.checks.filter((c) => !c.ok);
+  for (const c of bad) {
+    const li = document.createElement('li');
+    li.append(icon('alert'), document.createTextNode(c.warn_ar));
+    ul.append(li);
+  }
+  ul.hidden = !bad.length;
+}
+
+// ---------------------------------------------------------------- calibration (hidden)
+function calibrationCm() {
+  const v = parseFloat($('#refCm').value);
+  return v >= 1 && v <= 2000 ? v : null;
+}
+
+function measuredDepthCm() {
+  const v = parseFloat($('#truthDepth').value);
+  return v > 0 && v <= 200 ? v : null;
+}
+
+/** Tape-measured reference, only in calibration mode. */
+function referenceScale(f) {
+  if (!CALIB || !state.ref) return null;
+  const cmPerPx = scaleFromReference(state.ref, calibrationCm());
+  if (!cmPerPx) return null;
+  return { ...calibrationScale(cmPerPx, f), detail: { reference: 'tape_measured', length_cm: calibrationCm() } };
+}
+
+// ---------------------------------------------------------------- privacy (faces and plates)
+/** Detect faces and plates in the background; exports and uploads wait for it. */
+function startPrivacy(photo) {
+  state.privacyPromise = import('./privacy.js').then(({ findSensitive }) => findSensitive(photo)).then((r) => {
+    if (state.photo !== photo) return r;
+    state.privacy = r;
+    state.publicCanvas = null;
+    state.timings.privacy_detect = Math.round(r.ms);
+    drawStage();
+    renderPrivacyNote();
+    return r;
+  });
+  return state.privacyPromise;
+}
+
+/** The photo as it may leave the device: faces, plates and hand-marked areas pixelated. */
+async function publicPhoto() {
+  if (!state.photo) return null;
+  if (!state.privacy) await (state.privacyPromise || startPrivacy(state.photo));
+  return blurredNow();
+}
+
+/** Synchronous: the blurred copy with what is known so far (the original if nothing to blur). */
+function blurredNow() {
+  const regions = [...(state.privacy ? [...state.privacy.faces, ...state.privacy.plates] : []), ...state.blurBoxes];
+  if (!regions.length) return state.photo;
+  if (!state.publicCanvas) state.publicCanvas = blurRegions(state.photo, regions);
+  return state.publicCanvas;
+}
+
+function renderPrivacyNote() {
+  const els = document.querySelectorAll('[data-privacy-note]');
+  const set = (t) => els.forEach((el) => { el.textContent = t; });
+  const p = state.privacy, n = state.blurBoxes.length;
+  if (!p) { set('جارٍ البحث عن الوجوه واللوحات لطمسها قبل أي تصدير…'); return; }
+  const parts = [];
+  if (!p.ok) parts.push('تعذّر الطمس التلقائي على هذا الجهاز، فراجع الصورة وطمّس يدويًا ما يلزم قبل المشاركة.');
+  else parts.push(`طُمس تلقائيًا قبل أي تصدير أو إرسال: ${p.faces.length} وجه و${p.plates.length} لوحة.`);
+  if (n) parts.push(`وطُمست ${n} منطقة يدويًا.`);
+  parts.push('نموذج اللوحات مدرّب على لوحات صينية، فقد لا يلتقط اللوحات السعودية: استعمل «تمويه يدوي» عند الحاجة. التحليل نفسه يجري على الصورة الأصلية في جهازك.');
+  set(parts.join(' '));
+}
+
+// ---------------------------------------------------------------- automatic proposal
+/**
+ * Whole-photo depth at the model's working size, then js/autobox.js. The proposal fills the
+ * box only if the user has not drawn one meanwhile. state.autoBox keeps it for evaluation.
+ */
+async function autoPropose(photo) {
+  const hint = $('#toolHint');
+  hint.textContent = 'أبحث عن الحفرة في الصورة… يمكنك رسم المربع بنفسك في أي وقت.';
+  try {
+    const t0 = now();
+    const [api, { proposeBox }] = await Promise.all([import('./fast-depth.js'), import('./autobox.js')]);
+    const [w, h] = api.inputSize(photo.width, photo.height);
+    const small = document.createElement('canvas'); small.width = w; small.height = h;
+    const g = small.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high'; g.drawImage(photo, 0, 0, w, h);
+    const d = await api.estimateDepth(small);
+    if (state.photo !== photo) return;
+    state.timings.autobox_depth = Math.round(now() - t0);
+    const t1 = now();
+    const px = g.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) gray[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+    const p = proposeBox({ depth: d.depth, W: d.W, H: d.H, gray });
+    state.timings.autobox_propose = Math.round(now() - t1);
+    const k = photo.width / w;
+    state.autoBox = p ? { x: p.box.x * k, y: p.box.y * k, w: p.box.w * k, h: p.box.h * k, score: p.score } : null;
+    if (!state.box && p && p.score >= 0.2) {
+      Object.assign(state, { box: { x: state.autoBox.x, y: state.autoBox.y, w: state.autoBox.w, h: state.autoBox.h }, boxSource: 'auto', boxScore: p.score });
+      drawStage(); updateRunState();
+      hint.textContent = 'اقتراح تلقائي من خريطة العمق: اسحب زوايا المربع أو حرّكه إن لزم، ثم حلّل.';
+    } else if (!state.box) {
+      hint.textContent = 'لم أجد حفرة واضحة تلقائيًا. اسحب فوق الصورة لترسم مربعًا يحيط بها.';
+    } else {
+      setTool(state.tool);
+    }
+  } catch (e) {
+    console.warn('auto proposal failed', e);
+    if (state.photo === photo) setTool(state.tool);
+  }
+}
+
+// ---------------------------------------------------------------- stage (marking)
+const stage = { canvas: null, ctx: null, drag: null };
+
+function setTool(tool) {
+  state.tool = tool;
+  document.querySelectorAll('.tool').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
+  $('#toolHint').textContent = tool === 'box'
+    ? (state.box ? 'اسحب زاوية المربع لتغيير حجمه، أو اسحبه من داخله لتحريكه، أو ارسم مربعًا جديدًا خارجه.'
+      : 'اسحب فوق الصورة لترسم مربعًا يحيط بالحفرة كلها مع قليل من الطريق حولها.')
+    : tool === 'blur' ? 'تمويه يدوي: اسحب مربعًا فوق وجه أو لوحة أو أي شيء لا تريد مشاركته. يُطمس في كل ما يُصدَّر أو يُرسل، ولا يؤثر في التحليل.'
+    : 'معايرة: اسحب خطًا على طول ما قسته بالشريط، من طرف إلى طرف.';
+}
+
+function drawStage() {
+  const c = stage.canvas, g = stage.ctx, p = state.photo;
+  if (!p) return;
+  if (c.width !== p.width || c.height !== p.height) { c.width = p.width; c.height = p.height; }
+  g.drawImage(blurredNow(), 0, 0);
+  const u = Math.max(1, p.width / (c.clientWidth || p.width)); // one CSS pixel in image units
+  if (state.blurDraft) {
+    const d = state.blurDraft;
+    g.save(); g.setLineDash([8 * u, 6 * u]); g.strokeStyle = '#F1E8D7'; g.lineWidth = 2 * u; g.strokeRect(d.x, d.y, d.w, d.h); g.restore();
+  }
+  if (state.box) {
+    const b = state.box;
+    g.save();
+    g.fillStyle = 'rgba(42,31,23,0.45)';
+    g.beginPath(); g.rect(0, 0, p.width, p.height); g.rect(b.x, b.y, b.w, b.h); g.fill('evenodd');
+    g.strokeStyle = '#F1E8D7'; g.lineWidth = 2 * u; g.strokeRect(b.x, b.y, b.w, b.h);
+    g.fillStyle = '#F1E8D7';
+    for (const [x, y] of [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]) g.fillRect(x - 4 * u, y - 4 * u, 8 * u, 8 * u);
+    g.restore();
+  }
+  if (CALIB && state.ref) {
+    const r = state.ref;
+    g.save();
+    g.strokeStyle = '#E8B931'; g.lineWidth = 3 * u; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(r.x1, r.y1); g.lineTo(r.x2, r.y2); g.stroke();
+    const a = Math.atan2(r.y2 - r.y1, r.x2 - r.x1), n = 10 * u;
+    for (const [x, y] of [[r.x1, r.y1], [r.x2, r.y2]]) {
+      g.beginPath(); g.moveTo(x - Math.sin(a) * n, y + Math.cos(a) * n); g.lineTo(x + Math.sin(a) * n, y - Math.cos(a) * n); g.stroke();
+    }
+    g.restore();
+  }
+  updateRefState();
+}
+
+function toImage(e) {
+  const rect = stage.canvas.getBoundingClientRect();
+  const k = stage.canvas.width / rect.width;
+  return {
+    x: Math.max(0, Math.min(stage.canvas.width, (e.clientX - rect.left) * k)),
+    y: Math.max(0, Math.min(stage.canvas.height, (e.clientY - rect.top) * k)),
+  };
+}
+
+/** What a press on the existing box does: resize from a corner, move from inside, or new box. */
+function boxGrab(p) {
+  const b = state.box;
+  if (!b) return null;
+  const rect = stage.canvas.getBoundingClientRect();
+  const tol = 24 * (stage.canvas.width / rect.width); // 24 CSS px, in image pixels
+  const corners = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]];
+  for (let i = 0; i < 4; i++) {
+    if (Math.hypot(p.x - corners[i][0], p.y - corners[i][1]) <= tol) {
+      const [ox, oy] = corners[3 - i]; // the opposite corner stays fixed
+      return { mode: 'resize', anchor: { x: ox, y: oy } };
+    }
+  }
+  if (p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h) return { mode: 'move', off: { x: p.x - b.x, y: p.y - b.y } };
+  return null;
+}
+
+function onPointerDown(e) {
+  if (!state.photo || state.busy) return;
+  if (DEMO_SAFE && state.demo?.golden) return; // the recorded depth belongs to this exact box
+  stage.canvas.setPointerCapture(e.pointerId);
+  const p = toImage(e);
+  stage.drag = { start: p, tool: state.tool, grab: state.tool === 'box' ? boxGrab(p) : null, prev: { box: state.box, src: state.boxSource, score: state.boxScore } };
+  e.preventDefault();
+}
+
+function onPointerMove(e) {
+  if (!stage.drag) return;
+  const a = stage.drag.start, b = toImage(e), grab = stage.drag.grab;
+  if (stage.drag.tool === 'blur') {
+    state.blurDraft = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+  } else if (stage.drag.tool === 'box' && grab?.mode === 'move') {
+    const W = stage.canvas.width, H = stage.canvas.height, bx = state.box;
+    state.box = { ...bx, x: Math.max(0, Math.min(W - bx.w, b.x - grab.off.x)), y: Math.max(0, Math.min(H - bx.h, b.y - grab.off.y)) };
+    if (state.boxSource === 'auto') state.boxSource = 'auto_adjusted';
+  } else if (stage.drag.tool === 'box') {
+    const o = grab?.mode === 'resize' ? grab.anchor : a;
+    state.box = { x: Math.min(o.x, b.x), y: Math.min(o.y, b.y), w: Math.abs(b.x - o.x), h: Math.abs(b.y - o.y) };
+    if (grab?.mode === 'resize' && (state.boxSource === 'auto' || state.boxSource === 'auto_adjusted')) state.boxSource = 'auto_adjusted';
+    else { state.boxSource = 'user'; state.boxScore = null; }
+  } else {
+    state.ref = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+  }
+  drawStage();
+}
+
+function onPointerUp() {
+  if (!stage.drag) return;
+  const { tool, prev } = stage.drag;
+  stage.drag = null;
+  if (tool === 'blur') {
+    const d = state.blurDraft;
+    state.blurDraft = null;
+    if (d && d.w >= 12 && d.h >= 12) { state.blurBoxes.push(d); state.publicCanvas = null; renderPrivacyNote(); }
+    drawStage();
+    return;
+  }
+  // A tap (or a box too small to mean anything) keeps the box that was there before.
+  if (tool === 'box' && state.box && (state.box.w < 12 || state.box.h < 12)) {
+    Object.assign(state, { box: prev.box, boxSource: prev.src, boxScore: prev.score });
+  }
+  if (tool === 'ref' && state.ref && Math.hypot(state.ref.x2 - state.ref.x1, state.ref.y2 - state.ref.y1) < 8) state.ref = null;
+  if (CALIB && tool === 'box' && state.box && !state.ref) setTool('ref');
+  else if (tool === 'box') setTool('box');
+  drawStage();
+  updateRunState();
+}
+
+function updateRefState() {
+  if (!CALIB) return;
+  const cm = calibrationCm(), px = state.ref ? Math.hypot(state.ref.x2 - state.ref.x1, state.ref.y2 - state.ref.y1) : 0;
+  $('#refState').textContent = !state.ref ? 'لم يُرسم خط المعايرة بعد: يُستعمل التقدير بلا مرجع.'
+    : cm ? `خط المعايرة ${fmt(px, 0)} بكسل، أي ${fmt(px / cm, 1)} بكسل لكل سنتيمتر.` : 'أدخل الطول المقاس بالسنتيمتر.';
+}
+
+function updateRunState() {
+  $('#runBtn').disabled = !state.box || state.busy;
+  if (state.box && state.photo) {
+    const w = waterHint(state.photo, state.box);
+    $('#waterWarn').hidden = !w.suspect;
+    $('#waterWarnText').textContent = w.warn_ar;
+    const f = framingCheck(state.box, state.photo);
+    $('#framingWarn').hidden = f.ok;
+    $('#framingWarnText').textContent = f.warn_ar;
+  } else {
+    $('#waterWarn').hidden = true;
+    $('#framingWarn').hidden = true;
+  }
+  updateRefState();
+}
+
+// ---------------------------------------------------------------- analysis
+const STAGES = [
+  ['prepare', 'تجهيز الصورة'], ['model', 'تحميل نموذج العمق'], ['depth', 'تقدير العمق'],
+  ['plane', 'ملاءمة سطح الطريق'], ['rim', 'استخراج حافة الحفرة'], ['measure', 'تقدير المقياس والقياسات'], ['mesh', 'بناء المجسّم'],
+];
+const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+/** Crop around the box with room for the surface ring (geometry uses a 0.4 margin). */
+function cropRect(box, photo) {
+  const m = Math.round(0.6 * Math.max(box.w, box.h));
+  const x = Math.max(0, Math.floor(box.x - m)), y = Math.max(0, Math.floor(box.y - m));
+  const x1 = Math.min(photo.width, Math.ceil(box.x + box.w + m)), y1 = Math.min(photo.height, Math.ceil(box.y + box.h + m));
+  return { x, y, w: x1 - x, h: y1 - y };
+}
+
+function renderStages() {
+  const ol = $('#stages');
+  ol.replaceChildren(...STAGES.map(([id, ar]) => {
+    const li = document.createElement('li'); li.dataset.stage = id; li.textContent = ar; return li;
+  }));
+}
+
+async function markStage(id, pct, note = '') {
+  const i = STAGES.findIndex((s) => s[0] === id);
+  document.querySelectorAll('#stages li').forEach((li, k) => {
+    li.dataset.state = k < i ? 'done' : k === i ? 'active' : 'todo';
+    if (k === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+  $('#bar').style.inlineSize = `${Math.round(pct * 100)}%`;
+  $('#progressBar').setAttribute('aria-valuenow', String(Math.round(pct * 100)));
+  $('#progressNote').textContent = note || STAGES[i][1];
+  await frame();
+}
+
+async function runAnalysis() {
+  if (!state.box || state.busy) return;
+  state.busy = true;
+  showError('#anErr', null);
+  $('#runBtn').disabled = true;
+  $('#progress').hidden = false;
+  $('#stage').classList.add('scanning');
+  setStep('analyze', false);
+  const tStart = now();
+  // Keep capture-time entries; analysis entries restart on every run.
+  state.timings = { photo_decode: state.timings.photo_decode, preload_background: state.timings.preload_background };
+  try {
+    await markStage('prepare', 0.04);
+    // Depth runs on a crop around the box: the model's input size is then spent on the
+    // pothole, not the whole road. Pixel scale is unchanged.
+    const crop = cropRect(state.box, state.photo);
+    const cropKey = `${crop.x},${crop.y},${crop.w},${crop.h}`;
+    const depthApi = await import('./fast-depth.js');
+    if (state.depthFor !== state.photo || state.depthKey !== cropKey) {
+      state.cropCanvas = document.createElement('canvas');
+      state.cropCanvas.width = crop.w; state.cropCanvas.height = crop.h;
+      state.cropCanvas.getContext('2d').drawImage(state.photo, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+      await markStage('model', 0.08, 'تحميل نموذج العمق إلى جهازك (مرة واحدة)');
+      await timed('model_load', () => depthApi.loadDepthModel((f, total) => {
+        $('#bar').style.inlineSize = `${Math.round((0.08 + 0.5 * f) * 100)}%`;
+        if (total) $('#progressNote').textContent = `تحميل نموذج العمق: ${fmt((f * total) / 1e6, 0)} من ${fmt(total / 1e6, 0)} ميغابايت`;
+      }));
+      await markStage('depth', 0.62, 'تقدير العمق على جهازك، قد يستغرق ثواني');
+      const d = await timed('depth_total', () => depthApi.estimateDepth(state.cropCanvas));
+      Object.assign(state.timings, prefixed('depth_', d.timings));
+      state.depth = { ...d, crop }; state.depthFor = state.photo; state.depthKey = cropKey;
+    } else {
+      await markStage('depth', 0.62);
+    }
+    // Metric cue (Task 5a): a metric depth model on the whole photo, when one is installed.
+    if (depthApi.hasMetricModel?.() && state.metricFor !== state.photo) {
+      await markStage('depth', 0.7, 'تقدير المسافة المترية على جهازك');
+      state.metric = await timed('metric_total', () => depthApi.estimateMetric(state.photo)).catch((e) => { console.warn(e); return null; });
+      if (state.metric?.timings) Object.assign(state.timings, prefixed('metric_', state.metric.timings));
+      state.metricFor = state.photo;
+    }
+    await markStage('plane', 0.8);
+    const c = state.depth.crop;
+    const focalPx = DEFAULT_FOCAL_FRACTION * Math.max(state.photo.width, state.photo.height);
+    const geoT = {};
+    const r = await timed('geometry_total', async () => measurePothole({
+      depth: state.depth.depth, W: state.depth.W, H: state.depth.H,
+      box: { ...state.box, x: state.box.x - c.x, y: state.box.y - c.y },
+      cmPerPx: null, focalPx,
+      principal: { x: state.photo.width / 2 - c.x, y: state.photo.height / 2 - c.y },
+      timings: geoT,
+    }));
+    Object.assign(state.timings, prefixed('geometry_', geoT));
+    // Back to photo coordinates (region-relative data such as rim and mask stay as they are).
+    r.region.x += c.x; r.region.y += c.y; r.box.x += c.x; r.box.y += c.y;
+    await markStage('rim', 0.86);
+    await markStage('measure', 0.9);
+    const estimate = timedSync('scale', () => estimateScale(r, focalPx));
+    const ref = referenceScale(focalPx);
+    const scale = ref || estimate;
+    const metrics = metricRanges(r, scale);
+    const sev = severityFrom(r, metrics);
+    const postChecks = [framingCheck(state.box, state.photo), viewAngleCheck(estimate.thetaDeg.mid), depthSignalCheck(r)];
+    Object.assign(state, {
+      result: r, severity: sev, scale, estimate, metrics, postChecks, agent: null,
+      calibration: ref ? { reference_cm: calibrationCm(), measured_depth_cm: measuredDepthCm(), estimate: metricRanges(r, estimate) } : null,
+      reportId: crypto.randomUUID(), createdAt: new Date().toISOString(), cardBlob: null,
+    });
+    await markStage('mesh', 0.95);
+    setStep('review', false);
+    await renderReview();
+    await markStage('mesh', 1, 'اكتمل التحليل');
+    state.timings.analysis_total = Math.round(now() - tStart);
+    renderTimings();
+    state.busy = false;
+    setStep('review');
+  } catch (e) {
+    console.error(e);
+    state.busy = false;
+    setStep('analyze', false);
+    showError('#anErr', 'تعذّر إكمال التحليل على هذا الجهاز. جرّب متصفحًا حديثًا (كروم أو سفاري) أو صورة أصغر.');
+  } finally {
+    $('#stage').classList.remove('scanning');
+    $('#runBtn').disabled = !state.box;
+  }
+}
+
+function prefixed(p, o) { const out = {}; for (const [k, v] of Object.entries(o || {})) out[p + k] = Math.round(v); return out; }
+function timedSync(id, fn) { const t0 = now(); const v = fn(); state.timings[id] = Math.round(now() - t0); return v; }
+
+/** Fused marker-free scale from every cue available for this photo. */
+function estimateScale(r, focalPx) {
+  const p = state.photo;
+  const cx = r.box.x + r.box.w / 2, cy = r.box.y + r.box.h / 2;
+  let metric = null;
+  if (state.metric) {
+    const m = state.metric, k = m.w / p.width;
+    metric = metricCue({
+      metric: m.depth, w: m.w, h: m.h, f: focalPx * k,
+      box: { x: r.box.x * k, y: r.box.y * k, w: r.box.w * k, h: r.box.h * k },
+    });
+  }
+  return fuseScale({
+    focalPx, offset: { dx: cx - p.width / 2, dy: cy - p.height / 2 },
+    pitchDeg: state.sensor?.pitchDeg ?? null,
+    horizonThetaDeg: r.viewAngleDeg,
+    metric,
+  });
+}
+
+/** Provisional severity band from the metric ranges; never a single number from nothing. */
+function severityFrom(r, m) {
+  if (r.weakSignal) return { band: null, severity: null, reason: 'weak_depth_signal' };
+  if (!m) return { band: null, severity: null, reason: 'pending_measurement' };
+  const end = (k) => ({
+    depthMm: m.max_depth_cm[k] * 10, diameterMm: ((m.length_cm[k] + m.width_cm[k]) / 2) * 10, areaM2: m.area_m2[k],
+  });
+  const band = classifyRange(end('lo'), end('hi'));
+  if (!band) return { band: null, severity: null, reason: 'pending_measurement' };
+  const single = band.single && band.from !== 'below' ? band.from : null;
+  return { band, severity: single, top: band.to === 'below' ? null : band.to, reason: band.single ? 'matrix' : 'range' };
+}
+
+// ---------------------------------------------------------------- review
+function confidenceAr(c) { return c < 0.3 ? 'ثقة منخفضة' : c < 0.6 ? 'ثقة متوسطة' : 'ثقة عالية'; }
+
+function bandAr(band) {
+  if (!band) return null;
+  if (band.single) return band.from === 'below' ? 'دون حد التصنيف' : SEVERITY_AR[band.from];
+  return `${SEVERITY_AR[band.from]} إلى ${SEVERITY_AR[band.to]}`;
+}
+
+function scaleSourceAr(s) {
+  if (s.method === 'reference') return 'مرجع مقاس بالشريط (وضع المعايرة)';
+  const parts = [];
+  const src = new Set([...(s.zCm.sources || []), ...(s.thetaDeg?.sources || [])]);
+  if (src.has('sensor')) parts.push('ميل الجوال');
+  if (src.has('metric_model') || src.has('metric_plane')) parts.push('نموذج المسافة المترية');
+  if (src.has('horizon')) parts.push('ميل سطح الطريق في الصورة');
+  if (src.has('prior')) parts.push('زاوية مفترضة 45°');
+  parts.push('ارتفاع جوال مفترض 1.1–1.6 م');
+  return `تقديري بلا مرجع: ${parts.join(' و')}`;
+}
+
+function overlayLabel() {
+  const r = state.result, sev = state.severity, m = state.metrics;
+  if (r.weakSignal) return 'عيب · عمق غير واضح';
+  if (!m) return 'حفرة · بانتظار القياس';
+  return `حفرة · ${bandAr(sev.band)} · ${fmtRange(m.max_depth_cm, 0)} سم`;
+}
+
+function rationale() {
+  const r = state.result, m = state.metrics, sev = state.severity, s = state.scale;
+  const parts = [];
+  if (r.weakSignal) {
+    parts.push('لم يظهر داخل المربع منخفض واضح عن سطح الطريق، فإشارة العمق أضعف من أن تُقاس.');
+    parts.push('لذلك لا يُعرض عمق ولا حجم ولا تصنيف للخطورة، والشكل المعروض للتوضيح فقط.');
+    if (state.estimate.thetaDeg.mid < CONFIG.QUALITY.minViewAngleDeg) {
+      parts.push(`زاوية التصوير التقديرية نحو ${fmt(state.estimate.thetaDeg.mid, 0)}° تحت الأفق، وهي منخفضة.`);
+    }
+    parts.push('المطلوب: صورة أقرب من الأعلى.');
+    return parts.join(' ');
+  }
+  parts.push('ظهر داخل المربع منخفض واضح عن سطح الطريق المحيط، وحُدّدت حافته وشكله من خريطة العمق.');
+  if (m) {
+    parts.push(`أقصى عمق تقديري بين ${fmtRange(m.max_depth_cm, 1)} سم، ومتوسط القطر بين ${fmtRange(avgDiameter(m), 0)} سم.`);
+    parts.push(`المقياس ${scaleSourceAr(s)}.`);
+    parts.push(sev.band?.single ? `فالخطورة المؤقتة ${bandAr(sev.band)} وفق جدول PAVER.`
+      : `والنطاق يقع بين فئتين في جدول PAVER (${bandAr(sev.band)})، فالفئة مؤقتة حتى قياس أدق.`);
+    if (!s.agree) parts.push('مصادر المقياس لم تتفق، فوُسّع النطاق ليشملها كلها.');
+  } else {
+    parts.push('القياسات بالسنتيمتر والتصنيف بانتظار القياس.');
+  }
+  parts.push('الأرقام تقديرية من صورة واحدة بلا مرجع، فيلزم اعتماد مفتش.');
+  return parts.join(' ');
+}
+
+function avgDiameter(m) {
+  return { lo: (m.length_cm.lo + m.width_cm.lo) / 2, mid: (m.length_cm.mid + m.width_cm.mid) / 2, hi: (m.length_cm.hi + m.width_cm.hi) / 2 };
+}
+
+/** The result in display units at the middle of the scale range (3D and profile only). */
+function viewModel(r, s) {
+  if (r.weakSignal || !s) return { ...r, depthCm: null, cmPerPx: null, measurements: { max_depth_cm: null } };
+  const sn = s.thetaDeg ? Math.sin(s.thetaDeg.mid * D2R) : 1;
+  const k = s.zCm.mid * sn, c = s.zCm.mid / s.focalPx;
+  return {
+    ...r, depthCm: r.rel.map((v) => v * k), cmPerPx: c,
+    profile: r.profile.map((p) => ({ ...p, s: p.t * c, v: p.rel * k })),
+    measurements: { max_depth_cm: r.relStats.p95 * k },
+  };
+}
+
+function damageAr(r) {
+  return r.weakSignal ? 'غير واضح: تشقق سطحي أو حفرة ضحلة' : 'حفرة (منخفض واضح)';
+}
+
+async function renderReview() {
+  const r = state.result, m = state.metrics, sev = state.severity, s = state.scale;
+
+  // 3D.
+  if (!state.viewer) {
+    const { PotholeViewer } = await timed('viewer_init', () => import('./viewer3d.js'));
+    state.viewer = new PotholeViewer($('#viewer'));
+  }
+  const vm = viewModel(r, s);
+  // The 3D view's photo texture is exported (GLB/PLY, card), so it uses the blurred copy.
+  const shown = await timed('privacy_wait', () => publicPhoto());
+  const legend = await timed('mesh_hologram', async () => state.viewer.show(vm, shown));
+  Object.assign(state.timings, prefixed('viewer_', state.viewer.timings));
+  state.viewer.onFallback = () => {
+    syncViewButtons('depth');
+    $('#viewerNote').textContent = 'الجهاز أبطأ من العرض المضيء، فعُرض المجسّم العادي. يمكنك تجربة العرض المضيء من الزر.';
+    $('#viewerNote').hidden = false;
+  };
+  $('#viewerNote').hidden = true;
+  syncViewButtons(state.viewer.mode);
+  $('#legendMax').textContent = legend.hasScale ? `${fmt(legend.maxDepth)} سم` : 'الأعمق';
+  $('#legendNote').textContent = r.weakSignal ? 'شكل توضيحي بلا مقياس'
+    : legend.contours ? `خطوط العمق كل 1 سم على القيمة الوسطى · الارتفاع مضخّم ×${legend.exaggeration}`
+      : `الارتفاع مضخّم ×${legend.exaggeration}`;
+
+  const tPanel = now();
+  // Panel.
+  const ua = navigator.userAgent;
+  const device = /iPhone|iPad/.test(ua) ? 'آيفون أو آيباد' : /Android/.test(ua) ? 'جوال أندرويد' : 'حاسب';
+  $('#pDate').textContent = new Date(state.createdAt).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' });
+  $('#pDevice').textContent = state.demo ? 'صورة تجريبية'
+    : state.sensor ? `${device} · ميل مقاس ${fmt(state.sensor.pitchDeg, 0)}°` : device;
+  $('#pType').textContent = damageAr(r);
+  $('#pScale').textContent = scaleSourceAr(s);
+  $('#pDist').textContent = `${fmtRange(scaleM(s.zCm), 1)} م`;
+  $('#pAngle').textContent = s.thetaDeg ? `${fmtRange(s.thetaDeg, 0)}°` : 'شبه عمودية (معايرة)';
+  $('#pStatus').textContent = 'مسودة، تنتظر اعتماد مفتش';
+
+  // Severity.
+  const box = $('#sev');
+  const top = sev.top || sev.severity || null;
+  box.dataset.sev = top || 'none';
+  box.style.setProperty('--sev', severityColor(top));
+  $('#sevTitle').textContent = sev.reason === 'weak_depth_signal' ? 'عمق غير واضح، أعد التصوير'
+    : !sev.band ? 'الخطورة بانتظار القياس'
+      : sev.band.single ? `الخطورة ${bandAr(sev.band)} (تقديري)` : `الخطورة ${bandAr(sev.band)} (تقديري)`;
+  $('#sevNote').textContent = sev.reason === 'weak_depth_signal'
+    ? 'ثقة منخفضة: لا تُعرض أرقام للعمق ولا تصنيف للخطورة من هذه الصورة.'
+    : !sev.band ? 'تظهر الحافة والشكل الآن، والتصنيف بعد القياس.'
+      : `فئة مؤقتة من نطاق القياس وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433)، ${confidenceAr(s.confidence)}. يضيق النطاق مع قياس ميل الجوال أو مراجعة المفتش.`;
+
+  // Retake requests from the capture checks.
+  const failed = [...state.quality.checks, ...state.postChecks].filter((c) => !c.ok);
+  const seen = new Set();
+  $('#retake').replaceChildren(...failed.filter((c) => !seen.has(c.warn_ar) && seen.add(c.warn_ar)).map((c) => {
+    const li = document.createElement('li'); li.append(icon('alert'), document.createTextNode(c.warn_ar)); return li;
+  }));
+  $('#retakeBox').hidden = !failed.length;
+  box.classList.remove('settle'); void box.offsetWidth; box.classList.add('settle');
+
+  // Metrics as ranges.
+  const cells = [
+    ['أقصى عمق', 'max_depth_cm', 'سم', 1], ['متوسط العمق', 'avg_depth_cm', 'سم', 1],
+    ['الطول', 'length_cm', 'سم', 0], ['العرض', 'width_cm', 'سم', 0],
+    ['المساحة', 'area_m2', 'م²', 2], ['الحجم', 'volume_l', 'لتر', 1],
+  ];
+  $('#metrics').replaceChildren(...cells.map(([label, key, unit, d]) => {
+    const v = m?.[key] || null;
+    const div = document.createElement('div'); div.className = 'metric';
+    const dt = document.createElement('dt'); dt.textContent = label;
+    const dd = document.createElement('dd');
+    const num = document.createElement('span'); num.className = 'num'; num.dir = 'ltr'; num.textContent = v ? fmtRange(v, d) : '—';
+    const un = document.createElement('span'); un.className = 'unit'; un.textContent = v ? unit : '';
+    const tag = document.createElement('span'); tag.className = 'tag';
+    tag.textContent = v ? `تقديري · ${confidenceAr(s.confidence)}` : r.weakSignal ? 'ثقة منخفضة · لا يُقاس' : 'بانتظار القياس';
+    dd.append(num, un);
+    div.append(dt, dd, tag);
+    return div;
+  }));
+  $('#metricsNote').textContent = m
+    ? 'كل قيمة نطاق تقديري من صورة واحدة بلا مرجع: يُحسب من ارتفاع الجوال وزاوية التصوير' + (s.method === 'reference' ? ' (هنا من مرجع المعايرة).' : '، ويضيق كلما توفرت قرائن أكثر.')
+    : 'لا قياس بالسنتيمتر لهذه الصورة.';
+
+  // Profile.
+  $('#profile').replaceChildren(profileSVG(vm));
+
+  // Overlay.
+  const ov = $('#overlay');
+  ov.width = state.photo.width; ov.height = state.photo.height;
+  drawOverlay(ov.getContext('2d'), shown, r, overlayLabel(), top);
+
+  // Recommendation: by the upper end of the band, to be safe.
+  const t = top ? TREATMENT[top] : null;
+  state.cost = t && m ? estimateCost(m.volume_l, t.code, await loadCosts()) : null;
+  renderCost();
+  $('#recTitle').textContent = t ? t.ar : sev.band ? 'لا معالجة: دون حد التصنيف' : 'لا توصية قبل القياس';
+  $('#recDetail').textContent = t ? `${t.detail_ar}${sev.band && !sev.band.single ? ' (حسب الطرف الأعلى من النطاق احتياطًا)' : ''}`
+    : r.weakSignal ? 'أعد التصوير عن قرب ومن الأعلى ثم حلّل مرة أخرى.'
+      : sev.band ? 'يتابعها المفتش عند الجولة القادمة.' : 'يقيس المفتش الحفرة في الموقع.';
+  $('#rationale').textContent = rationale();
+  renderTrail();
+  state.timings.review_panel = Math.round(now() - tPanel);
+}
+
+// ---------------------------------------------------------------- analysis trail and agent
+function renderTrail() {
+  if (state.agent) {
+    renderTimeline($('#timeline'), agentPhases(state.agent));
+    $('#tlSource').textContent = 'بواسطة الوكيل الذكي على خادم راصد (الأدوات التي شغّلها تحت كل مرحلة)';
+  } else {
+    renderTimeline($('#timeline'), localPhases(state, { bandAr, confidenceAr }));
+    $('#tlSource').textContent = 'على جهازك، بقواعد ثابتة';
+  }
+  $('#agentOut').hidden = !state.agent;
+  if (DEMO_SAFE) $('#agentBox').hidden = !(state.result && state.demo?.golden && golden?.meta.agent);
+  else agentApi.agentHealth().then((h) => { $('#agentBox').hidden = !h || !state.result; });
+  $('#agentImgRow').hidden = !state.privacy?.ok;
+}
+
+function askCode() {
+  const dlg = $('#codeDlg'), input = $('#codeInput');
+  return new Promise((resolve) => {
+    const done = (v) => { dlg.close(); ok.removeEventListener('click', onOk); cancel.removeEventListener('click', onCancel); resolve(v); };
+    const ok = dlg.querySelector('[data-ok]'), cancel = dlg.querySelector('[data-cancel]');
+    const onOk = () => done(input.value.trim() || null);
+    const onCancel = () => done(null);
+    ok.addEventListener('click', onOk); cancel.addEventListener('click', onCancel);
+    dlg.addEventListener('cancel', onCancel, { once: true });
+    input.value = '';
+    dlg.showModal();
+    input.focus();
+  });
+}
+
+/** Demo-safe mode: replay the recorded agent run phase by phase (no server). */
+async function replayAgent() {
+  const a = golden.meta.agent, btn = $('#agentRun');
+  btn.disabled = true;
+  const shown = [];
+  for (const ph of agentPhases(a)) {
+    shown.push(ph);
+    renderTimeline($('#timeline'), [...shown, ...agentPhases(a).slice(shown.length).map((p) => ({ ...p, state: 'pending', detail: '', tools: [] }))]);
+    $('#tlSource').textContent = 'الوكيل يعمل… (تسجيل محفوظ في العرض التجريبي)';
+    if (!RM.matches) await new Promise((r) => setTimeout(r, 380));
+  }
+  state.agent = a;
+  $('#agentOut').dataset.decision = a.decision;
+  $('#agentDecision').textContent = a.decision_ar;
+  $('#agentText').textContent = a.narrative_ar;
+  $('#agentMeta').textContent = `عرض تجريبي: جولة الوكيل مسجّلة مسبقًا (${golden.meta.recorded}) وتُعاد بلا خادم · ${a.steps.length} أدوات`;
+  renderTrail();
+  $('#tlSource').textContent = 'بواسطة الوكيل الذكي (تسجيل محفوظ في العرض التجريبي)';
+  btn.disabled = false;
+}
+
+async function runAgent() {
+  if (!state.result || state.busy) return;
+  showError('#agentErr', null);
+  if (DEMO_SAFE && state.demo?.golden && golden?.meta.agent) { await replayAgent(); return; }
+  if (!agentApi.hasCode()) {
+    const c = await askCode();
+    if (!c) return;
+    agentApi.setCode(c);
+  }
+  const btn = $('#agentRun');
+  btn.disabled = true;
+  renderTimeline($('#timeline'), null, { pending: true });
+  $('#tlSource').textContent = 'الوكيل يعمل…';
+  const t0 = now();
+  try {
+    let image = null;
+    if ($('#agentImg').checked && !$('#agentImgRow').hidden) image = await privateCopy();
+    const bundle = agentApi.buildBundle(state, { waterSuspect: waterHint(state.photo, state.box).suspect, image });
+    state.agent = await agentApi.analyzeWithAgent(bundle);
+    state.timings.agent_roundtrip = Math.round(now() - t0);
+    const a = state.agent;
+    $('#agentOut').dataset.decision = a.decision;
+    $('#agentDecision').textContent = a.decision_ar;
+    $('#agentText').textContent = a.narrative_ar;
+    const src = a.narrative_source === 'llm' ? 'صياغة النموذج، وكل رقم فيها تحقّق الخادم أنه من نتائج الأدوات'
+      : 'صياغة ثابتة من نتائج الأدوات' + (a.flags.includes('narrative_replaced') ? ' (رُفضت صياغة النموذج لأنها لم تطابق الأدوات)' : '');
+    const prov = a.report.agent.provider;
+    const provAr = prov.startsWith('gemini') ? `Gemini (${a.report.agent.model})` : prov.startsWith('fake') ? 'جولة مسجّلة تُعاد بلا اتصال بـ Gemini' : 'سياسة ثابتة بلا نموذج لغوي';
+    $('#agentMeta').textContent = `${src} · ${provAr}${prov.includes('->') ? ' (بعد تعذّر النموذج)' : ''} · ${a.steps.length} أدوات · ${fmt(state.timings.agent_roundtrip / 1000, 1)} ث`;
+    if (a.decision === 'retake' && a.retake_ar?.length) {
+      const items = a.retake_ar.map((t) => { const li = document.createElement('li'); li.append(icon('alert'), document.createTextNode(t)); return li; });
+      $('#retake').replaceChildren(...items);
+      $('#retakeBox').hidden = false;
+    }
+    renderTrail();
+    renderTimings();
+  } catch (e) {
+    if (e.status === 401) agentApi.setCode(null);
+    renderTrail();
+    showError('#agentErr', e instanceof agentApi.AgentError ? e.messageAr : 'تعذّر الاتصال بخادم الوكيل. النتيجة على جهازك باقية كما هي.');
+    if (!(e instanceof agentApi.AgentError)) console.warn(e);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/** The copy that may leave the device: faces, plates and hand-marked areas blurred, 768 px. */
+async function privateCopy() {
+  const pub = await publicPhoto();
+  if (!state.privacy?.ok) return null; // never upload when the automatic blur could not run
+  return jpegCopy(pub, 768);
+}
+
+function renderCost() {
+  const c = state.cost;
+  $('#costBox').hidden = !c;
+  $('#recMaterial').textContent = '';
+  if (!c) return;
+  $('#costNum').textContent = fmtRange(c.total_sar, 0);
+  $('#costMix').textContent = `${c.label_ar}: ${fmtRange(c.mass_kg, 0)} كغ${c.bags ? ` (${fmtRange(c.bags, 0)} كيس 25 كغ)` : ''}`;
+  $('#costSplit').textContent = `المادة ${fmtRange(c.material_sar, 0)} ريال، والعمالة والمعدات ${fmtRange(c.labour_sar, 0)} ريال.`;
+}
+
+function scaleM(z) { return { lo: z.lo / 100, mid: z.mid / 100, hi: z.hi / 100 }; }
+
+function renderTimings() {
+  const pre = $('#timings');
+  if (!DEBUG || !pre) return;
+  pre.hidden = false;
+  pre.textContent = Object.entries(state.timings).map(([k, v]) => `${k.padEnd(28)} ${String(v).padStart(7)} ms`).join('\n');
+}
+
+// ---------------------------------------------------------------- send
+async function prepareSend() {
+  setStep('send');
+  $('#cardSlot').replaceChildren();
+  $('#cardStatus').textContent = 'تجهيز بطاقة التقرير…';
+  const snap = state.viewer.snapshot();
+  const shot = document.createElement('canvas');
+  shot.width = snap.width; shot.height = snap.height; shot.getContext('2d').drawImage(snap, 0, 0);
+  const card = await renderCard({ ...reportState(), photo: await publicPhoto() }, shot);
+  state.cardBlob = await new Promise((r) => card.toBlob(r, 'image/png'));
+  if (state.cardUrl) URL.revokeObjectURL(state.cardUrl);
+  state.cardUrl = URL.createObjectURL(state.cardBlob);
+  const img = new Image(1080, 1350);
+  img.id = 'cardImg'; img.alt = 'بطاقة تقرير الفحص'; img.src = state.cardUrl;
+  $('#cardSlot').replaceChildren(img);
+  $('#cardStatus').textContent = '';
+  $('#shareBtn').hidden = !(navigator.canShare && navigator.canShare({ files: [new File([state.cardBlob], 'r.png', { type: 'image/png' })] }));
+}
+
+function reportState() {
+  return {
+    ...state,
+    label: overlayLabel(),
+    bandAr: bandAr(state.severity.band),
+    scaleAr: scaleSourceAr(state.scale),
+    rationaleAr: rationale(),
+    pending: state.metrics ? [] : [...METRIC_FIELDS],
+    qualityChecks: [...state.quality.checks, ...(state.postChecks || [])].map(({ id, ok, value }) => ({
+      id, ok, value: Number.isFinite(value) ? Math.round(value * 1000) / 1000 : null,
+    })),
+  };
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function reportJSON() {
+  return new Blob([JSON.stringify(buildReport(reportState()), null, 2)], { type: 'application/json' });
+}
+
+async function share() {
+  const files = [new File([state.cardBlob], `rased-${state.reportId.slice(0, 8)}.png`, { type: 'image/png' }),
+    new File([reportJSON()], `rased-${state.reportId.slice(0, 8)}.json`, { type: 'application/json' })];
+  const payload = navigator.canShare?.({ files }) ? { files } : { files: files.slice(0, 1) };
+  try { await navigator.share({ ...payload, title: 'تقرير راصد الحفر', text: 'تقرير فحص حفرة (تقديري)' }); }
+  catch (e) { if (e.name !== 'AbortError') $('#cardStatus').textContent = 'تعذّرت المشاركة. نزّل الملفات بدلًا من ذلك.'; }
+}
+
+function addLocation() {
+  const out = $('#locStatus');
+  if (!('geolocation' in navigator)) { out.textContent = 'المتصفح لا يدعم تحديد الموقع.'; return; }
+  out.textContent = 'تحديد الموقع…';
+  navigator.geolocation.getCurrentPosition((p) => {
+    state.gps = { lat: +p.coords.latitude.toFixed(5), lon: +p.coords.longitude.toFixed(5), accuracy_m: Math.round(p.coords.accuracy) };
+    out.textContent = `أُضيف الموقع بدقة تقارب ${state.gps.accuracy_m} م. يُحفظ في ملف التقرير فقط.`;
+  }, () => { out.textContent = 'لم يُسمح بالموقع. يمكنك المتابعة بدونه.'; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+}
+
+// ---------------------------------------------------------------- helpers
+function syncViewButtons(mode) {
+  document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.view === mode)));
+  $('.ramp').classList.toggle('holo', mode === 'holo');
+}
+
+function showError(sel, msg) { const el = $(sel); el.textContent = msg || ''; el.hidden = !msg; }
+
+const ICONS = {
+  alert: 'M12 4 2.5 20h19L12 4zM12 10v5M12 17.5v.5',
+};
+function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICONS[name]); s.append(p); return s;
+}
+
+// ---------------------------------------------------------------- wiring
+function init() {
+  stage.canvas = $('#stageCanvas');
+  stage.ctx = stage.canvas.getContext('2d', { willReadFrequently: true });
+  renderStages();
+  for (const id of ['#camInput', '#fileInput']) {
+    $(id).addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) takePhoto(f); });
+  }
+  const demoButton = (d, text, w, h) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'demo';
+    const img = document.createElement('img'); img.src = d.src; img.alt = ''; img.loading = 'lazy'; img.width = w; img.height = h;
+    const span = document.createElement('span'); span.textContent = text;
+    b.append(img, span);
+    b.setAttribute('aria-label', `افتح الصورة التجريبية: ${text}`);
+    b.addEventListener('click', () => takeDemo(d));
+    return b;
+  };
+  $('#demos').replaceChildren(...DEMOS.map((d, i) => demoButton(d, `مثال ${i + 1}`, 1024, 568)));
+  // Real Al-Ahsa photos appear only where demo_local/ exists (the presenter's machine).
+  loadLocalDemos().then((list) => {
+    if (!list.length) return;
+    $('#localDemos').replaceChildren(...list.map((d) => demoButton(d, d.title, d.size.w, d.size.h)));
+    $('#localLabel').textContent = `${list[0].label}. ${list[0].credit}`;
+    $('#localDemoBox').hidden = false;
+  });
+  // In-page camera with the phone's tilt: only where the browser allows camera access (HTTPS).
+  import('./camera.js').then(({ cameraSupported, openCamera }) => {
+    if (!cameraSupported()) return;
+    $('#camTiltBtn').hidden = false; $('#camTiltNote').hidden = false;
+    $('#camTiltBtn').addEventListener('click', async () => {
+      showError('#capErr', null);
+      const r = await openCamera($('#cameraDlg'));
+      if (r?.error) showError('#capErr', r.error);
+      else if (r?.blob) takePhoto(r.blob, null, r.sensor);
+    });
+  });
+  if (CALIB) {
+    $('#calibBox').hidden = false;
+    $('#refTool').hidden = false;
+    $('#refCm').addEventListener('input', () => { updateRunState(); drawStage(); });
+  }
+  document.querySelectorAll('.tool').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  stage.canvas.addEventListener('pointerdown', onPointerDown);
+  stage.canvas.addEventListener('pointermove', onPointerMove);
+  stage.canvas.addEventListener('pointerup', onPointerUp);
+  stage.canvas.addEventListener('pointercancel', onPointerUp);
+  new ResizeObserver(() => drawStage()).observe(stage.canvas);
+  $('#clearMarks').addEventListener('click', () => {
+    if (state.tool === 'blur') { state.blurBoxes = []; state.publicCanvas = null; renderPrivacyNote(); drawStage(); return; }
+    state.box = null; state.ref = null; setTool('box'); drawStage(); updateRunState();
+  });
+  $('#runBtn').addEventListener('click', runAnalysis);
+  $('#backCapture').addEventListener('click', () => setStep('capture'));
+  $('#backAnalyze').addEventListener('click', () => setStep('analyze'));
+  $('#toSend').addEventListener('click', prepareSend);
+  $('#backReview').addEventListener('click', () => setStep('review'));
+  $('#again').addEventListener('click', () => { Object.assign(state, { photo: null, result: null, demo: null, box: null, boxSource: null, ref: null, sensor: null, agent: null, reached: 'capture' }); $('#demoFlag').hidden = true; setStep('capture'); });
+  document.querySelectorAll('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.closest('li').dataset.step)));
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    syncViewButtons(b.dataset.view);
+    $('#viewerNote').hidden = true;
+    state.viewer?.setMode(b.dataset.view, { user: true });
+  }));
+  $('#resetView').addEventListener('click', () => state.viewer?.resetView());
+  $('#dlCard').addEventListener('click', () => state.cardBlob && download(state.cardBlob, `rased-${state.reportId.slice(0, 8)}-card.png`));
+  $('#dlJson').addEventListener('click', () => download(reportJSON(), `rased-${state.reportId.slice(0, 8)}.json`));
+  $('#dlPly').addEventListener('click', () => { const b = state.viewer?.toPLY(); if (b) download(b, `rased-${state.reportId.slice(0, 8)}.ply`); });
+  $('#dlGlb').addEventListener('click', async () => { const b = await state.viewer?.toGLB(); if (b) download(b, `rased-${state.reportId.slice(0, 8)}.glb`); });
+  $('#dlOverlay').addEventListener('click', () => $('#overlay').toBlob((b) => b && download(b, `rased-${state.reportId.slice(0, 8)}-overlay.png`), 'image/png'));
+  $('#shareBtn').addEventListener('click', share);
+  $('#locBtn').addEventListener('click', addLocation);
+  $('#agentRun').addEventListener('click', runAgent);
+  $('#saveReport').addEventListener('click', saveReport);
+  $('#flushNow').addEventListener('click', () => flushOutbox(true));
+  addEventListener('online', () => flushOutbox(false));
+  flushOutbox(false);
+  // Installable app with offline capture (sw.js). ?sw=0 skips it (test hook).
+  if ('serviceWorker' in navigator && QS.get('sw') !== '0') {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch((e) => console.warn('service worker not registered', e));
+  }
+  agentApi.codeFromFragment();
+  addEventListener('hashchange', route);
+  route();
+  setStep('capture', false);
+  if (DEMO_SAFE) startDemoSafe();
+  document.documentElement.dataset.ready = '1';
+}
+
+// ---------------------------------------------------------------- views (#map, #closeout)
+function route() {
+  const h = location.hash;
+  const view = h === '#map' ? 'mapView' : h === '#closeout' ? 'closeoutView' : null;
+  $('#main').hidden = !!view;
+  document.querySelector('.stepnav').hidden = !!view;
+  $('#mapView').hidden = view !== 'mapView';
+  $('#closeoutView').hidden = view !== 'closeoutView';
+  document.querySelectorAll('.toplink').forEach((a) => {
+    if (a.getAttribute('href') === h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  if (view === 'mapView') import('./mapview.js').then((m) => m.openMap()).then(() => $('#h-map').focus({ preventScroll: true }));
+  if (view === 'closeoutView') import('./closeout-view.js').then((m) => m.openCloseout()).then(() => $('#h-closeout').focus({ preventScroll: true }));
+  if (view) window.scrollTo({ top: 0 });
+}
+
+// Demo photos get a demo location next to the first demo case, so saving one shows the merge.
+const DEMO_SPOT = { lat: 25.3757, lon: 49.5734 };
+
+async function saveReport() {
+  const out = $('#saveStatus');
+  let loc = state.gps;
+  if (!loc && state.demo) {
+    const j = () => (Math.random() - 0.5) * 6 / 111320; // within a few metres
+    loc = { lat: +(DEMO_SPOT.lat + j()).toFixed(6), lon: +(DEMO_SPOT.lon + j()).toFixed(6), accuracy_m: null, demo: true };
+  }
+  if (!loc) { out.textContent = 'أضف موقعك أولًا (الزر أعلاه)، فالبلاغ يُحفظ على الخريطة بموقعه.'; $('#locBtn').focus(); return; }
+  const m = state.metrics, sev = state.severity;
+  const top = sev.top || sev.severity || null;
+  const rep = {
+    id: state.reportId, lat: loc.lat, lon: loc.lon, severity: top, created_at: state.createdAt,
+    demo: !!state.demo, source: 'device', status: 'open',
+    title_ar: state.demo ? 'بلاغ تجريبي من هذا الجهاز' : 'بلاغ من هذا الجهاز',
+    estimate: {
+      ...(m ? { max_depth_cm: [m.max_depth_cm.lo, m.max_depth_cm.mid, m.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) } : {}),
+      ...(state.cost ? { mix_kg: [Math.round(state.cost.mass_kg.lo), Math.round(state.cost.mass_kg.hi)] } : {}),
+    },
+  };
+  const { saveMyReport } = await import('./device-store.js');
+  if (!saveMyReport(rep)) { out.textContent = 'تعذّر الحفظ على هذا الجهاز (التخزين غير متاح). نزّل ملف التقرير بدلًا من ذلك.'; return; }
+  const { currentCases, priorityAr, RADIUS_M, countAr } = await import('./mapview.js');
+  const c = (await currentCases()).find((x) => x.reports.includes(rep.id));
+  const merged = c && c.count > 1
+    ? `دُمج مع ${countAr(c.count - 1, ['بلاغ سابق', 'بلاغين سابقين', 'بلاغات سابقة', 'بلاغًا سابقًا'])} ضمن ${RADIUS_M} م، فصارت أولوية الحالة ${priorityAr(c.priority)}.`
+    : 'حالة جديدة على الخريطة.';
+  out.textContent = `حُفظ على هذا الجهاز${loc.demo ? ' بموقع تجريبي' : ''}. ${merged}`;
+  const a = document.createElement('a'); a.href = '#map'; a.textContent = ' افتح الخريطة'; out.append(a);
+  state.saved = rep;
+  queueSend(rep);
+}
+
+// ---------------------------------------------------------------- outbox (PWA queued sending)
+async function queueSend(rep) {
+  const { enqueue } = await import('./outbox.js');
+  const body = { id: rep.id, lat: rep.lat, lon: rep.lon, severity: rep.severity, demo: rep.demo, estimate: rep.estimate };
+  try { await enqueue('report', rep.id, body); } catch { return; }
+  flushOutbox(false);
+}
+
+const OUTBOX_REASON_AR = {
+  offline: 'الجهاز غير متصل؛ يُرسل تلقائيًا عند عودة الاتصال.',
+  no_server: 'لا خادم راصد متاحًا من هذه الصفحة؛ يبقى محفوظًا على جهازك.',
+  no_code: 'يحتاج رمز الوصول التجريبي للإرسال.',
+  rate: 'طلبات كثيرة؛ يُعاد المحاولة لاحقًا.',
+  daily_cap: 'بلغ الخادم حده اليومي؛ يُرسل غدًا.',
+};
+
+async function flushOutbox(interactive) {
+  const ob = await import('./outbox.js');
+  if (interactive && !agentApi.hasCode() && (await agentApi.agentHealth())) {
+    const c = await askCode();
+    if (c) agentApi.setCode(c);
+  }
+  let r;
+  try { r = await ob.flush(); } catch { return; }
+  const note = $('#outboxNote'), btn = $('#flushNow');
+  const parts = [];
+  if (r.sent) parts.push(`أُرسل ${r.sent} إلى خادم راصد.`);
+  for (const d of r.dropped) parts.push(`رفض الخادم بندًا: ${d.message_ar} يبقى محفوظًا على جهازك.`);
+  if (r.kept) parts.push(`في قائمة الإرسال: ${r.kept}. ${OUTBOX_REASON_AR[r.reason] || ''}`);
+  note.hidden = !parts.length;
+  note.textContent = parts.join(' ');
+  btn.hidden = !(r.kept && r.reason === 'no_code');
+}
+
+async function startDemoSafe() {
+  document.documentElement.dataset.demo = '1';
+  try {
+    const { loadGolden } = await import('./golden.js');
+    golden = await loadGolden();
+    if (!golden) throw new Error('no golden recording');
+    const res = await fetch(golden.demo.src);
+    await takePhoto(await res.blob(), golden.demo);
+    $('#demoFlag').hidden = false;
+    $('#demoFlagText').textContent = `عرض تجريبي آمن: صورة واحدة ونتائج محفوظة مسبقًا، يعمل بلا تنزيل نموذج ولا خادم ولا شبكة · ${golden.demo.kind === 'local' ? golden.demo.label : 'صورة من مجموعة CPRID (البرازيل)'}`;
+  } catch (e) {
+    console.warn(e);
+    showError('#capErr', 'تعذّر تحميل العرض التجريبي المحفوظ. يمكنك تجربة الصور التجريبية أدناه.');
+  }
+}
+
+// Exposed for automated checks only; contains no secrets.
+window.__rased = { state, assessQuality, takePhoto };
+init();

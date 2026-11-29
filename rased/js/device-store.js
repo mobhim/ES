@@ -1,0 +1,20 @@
+// Reports saved on this device (the inspector's own history), and the close-out log.
+// Small JSON in localStorage; every access is guarded because storage can be unavailable
+// (private mode, blocked site data). Nothing here is sent anywhere by itself: sending goes
+// through the outbox (js/outbox.js).
+
+const KEYS = { reports: 'rased.reports.v1', closeouts: 'rased.closeouts.v1' };
+
+function read(key) {
+  try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function write(key, list) {
+  try { localStorage.setItem(key, JSON.stringify(list.slice(-300))); return true; } catch { return false; }
+}
+
+export const myReports = () => read(KEYS.reports);
+export function saveMyReport(r) { const a = myReports().filter((x) => x.id !== r.id); a.push(r); return write(KEYS.reports, a); }
+export function patchMyReport(id, patch) { write(KEYS.reports, myReports().map((x) => (x.id === id ? { ...x, ...patch } : x))); }
+
+export const closeoutLog = () => read(KEYS.closeouts);
+export function logCloseout(c) { const a = closeoutLog(); a.push(c); return write(KEYS.closeouts, a); }

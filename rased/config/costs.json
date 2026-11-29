@@ -1,0 +1,51 @@
+{
+  "status": "تقديري – TODO: verify",
+  "status_en": "Estimates only. Every unit price is unverified: replace with Al-Ahsa Amanah contract unit rates (TODO: verify).",
+  "currency": "SAR",
+  "updated": "2026-11-29",
+  "mix": {
+    "hot_mix": {
+      "label_ar": "خلطة إسفلتية ساخنة",
+      "density_t_m3": 2.35,
+      "density_source": "Compacted dense-graded HMA is commonly 2.32-2.4 t/m3 (supplier calculators). TODO: verify",
+      "compaction_factor": 1.2,
+      "compaction_source": "About +20 % overfill so the patch is slightly crowned after compaction (Univ. of Arkansas patching handout, not read in full). TODO: verify",
+      "waste_factor": 1.1,
+      "price_sar_per_t": [170, 350],
+      "price_source": "Vendor web pages seen 2026-11-29: asphalty.com ticker Dammam 209 SAR/t (undated); afaqroads 168 SAR/t ex-plant excl. VAT; asphaltksa 250-350 SAR/t estimate (Feb 2026). Not official rates. TODO: verify",
+      "status": "تقديري – TODO: verify"
+    },
+    "cold_mix": {
+      "label_ar": "خلطة باردة جاهزة",
+      "density_t_m3": 2.0,
+      "density_source": "FHWA-RD-99-168 Fig. 9 (inferred). TODO: verify",
+      "compaction_factor": 1.2,
+      "compaction_source": "Same overfill allowance as hot mix (assumption). TODO: verify",
+      "waste_factor": 1.1,
+      "bag_kg": 25,
+      "price_sar_per_bag": [60, 90],
+      "price_source": "One retail listing at about 80 SAR per 25 kg bag, seen only in a search snippet (page now gone). TODO: verify",
+      "status": "تقديري – TODO: verify"
+    }
+  },
+  "treatment": {
+    "surface_patch": {
+      "mix": "cold_mix",
+      "labour_equipment_sar": [80, 250],
+      "source": "Assumption: one crew visit with hand tools. Published installed prices (35-50 SAR/m2 cold asphalt, Jeddah, 2026) are for paving areas, not single repairs with a minimum charge. TODO: verify",
+      "status": "تقديري – TODO: verify"
+    },
+    "hot_mix_patch": {
+      "mix": "hot_mix",
+      "labour_equipment_sar": [300, 900],
+      "source": "Assumption: saw-cut, tack coat, plate compactor or roller, one visit. Paving rates seen: 60-100 SAR/m2 for 5-7 cm hot mix (Jeddah, 2026). TODO: verify",
+      "status": "تقديري – TODO: verify"
+    },
+    "full_depth_repair": {
+      "mix": "hot_mix",
+      "labour_equipment_sar": [1200, 4000],
+      "source": "Assumption, lower bound only: the engineer sets the scope after inspecting the layers. TODO: verify",
+      "status": "تقديري – TODO: verify"
+    }
+  }
+}

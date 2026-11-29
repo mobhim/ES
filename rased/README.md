@@ -1,0 +1,129 @@
+# Rased (راصد الحفر) — fast mode frontend
+
+A module of SAHOOD. Served at `/ES/rased/`. Everything here runs in the visitor's browser:
+the photo is analysed on the device and never uploaded. The page's Content-Security-Policy
+(`connect-src 'self'`) blocks requests to any other host; only fonts load from Google Fonts.
+
+All numbers are estimates («تقديري»): single photo, relative depth model, no hand-measured
+evaluation yet. Severity thresholds are provisional (PAVER manual, pending the Saudi Highway Code).
+
+## Run locally
+
+Use the server in the private ES-rased repository. It serves the whole `ES` folder (the page
+uses `../brand/assets/`) with correct types for `.mjs`, `.wasm` and `.onnx`. Python's own
+`http.server` on Windows sends `.mjs` as `text/plain`, and the model then fails to load.
+
+```
+cd C:\Projects\ES-rased
+py -3.11 scripts/serve.py            # http://127.0.0.1:8000/rased/
+py -3.11 scripts/serve.py --coi      # + COOP/COEP: multi-threaded WASM on CPU-only devices
+py -3.11 scripts/serve.py --public   # phone test through a tunnel: rased/ only, no demo_local/
+py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on the same origin
+```
+
+## How the analysis runs
+
+- The depth model runs in a module worker, so the page stays responsive. On WebGPU it uses the
+  q4f16 weights (19 MB); otherwise it runs on WASM with the q8 weights (27 MB), using several
+  threads when the page is cross-origin isolated. The model starts loading as soon as a photo
+  is chosen.
+- The worker starts from a `blob:` URL that only imports `js/depth-worker.js`, so it inherits
+  the page's Content-Security-Policy: `connect-src 'self'` binds it too.
+- No reference object is needed. The scale comes from `js/scale.js`: camera-height prior,
+  view angle (phone tilt from the in-page camera, or the road plane), and a metric model when
+  one is installed. Every value is a range with a confidence; severity is a provisional band.
+
+## Agent, map, close-out, offline (day 3 afternoon)
+
+- **Agent (opt-in).** With the ES-rased backend running and `serve.py --api`, the review step
+  shows «اطلب رأي الوكيل». It asks for the demo access code once (memory only; a `#code=…`
+  link fragment also works and is removed from the address bar) and sends the observation
+  bundle (`js/agent-client.js`, relative units only; a blurred 768 px copy only if ticked). The
+  timeline «فحص الصورة ← كشف ← قياس ← تقرير» shows the on-device steps, or the agent's tool calls.
+  On GitHub Pages there is no `api/`, nothing is probed, and the page stays on-device.
+- **Cost.** `config/costs.json` holds every unit price (all «تقديري – TODO: verify»);
+  `js/cost.js` turns the volume range into mix kg and a SAR range. The server uses the same file.
+- **Privacy blur.** `js/privacy.js` runs YuNet (faces) and LPD-YuNet (plates) on the CPU backend
+  and pixelates them, plus any area marked with «تمويه يدوي», in everything exported or sent. The
+  analysis itself always uses the original pixels.
+- **Map** (`#map`): demo reports (`demo/reports.json`, synthetic) and reports saved on this
+  device, merged within 8 m by `js/cases.js` (same rule as the server). OpenStreetMap tiles are
+  requested only while the map is open; the CSP allows `img-src https://tile.openstreetmap.org`.
+- **Close-out** (`#closeout`): the contractor enters the actual depth and mix; `js/closeout.js`
+  compares and logs. For a report already sent, the server compares against its stored estimate.
+- **PWA.** `manifest.webmanifest` and `sw.js`: installable; the page, styles, scripts and the
+  pinned `vendor/` runtimes are cached; model files stay in transformers.js's own cache. Saved
+  reports queue in IndexedDB (`js/outbox.js`) and go out when the device and server are back.
+- **Demo-safe mode** (`?demo=1`): one photo with a recorded depth map and agent run
+  (`demo/golden/`; on the presenter's machine `demo_local/golden-granada-04.*` is preferred),
+  no model download, no server, no network. Labelled «عرض تجريبي».
+
+## Test hooks (query string)
+
+| Hook | Effect |
+|---|---|
+| `?demo=1` | Demo-safe golden path (see above). |
+| `?autobox=1` | Experimental box proposal from the whole-photo depth map (off: it failed on real photos, see ES-rased PLAN.md 16.2). |
+| `?agent=1` / `?agent=0` | Probe for the agent server on any host / never probe. |
+| `?scenario=<name>` | Dev only: which recorded LLM replay the fake provider uses (`default`, `misbehaving`, `stops_early`). |
+| `?sw=0` | Do not register the service worker. |
+| `?calib=1` | Hidden calibration mode: a tape-measured reference line and measured depth, for validation. |
+| `?debug=1` | Per-stage timings under the measurements. |
+| `?backend=wasm` | Force the CPU path. |
+| `?din=392` | Model input long side (default 518). |
+| `?worker=0` | Run the model on the main thread. |
+| `?holo=force` | Keep the hologram view even under 30 fps (headless checks). |
+
+## Local-only demo photos (`demo_local/`)
+
+Real Al-Ahsa photos can be added for a local demo in `demo_local/`. That folder is git-ignored
+(the photos are third-party copyright) and the pre-push check fails if anything in it is
+tracked or staged. The page lists them only when `demo_local/manifest.json` exists, so on
+GitHub Pages only the CPRID samples appear. Manifest format:
+
+```json
+{
+  "label": "بلاغ حقيقي – الهفوف، غرناطة · المصدر: X",
+  "credit": "…",
+  "items": [{ "id": "granada-04", "src": "file.jpg", "size": [1320, 1760], "title": "…", "box": [x, y, w, h] }]
+}
+```
+
+Boxes are in original image pixels. Photos are redrawn into a canvas on load, so EXIF never
+reaches any output.
+
+## 3D views
+
+- **مضيء (default):** glowing point cloud with a soft halo, thin wireframe, iso-depth contours
+  every 1 cm (only with a real scale and a clear depth signal), and a slow scan line. Edges and
+  cracks are emphasised from the depth gradient and from dark, sharp detail in the photo.
+- **لون العمق / الصورة:** the plain mesh.
+
+The point count is capped for mid-range phones (22k, or 50k on desktops). If the hologram
+renders under 30 fps it falls back to the plain mesh and says so. Under
+`prefers-reduced-motion` it is drawn still. `?holo=force` disables the fallback; it is a test
+hook for headless checks.
+
+## Tests
+
+```
+cd C:\Projects\ES\rased
+node --test tests/
+```
+
+## Third-party files
+
+Pinned and unmodified; SHA-256 in `vendor/CHECKSUMS.txt`.
+
+| Path | Version | Licence |
+|---|---|---|
+| `vendor/three/` | three 0.187.0 | MIT |
+| `vendor/transformers/` | @huggingface/transformers 4.3.2 | Apache-2.0 |
+| `vendor/ort/` | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (CPU build, and the `asyncify` build for WebGPU) | MIT |
+| `models/depth-anything-v2-small/` | onnx-community/depth-anything-v2-small @ `4472b73` (q8 and q4f16) | Apache-2.0, see `NOTICE.md` |
+| `models/yunet-face/` | opencv/face_detection_yunet @ `3cc26e7` (2023mar, fp32, 0.23 MB) | MIT, see `NOTICE.md` |
+| `models/lpd-yunet/` | opencv/license_plate_detection_yunet @ `962e8d8` (2023mar, fp32, 4.1 MB) | Apache-2.0, see `NOTICE.md` |
+| map tiles (not shipped) | tile.openstreetmap.org, loaded only while `#map` is open | © OpenStreetMap contributors (ODbL), attribution on the map |
+| `demo/` | CPRID v4 frames, cropped and re-encoded | CC BY 4.0, see `ATTRIBUTION.md` |
+
+Logos are referenced from `../brand/assets/` and used as-is.

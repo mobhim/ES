@@ -1,0 +1,233 @@
+{
+ "schema": "rased.golden/1",
+ "recorded": "2026-11-29",
+ "backend": "webgpu/q4f16/worker",
+ "model_input": [
+  224,
+  196
+ ],
+ "demo_id": "cprid-2",
+ "photo_size": [
+  1024,
+  568
+ ],
+ "box": {
+  "x": 488,
+  "y": 145,
+  "w": 99,
+  "h": 80
+ },
+ "crop": {
+  "x": 429,
+  "y": 86,
+  "w": 217,
+  "h": 198
+ },
+ "W": 217,
+ "H": 198,
+ "lo": 1.0635710954666138,
+ "hi": 3.8515310287475586,
+ "encoding": "uint16le, value=lo+(hi-lo)*q/65535, row-major W×H",
+ "agent": {
+  "job_id": "be995720-8330-4290-ae9d-620f09d7e6ba",
+  "decision": "ungraded",
+  "decision_ar": "قرار الوكيل: الثقة منخفضة، فلا تصنيف للخطورة",
+  "retake_reason": "low_confidence",
+  "retake_ar": [],
+  "steps": [
+   {
+    "tool": "check_capture_quality",
+    "phase": "quality",
+    "phase_ar": "فحص الصورة",
+    "ok": true,
+    "attention": false,
+    "ms": 0,
+    "summary_ar": "الصورة صالحة للتحليل"
+   },
+   {
+    "tool": "detect_damage",
+    "phase": "detect",
+    "phase_ar": "كشف",
+    "ok": true,
+    "attention": false,
+    "ms": 0,
+    "summary_ar": "حفرة · تحديد مسبق"
+   },
+   {
+    "tool": "estimate_depth",
+    "phase": "measure",
+    "phase_ar": "قياس",
+    "ok": true,
+    "attention": false,
+    "ms": 0,
+    "summary_ar": "إشارة عمق واضحة"
+   },
+   {
+    "tool": "measure_geometry",
+    "phase": "measure",
+    "phase_ar": "قياس",
+    "ok": true,
+    "attention": false,
+    "ms": 0.1,
+    "summary_ar": "أقصى عمق ⁦1.0–5.0⁩ سم · ثقة منخفضة"
+   },
+   {
+    "tool": "classify_severity",
+    "phase": "report",
+    "phase_ar": "تقرير",
+    "ok": true,
+    "attention": true,
+    "ms": 0,
+    "summary_ar": "لم تُصنَّف: الثقة أقل من الحد"
+   },
+   {
+    "tool": "compose_report",
+    "phase": "report",
+    "phase_ar": "تقرير",
+    "ok": true,
+    "attention": true,
+    "ms": 0.1,
+    "summary_ar": "مسودة دون تصنيف"
+   }
+  ],
+  "phases": [
+   {
+    "phase": "quality",
+    "phase_ar": "فحص الصورة",
+    "state": "done",
+    "tools": [
+     "check_capture_quality"
+    ]
+   },
+   {
+    "phase": "detect",
+    "phase_ar": "كشف",
+    "state": "done",
+    "tools": [
+     "detect_damage"
+    ]
+   },
+   {
+    "phase": "measure",
+    "phase_ar": "قياس",
+    "state": "done",
+    "tools": [
+     "estimate_depth",
+     "measure_geometry"
+    ]
+   },
+   {
+    "phase": "report",
+    "phase_ar": "تقرير",
+    "state": "attention",
+    "tools": [
+     "classify_severity",
+     "compose_report"
+    ]
+   }
+  ],
+  "narrative_ar": "قستُ الحفرة، لكن الثقة في المقياس أقل من أن أصنّف خطورتها، فتركتُ التصنيف للمفتش بعد القياس في الموقع. الأرقام المعروضة نطاقات تقديرية.",
+  "narrative_source": "llm",
+  "report": {
+   "id": "be995720-8330-4290-ae9d-620f09d7e6ba",
+   "created_at": "2026-11-29T10:37:51+00:00",
+   "source": "mobile",
+   "mode": "agent",
+   "status": "draft",
+   "agent_status": "ungraded",
+   "retake_reason": "low_confidence",
+   "demo": true,
+   "defects": [
+    {
+     "type": "pothole",
+     "bbox": [
+      488,
+      145,
+      99,
+      80
+     ],
+     "bbox_source": "demo",
+     "measurement_ranges": {
+      "max_depth_cm": [
+       1,
+       1.9,
+       5
+      ],
+      "avg_depth_cm": [
+       0.8,
+       1.7,
+       4.3
+      ],
+      "length_cm": [
+       27.6,
+       51.4,
+       72.9
+      ],
+      "width_cm": [
+       27.3,
+       52.9,
+       75
+      ],
+      "area_m2": [
+       0.029,
+       0.08,
+       0.161
+      ],
+      "volume_l": [
+       0.3,
+       1.3,
+       5
+      ]
+     },
+     "pending_measurement": [],
+     "estimated": true,
+     "confidence": {
+      "scale": 0.15,
+      "depth_signal_snr": 3.18
+     },
+     "scale_method": "fused",
+     "severity_band": null,
+     "severity_provisional": true,
+     "severity_source": {
+      "document": "PAVER Distress Identification Manual, Asphalt Surfaced Roads & Parking Lots (US Army ERDC-CERL, 2009)",
+      "location": "Distress 13 (Potholes), p. 32, Table 1",
+      "status": "TODO: verify against the Saudi Highway Code and ASTM D6433"
+     },
+     "treatment": null,
+     "treatment_basis": null,
+     "cost": null
+    }
+   ],
+   "integrity": {
+    "sha256": "f2ae597b58a3bed8be15fec24f7d24771d61eccb2ae4858489b63c732e0c4c42",
+    "server_received_at": "2026-11-29T10:37:51+00:00"
+   },
+   "human_approval_required": true,
+   "agent": {
+    "provider": "fake",
+    "model": "gemini-3.5-flash-lite (synthetic replay)",
+    "rounds": 7,
+    "llm_calls": 0,
+    "narrative_ar": "قستُ الحفرة، لكن الثقة في المقياس أقل من أن أصنّف خطورتها، فتركتُ التصنيف للمفتش بعد القياس في الموقع. الأرقام المعروضة نطاقات تقديرية.",
+    "narrative_source": "llm",
+    "narrative_problems": [],
+    "flags": [],
+    "human_approval_required": true,
+    "tools": [
+     "check_capture_quality",
+     "detect_damage",
+     "estimate_depth",
+     "measure_geometry",
+     "classify_severity",
+     "compose_report"
+    ]
+   },
+   "media": {
+    "image_received": false,
+    "image_sha256": null,
+    "image_stored": false
+   }
+  },
+  "flags": []
+ }
+}

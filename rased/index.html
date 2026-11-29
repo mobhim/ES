@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-iappRSGaYmGbU+iNmsJ5teYDqM/22V2OW3B2sEfXSmU='; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: https://tile.openstreetmap.org; connect-src 'self'; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>راصد الحفر · صاهود</title>
+<meta name="description" content="راصد الحفر: فحص الحفر من صورة جوال، يقدّر العمق والأبعاد ويبني مجسّمًا ثلاثي الأبعاد على الجهاز.">
+<meta name="theme-color" content="#2A1F17">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/assets/favicon-32-dark.png">
+<link rel="apple-touch-icon" href="../brand/assets/favicon-180-dark.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/rased.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+
+<header class="top">
+  <a class="brand" href="../" aria-label="صاهود، العودة إلى المنصة">
+    <img src="../brand/assets/logo-secondary-dark@2x.png" srcset="../brand/assets/logo-secondary-dark@2x.png 2x, ../brand/assets/logo-secondary-dark@3x.png 3x" width="95" height="40" alt="صاهود SAHOOD">
+  </a>
+  <div class="ttl">
+    <p class="name">راصد الحفر</p>
+    <p class="sub">فحص الحفر من صورة جوال</p>
+  </div>
+  <nav class="toplinks" aria-label="أقسام راصد">
+    <a class="toplink" href="#map">الخريطة</a>
+    <a class="toplink" href="#closeout">إغلاق بلاغ</a>
+    <a class="toplink" href="#specs">المواصفات</a>
+  </nav>
+</header>
+
+<p class="demo-flag" id="demoFlag" hidden>
+  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4zM8 20h8M12 16v4"/></svg>
+  <span id="demoFlagText"></span>
+</p>
+
+<nav class="stepnav" aria-label="مراحل الفحص">
+  <ol class="steps" id="steps">
+    <li data-step="capture"><button type="button"><span class="n">1</span><span>التقط</span></button></li>
+    <li data-step="analyze"><button type="button"><span class="n">2</span><span>حلّل</span></button></li>
+    <li data-step="review"><button type="button"><span class="n">3</span><span>راجع</span></button></li>
+    <li data-step="send"><button type="button"><span class="n">4</span><span>أرسل</span></button></li>
+  </ol>
+</nav>
+
+<main id="main" tabindex="-1">
+
+<section class="step" id="s-capture" aria-labelledby="h-capture">
+  <h1 id="h-capture" class="h2" tabindex="-1">صوّر الحفرة</h1>
+  <p class="lede">صورة واحدة من جوالك تكفي لمعاينة أولى: عمق تقديري، وأبعاد، ومجسّم ثلاثي الأبعاد.</p>
+
+  <div class="actions">
+    <label class="btn primary">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span>التقط صورة</span>
+      <input type="file" accept="image/*" capture="environment" id="camInput" class="vh">
+    </label>
+    <label class="btn">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4"/></svg>
+      <span>اختر صورة من الجهاز</span>
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" id="fileInput" class="vh">
+    </label>
+    <button type="button" class="btn" id="camTiltBtn" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 22l20-6"/></svg>
+      <span>صوّر مع قياس ميل الجوال</span>
+    </button>
+  </div>
+  <p class="muted" id="camTiltNote" hidden>مع قياس الميل يضيق نطاق القياس، لأن زاوية التصوير تُقرأ من مستشعر الجوال لا تُقدَّر من الصورة.</p>
+
+  <dialog class="camera" id="cameraDlg" aria-label="الكاميرا مع قياس الميل">
+    <video playsinline muted autoplay></video>
+    <div class="cam-bar">
+      <p class="cam-tilt" data-tilt aria-live="polite">—</p>
+      <p class="cam-hint" data-hint aria-live="polite"></p>
+      <p class="error" data-error hidden></p>
+      <div class="row">
+        <button type="button" class="btn ghost" data-cancel>إلغاء</button>
+        <button type="button" class="btn primary" data-shoot>التقط</button>
+      </div>
+    </div>
+  </dialog>
+
+  <p class="privacy">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3zM9 12l2 2 4-4"/></svg>
+    <span>في الوضع السريع تُحلَّل الصورة على جهازك ولا تُرفع إلى أي خادم.</span>
+  </p>
+  <p class="error" id="capErr" role="alert" hidden></p>
+
+  <h2 class="h3">قبل التصوير</h2>
+  <ul class="guide">
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg><span>صوّر من الأعلى قدر ما تستطيع، والحفرة في وسط الصورة.</span></li>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a2 2 0 1 0 0 .1M9 21l1-7-2-3 4-3 4 3-2 3 1 7"/></svg><span>قف عند حافة الحفرة وأمسك الجوال بمستوى صدرك، ووجّهه للأسفل نحو 45°. لا تحتاج مسطرة ولا بطاقة: من هذه الوقفة يُقدَّر المقياس.</span></li>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 3-6.500 6-11z"/></svg><span>تجنّب الظل القوي والماء داخل الحفرة.</span></li>
+  </ul>
+
+  <h2 class="h3">جرّب بلا تصوير</h2>
+  <div id="localDemoBox" hidden>
+    <p class="muted" id="localLabel"></p>
+    <div class="demos local" id="localDemos"></div>
+  </div>
+  <p class="muted">صور من مجموعة بيانات عامة لطرق في البرازيل، محدّدة فيها الحفرة مسبقًا.</p>
+  <div class="demos" id="demos"></div>
+</section>
+
+<section class="step" id="s-analyze" aria-labelledby="h-analyze" hidden>
+  <h1 id="h-analyze" class="h2" tabindex="-1">حدّد الحفرة</h1>
+  <ul class="quality" id="quality" aria-live="polite" hidden></ul>
+
+  <div class="tools" role="group" aria-label="أداة التحديد">
+    <button type="button" class="tool" data-tool="box" aria-pressed="true">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg><span>مربع الحفرة</span>
+    </button>
+    <button type="button" class="tool" data-tool="ref" aria-pressed="false" id="refTool" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 8v8M21 8v8"/></svg><span>خط المعايرة</span>
+    </button>
+    <button type="button" class="tool" data-tool="blur" aria-pressed="false">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z"/></svg><span>تمويه يدوي</span>
+    </button>
+    <button type="button" class="tool ghost" id="clearMarks">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.3M4 4v4h4"/></svg><span>امسح</span>
+    </button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="stageCanvas" aria-label="الصورة. اسحب لرسم مربع حول الحفرة."></canvas>
+    <div class="scan" aria-hidden="true"></div>
+  </div>
+  <p class="hint" id="toolHint"></p>
+  <p class="muted small" id="privacyNote" data-privacy-note aria-live="polite"></p>
+
+  <!-- Calibration mode (?calib=1): the team's tape-measure validation only. -->
+  <div class="ref" id="calibBox" hidden>
+    <p class="retake-title">وضع المعايرة: للتحقق بشريط القياس فقط</p>
+    <div class="field">
+      <label for="refCm">طول خط المعايرة المقاس (سم)</label>
+      <input id="refCm" type="number" inputmode="decimal" min="1" max="2000" step="0.1" dir="ltr">
+    </div>
+    <div class="field">
+      <label for="truthDepth">أقصى عمق مقاس بالشريط (سم، اختياري)</label>
+      <input id="truthDepth" type="number" inputmode="decimal" min="0" max="200" step="0.1" dir="ltr">
+    </div>
+    <p class="muted" id="refState" aria-live="polite"></p>
+  </div>
+
+  <p class="warn" id="waterWarn" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 3-6.500 6-11z"/></svg>
+    <span id="waterWarnText"></span>
+  </p>
+  <p class="warn" id="framingWarn" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M10 10h4v4h-4z"/></svg>
+    <span id="framingWarnText"></span>
+  </p>
+
+  <div class="row">
+    <button type="button" class="btn ghost" id="backCapture">صورة أخرى</button>
+    <button type="button" class="btn primary" id="runBtn" disabled>حلّل الحفرة</button>
+  </div>
+
+  <div class="progress" id="progress" hidden>
+    <div class="bar" id="progressBar" role="progressbar" aria-label="تقدم التحليل" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="bar"></span></div>
+    <p class="note" id="progressNote" aria-live="polite"></p>
+    <ol class="stages" id="stages"></ol>
+  </div>
+  <p class="error" id="anErr" role="alert" hidden></p>
+</section>
+
+<section class="step" id="s-review" aria-labelledby="h-review" hidden>
+  <h1 id="h-review" class="h2" tabindex="-1">نتيجة الفحص</h1>
+  <div class="retake" id="retakeBox" hidden>
+    <p class="retake-title">نحتاج صورة أفضل</p>
+    <ul class="quality" id="retake"></ul>
+  </div>
+
+  <div class="review-grid">
+    <div class="viewer-wrap">
+      <div class="viewer" id="viewer"></div>
+      <div class="viewer-bar">
+        <div class="seg" role="group" aria-label="طريقة العرض">
+          <button type="button" data-view="holo" aria-pressed="true">مضيء</button>
+          <button type="button" data-view="depth" aria-pressed="false">لون العمق</button>
+          <button type="button" data-view="photo" aria-pressed="false">الصورة</button>
+        </div>
+        <button type="button" class="btn small ghost" id="resetView">إعادة الزاوية</button>
+      </div>
+      <div class="legend">
+        <span>السطح</span><i class="ramp" aria-hidden="true"></i><span id="legendMax"></span>
+        <span class="legend-note" id="legendNote"></span>
+      </div>
+      <p class="muted" id="viewerNote" aria-live="polite" hidden></p>
+    </div>
+
+    <aside class="panel" aria-label="بيانات الفحص">
+      <div class="sev" id="sev" aria-live="polite">
+        <svg class="shape" viewBox="0 0 20 20" aria-hidden="true">
+          <circle class="s-low" cx="10" cy="10" r="7"/>
+          <rect class="s-medium" x="4" y="4" width="12" height="12" transform="rotate(45 10 10)"/>
+          <path class="s-high" d="M10 2 19 18H1z"/>
+          <path class="s-none" d="M4 10h12"/>
+        </svg>
+        <div>
+          <p class="sev-title" id="sevTitle"></p>
+          <p class="sev-note" id="sevNote"></p>
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>التاريخ</dt><dd id="pDate"></dd></div>
+        <div><dt>الجهاز</dt><dd id="pDevice"></dd></div>
+        <div><dt>نوع الضرر</dt><dd id="pType"></dd></div>
+        <div><dt>المقياس</dt><dd id="pScale"></dd></div>
+        <div><dt>بُعد الجوال عن الحفرة</dt><dd id="pDist" class="num" dir="ltr"></dd></div>
+        <div><dt>زاوية التصوير</dt><dd id="pAngle" class="num" dir="ltr"></dd></div>
+        <div><dt>الحالة</dt><dd id="pStatus"></dd></div>
+      </dl>
+    </aside>
+  </div>
+
+  <section class="trail" aria-labelledby="h-trail">
+    <h2 class="h3" id="h-trail">مسار التحليل</h2>
+    <p class="muted" id="tlSource">على جهازك</p>
+    <ol class="timeline" id="timeline"></ol>
+    <div class="agent-box" id="agentBox" hidden>
+      <p class="agent-title">الوكيل الذكي</p>
+      <p class="muted">يعيد الوكيل حساب المقياس والخطورة والكلفة على خادم راصد بأدوات محددة، ويقرر هل تكفي الصورة أم تلزم إعادة التصوير، ومتى تكون الثقة أقل من أن تُصنَّف الخطورة. يُرسل إليه من هذا التحليل قياسات نسبية فقط، بلا صورة.</p>
+      <label class="check" id="agentImgRow" hidden><input type="checkbox" id="agentImg"><span>أرفق نسخة مصغّرة بعد تمويه الوجوه واللوحات</span></label>
+      <button type="button" class="btn" id="agentRun">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+        <span>اطلب رأي الوكيل</span>
+      </button>
+      <p class="error" id="agentErr" role="alert" hidden></p>
+    </div>
+    <div class="agent-out" id="agentOut" hidden aria-live="polite">
+      <p class="agent-decision" id="agentDecision"></p>
+      <p id="agentText"></p>
+      <p class="muted small" id="agentMeta"></p>
+    </div>
+  </section>
+
+  <dialog class="code-dlg" id="codeDlg" aria-labelledby="codeTitle">
+    <p class="h3" id="codeTitle">رمز الوصول التجريبي</p>
+    <p class="muted">يبقى في هذه الصفحة فقط ولا يُحفظ. اطلبه من فريق راصد.</p>
+    <div class="field">
+      <label for="codeInput">الرمز</label>
+      <input id="codeInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="200">
+    </div>
+    <div class="row">
+      <button type="button" class="btn ghost" data-cancel>إلغاء</button>
+      <button type="button" class="btn primary" data-ok>متابعة</button>
+    </div>
+  </dialog>
+
+  <h2 class="h3">القياسات</h2>
+  <p class="muted" id="metricsNote"></p>
+  <dl class="metrics" id="metrics"></dl>
+  <pre class="timings" id="timings" hidden></pre>
+
+  <h2 class="h3">المقطع العرضي</h2>
+  <figure class="profile" id="profile"></figure>
+  <p class="muted">خط يمرّ بأعمق نقطة على امتداد طول الحفرة. الخط الأفقي سطح الطريق.</p>
+
+  <h2 class="h3">التوصية</h2>
+  <div class="rec">
+    <p class="rec-title" id="recTitle"></p>
+    <p id="recDetail"></p>
+    <p class="muted" id="recMaterial"></p>
+    <div class="cost" id="costBox" hidden>
+      <p class="cost-label">الكلفة التقديرية للإصلاح</p>
+      <p class="cost-num"><span class="num" id="costNum"></span> <span class="unit">ريال</span></p>
+      <p class="muted" id="costMix"></p>
+      <p class="muted" id="costSplit"></p>
+      <p class="muted small">تقديري – بانتظار التحقق: أسعار الوحدات من ملف واحد (<span dir="ltr">config/costs.json</span>) بانتظار أسعار عقود الأمانة.</p>
+    </div>
+    <p class="muted">قاعدة مبدئية بانتظار التحقق، والقرار للمفتش.</p>
+  </div>
+  <h2 class="h3">سبب القرار</h2>
+  <p class="rationale" id="rationale"></p>
+
+  <h2 class="h3">الصورة بعد التحليل</h2>
+  <canvas id="overlay" class="overlay" role="img" aria-label="الصورة مع حدود الحفرة ونقاط حافتها"></canvas>
+  <p class="muted small" data-privacy-note></p>
+
+  <div class="row">
+    <button type="button" class="btn ghost" id="backAnalyze">عدّل التحديد</button>
+    <button type="button" class="btn primary" id="toSend">جهّز التقرير</button>
+  </div>
+</section>
+
+<section class="step" id="s-send" aria-labelledby="h-send" hidden>
+  <h1 id="h-send" class="h2" tabindex="-1">أرسل التقرير</h1>
+  <figure class="card">
+    <div id="cardSlot"></div>
+    <figcaption id="cardStatus" aria-live="polite"></figcaption>
+  </figure>
+
+  <div class="loc">
+    <button type="button" class="btn" id="locBtn">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.500-6-11a6 6 0 0 1 12 0c0 5.500-6 11-6 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+      <span>أضف موقعي إلى التقرير</span>
+    </button>
+    <p class="muted" id="locStatus" aria-live="polite">اختياري. لا يُطلب الموقع إلا إذا ضغطت.</p>
+  </div>
+
+  <div class="exports">
+    <button type="button" class="btn primary" id="shareBtn" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v8h14v-8"/></svg><span>مشاركة</span>
+    </button>
+    <button type="button" class="btn" id="dlCard">بطاقة التقرير PNG</button>
+    <button type="button" class="btn" id="dlJson">ملف التقرير JSON</button>
+    <button type="button" class="btn" id="dlOverlay">الصورة المحلّلة PNG</button>
+    <button type="button" class="btn" id="dlPly">المجسّم PLY</button>
+    <button type="button" class="btn" id="dlGlb">المجسّم GLB</button>
+  </div>
+
+  <div class="sahood">
+    <button type="button" class="btn primary" id="saveReport">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.500-6-11a6 6 0 0 1 12 0c0 5.500-6 11-6 11zM9 10l2 2 4-4"/></svg>
+      <span>احفظ البلاغ وأرسله</span>
+    </button>
+    <p class="muted" id="saveStatus" aria-live="polite">يُحفظ على هذا الجهاز ويظهر على الخريطة، ويُرسل إلى خادم راصد حين يتوفر الاتصال والخادم. الإرسال إلى صاهود نفسه في مرحلة لاحقة.</p>
+    <p class="muted small" id="outboxNote" aria-live="polite" hidden></p>
+    <button type="button" class="btn small ghost" id="flushNow" hidden>أرسل المنتظر الآن</button>
+  </div>
+
+  <div class="row">
+    <button type="button" class="btn ghost" id="backReview">رجوع للنتيجة</button>
+    <button type="button" class="btn" id="again">افحص حفرة أخرى</button>
+  </div>
+</section>
+</main>
+
+<section class="view" id="mapView" aria-labelledby="h-map" hidden>
+  <h1 class="h2" id="h-map" tabindex="-1">البلاغات على خريطة الأحساء</h1>
+  <p class="lede">البلاغات المتقاربة (ضمن <span class="num">8</span> م) تُدمج في حالة واحدة، وكلما تكرر البلاغ ارتفعت أولويته.</p>
+  <p class="demo-note">بيانات تجريبية مولّدة، ليست بلاغات حقيقية، إضافة إلى ما حفظته على هذا الجهاز.</p>
+  <div class="map" id="map">
+    <div class="map-tiles"></div>
+    <div class="map-pins"></div>
+    <div class="map-ctl">
+      <button type="button" class="btn small" data-zoom="1" aria-label="تكبير">+</button>
+      <button type="button" class="btn small" data-zoom="-1" aria-label="تصغير">−</button>
+    </div>
+    <p class="map-attr">© <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors</p>
+    <p class="map-offline">الخريطة دون اتصال: تظهر المواقع بلا خلفية.</p>
+  </div>
+  <ul class="legend-sev" aria-label="مفتاح الخطورة">
+    <li data-sev="high"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 19 18H1z"/></svg>عالية</li>
+    <li data-sev="medium"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)"/></svg>متوسطة</li>
+    <li data-sev="low"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/></svg>منخفضة</li>
+    <li data-sev="none"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5"/></svg>بلا تصنيف</li>
+  </ul>
+  <div class="case-detail" id="caseDetail" hidden aria-live="polite"></div>
+  <h2 class="h3">الحالات حسب الأولوية</h2>
+  <p class="muted" id="casesNote"></p>
+  <div class="table-wrap">
+    <table class="cases" id="casesTable">
+      <thead><tr><th scope="col">الأولوية</th><th scope="col">الموقع</th><th scope="col">الخطورة</th><th scope="col">البلاغات</th><th scope="col">آخر بلاغ</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="row"><a class="btn ghost" href="#">رجوع إلى الفحص</a></div>
+</section>
+
+<section class="view" id="closeoutView" aria-labelledby="h-closeout" hidden>
+  <h1 class="h2" id="h-closeout" tabindex="-1">إغلاق بلاغ (للمقاول)</h1>
+  <p class="lede">بعد الإصلاح يُدخل المقاول العمق الفعلي وكمية الخلطة المستعملة، فيقارنها راصد بتقديره ويسجّل الفرق لتحسين المعايرة.</p>
+  <p class="demo-note">بيانات تجريبية فقط.</p>
+  <div class="field">
+    <label for="coReport">البلاغ</label>
+    <select id="coReport"></select>
+  </div>
+  <p class="muted" id="coEstimate"></p>
+  <div class="co-grid">
+    <div class="field">
+      <label for="coDepth">أقصى عمق مقاس في الموقع (سم)</label>
+      <input id="coDepth" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" dir="ltr">
+    </div>
+    <div class="field">
+      <label for="coMix">كمية الخلطة المستعملة (كغ، اختياري)</label>
+      <input id="coMix" type="number" inputmode="decimal" min="0" max="20000" step="1" dir="ltr">
+    </div>
+  </div>
+  <div class="row"><button type="button" class="btn primary" id="coSubmit">أغلق البلاغ وقارن</button></div>
+  <p class="error" id="coErr" role="alert" hidden></p>
+  <div class="agent-out" id="coOut" hidden aria-live="polite">
+    <p class="agent-decision" id="coDecision"></p>
+    <p id="coText"></p>
+    <p class="muted small" id="coMeta"></p>
+  </div>
+  <h2 class="h3">سجل الفروق</h2>
+  <p class="muted" id="coStats"></p>
+  <div class="table-wrap">
+    <table class="cases" id="coTable">
+      <thead><tr><th scope="col">البلاغ</th><th scope="col">تقدير العمق</th><th scope="col">الفعلي</th><th scope="col">داخل النطاق</th><th scope="col">الخلطة</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="row"><a class="btn ghost" href="#">رجوع إلى الفحص</a></div>
+</section>
+
+<section class="specs" id="specs" aria-labelledby="h-specs">
+  <h2 id="h-specs" class="h2">المواصفات</h2>
+
+  <div class="spec">
+    <h3 class="h3">الأجهزة</h3>
+    <p>أي جوال أندرويد أو آيفون بمتصفح حديث. لا تطبيق، ولا ليدار، ولا عتاد خاص. أول تحليل ينزّل نحو 45 إلى 50 ميغابايت (نموذج العمق ونموذجا الطمس ومحرّك التشغيل) ثم يحفظها المتصفح، فيعمل التحليل بعدها دون اتصال. يمكن تثبيت الصفحة على الشاشة الرئيسية كتطبيق. يعمل النموذج على معالج الرسوميات (WebGPU) إن توفر، وإلا على المعالج.</p>
+  </div>
+
+  <div class="spec">
+    <h3 class="h3">النماذج والمكتبات</h3>
+    <ul class="plain">
+      <li><b>Depth Anything V2 Small</b>: تقدير عمق نسبي على الجهاز. رخصة Apache-2.0، نسخة مثبّتة ومستضافة مع الصفحة (q8 للمعالج، وq4f16 لمعالج الرسوميات).</li>
+      <li><b>YuNet</b> (MIT) و<b>LPD-YuNet</b> (Apache-2.0) من OpenCV Zoo: كشف الوجوه ولوحات السيارات لطمسها على الجهاز قبل أي تصدير أو إرسال. نموذج اللوحات مدرّب على لوحات صينية، فلا يُعتمد عليه للوحات السعودية بعد، ومعه أداة تمويه يدوي.</li>
+      <li><b>transformers.js</b> و<b>ONNX Runtime Web</b>: تشغيل النماذج في المتصفح. Apache-2.0 وMIT.</li>
+      <li><b>Three.js</b>: المجسّم ثلاثي الأبعاد. MIT.</li>
+    </ul>
+  </div>
+
+  <div class="spec">
+    <h3 class="h3">المقياس بلا مرجع</h3>
+    <p>لا تحتاج بطاقة ولا ورقة ولا علامة. يُقدَّر المقياس من قرائن مستقلة، ولكل قرينة نطاق خطأ، ثم تُدمج:</p>
+    <ol class="plain">
+      <li>ارتفاع الجوال عن الطريق: مفترض بين 1.1 و1.6 م لمن يقف ويمسكه بمستوى صدره.</li>
+      <li>زاوية التصوير: من ميل سطح الطريق في خريطة العمق، أو من مستشعر ميل الجوال عند التصوير من كاميرا الصفحة.</li>
+      <li>المسافة المترية: من نموذج عمق متري على الجهاز، إن كان مثبّتًا.</li>
+    </ol>
+    <p>كل قياس يظهر نطاقًا «تقديري» مع درجة ثقة، والخطورة فئة مؤقتة من هذا النطاق. إذا اختلفت القرائن وُسّع النطاق ليشملها كلها.</p>
+  </div>
+
+  <div class="spec">
+    <h3 class="h3">الدقة</h3>
+    <p>لم تُقَس الدقة بعد. ستُنشر الأرقام بعد مقارنة 20 حفرة على الأقل بقياس يدوي بالمسطرة والشريط، ولن تظهر هنا قبل ذلك.</p>
+  </div>
+
+  <div class="spec">
+    <h3 class="h3">القيود</h3>
+    <ul class="plain">
+      <li>المقياس يفترض عدسة جوال عادية وارتفاعًا معتادًا للجوال وطريقًا مستويًا حول الحفرة، فقد يبتعد عن الواقع؛ لذلك يُعرض نطاقًا لا رقمًا.</li>
+      <li>الصور المائلة (من مركبة مثلًا) تصغّر الطول والمساحة الظاهرين.</li>
+      <li>الماء والظل القوي يضلّلان النموذج.</li>
+      <li>جدول الخطورة مأخوذ من دليل PAVER العام إلى أن يُتحقق من الكود السعودي للطرق.</li>
+      <li>التشققات والفحص بالصور بعد الإصلاح ليست في هذه النسخة؛ إغلاق البلاغ يقارن ما يدخله المقاول بالتقدير.</li>
+      <li>تحديد الحفرة يدوي: الاقتراح التلقائي من خريطة العمق لم ينجح في الاختبار، وسيأتي من نموذج كشف مدرّب.</li>
+    </ul>
+  </div>
+
+  <div class="spec">
+    <h3 class="h3">الخصوصية</h3>
+    <p>في الوضع السريع لا تغادر الصورة جهازك: الصفحة ممنوعة تقنيًا من الاتصال بأي خادم غير خادمها. الخطوط تُحمّل من Google Fonts، وصور الخريطة من OpenStreetMap حين تفتح الخريطة فقط (يُرسل معها اسم الموقع لا أكثر). الصور المصدّرة يُعاد رسمها فتخلو من بيانات الكاميرا والموقع، وتُطمس فيها الوجوه واللوحات المكتشفة وما تطمسه يدويًا، والموقع لا يُضاف إلا إذا طلبته.</p>
+    <p>الوكيل الذكي اختياري وبرمز وصول: يُرسل إليه قياسات نسبية من التحليل بلا صورة، ولا تُرفق صورة مصغّرة مموّهة إلا إذا اخترت ذلك. يعيد الخادم حساب الأرقام بأدواته، والنموذج اللغوي لا يحسب رقمًا، وأي رقم في نصه لا يطابق نتائج الأدوات يُرفض النص كله.</p>
+  </div>
+
+  <div class="spec">
+    <h3 class="h3">التكلفة</h3>
+    <p>الوضع السريع بلا تكلفة تشغيل: يعمل على جهازك. الوضع الدقيق على الخادم في مرحلة لاحقة، بتقدير تجريبي قرابة 7.5 دولار شهريًا.</p>
+    <p>كلفة الإصلاح المعروضة في كل تقرير تقديرية: كمية الخلطة من نطاق الحجم × الكثافة × الدمك × الهدر، وأسعار الوحدات من ملف واحد بانتظار أسعار عقود الأمانة.</p>
+  </div>
+
+  <div class="spec">
+    <h3 class="h3">المصادر</h3>
+    <ul class="plain small">
+      <li>الصور التجريبية: Passos وآخرون، <span dir="ltr">Cracks and Potholes in Road Images (CPRID) v4</span>، <a href="https://doi.org/10.17632/t576ydh9v8.4" rel="noopener noreferrer">doi:10.17632/t576ydh9v8.4</a>، رخصة <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. التعديل: قُصّ الشريط العلوي (يحمل علامة جهة رسمية) وأعيد حفظها.</li>
+      <li>جدول الخطورة: <span dir="ltr">PAVER Distress Identification Manual, Asphalt Surfaced Roads &amp; Parking Lots</span> (سلاح المهندسين الأمريكي، 2009)، الحفر، الجدول 1.</li>
+      <li>نموذج العمق: <span dir="ltr">Depth Anything V2</span> (Yang وآخرون، 2024)، والرخص الكاملة في مجلدي <span dir="ltr">models</span> و<span dir="ltr">vendor</span>.</li>
+      <li>الخريطة: © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors. بلاغات الخريطة تجريبية مولّدة.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="foot">
+  <p>راصد الحفر وحدة من منصة صاهود. نموذج أولي لهاكاثون أحسائي ثون، ببيانات تجريبية.</p>
+  <a href="../">العودة إلى صاهود</a>
+</footer>
+</body>
+</html>

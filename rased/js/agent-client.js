@@ -1,0 +1,104 @@
+// Client for the Rased agent server (ES-rased backend). Opt-in, same origin only.
+//
+// The page never talks to another host: the agent is reached at ./api/ on the page's own
+// origin, which scripts/serve.py --api proxies to the local backend. On GitHub Pages there is
+// no ./api/, nothing is probed, and the page stays fully on-device.
+//
+// What is sent: the observation bundle (photo statistics, the box, and the depth result in
+// relative units and pixels; no centimetres, no image), plus, only if the user ticks it, a
+// 768 px copy with faces and plates blurred. The access code stays in memory only.
+
+const QS = new URLSearchParams(location.search);
+const API = new URL('../api/', import.meta.url);
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+let code = null;
+export function setCode(c) { code = (c || '').trim() || null; }
+export function hasCode() { return !!code; }
+
+/** Pick up a code passed as #code=… (the fragment never reaches a server), then drop it. */
+export function codeFromFragment() {
+  const m = /(?:^|[#&])code=([\w-]{8,200})/.exec(location.hash);
+  if (!m) return false;
+  setCode(m[1]);
+  history.replaceState(null, '', location.pathname + location.search);
+  return true;
+}
+
+/** Only where a backend can exist: the presenter's machine or a quick tunnel, or ?agent=1. */
+function mayProbe() {
+  if (QS.get('agent') === '0' || QS.has('demo')) return false;
+  return QS.get('agent') === '1' || LOCAL_HOSTS.includes(location.hostname) || location.hostname.endsWith('.trycloudflare.com');
+}
+
+let healthPromise = null;
+/** Resolves to the server's health object, or null when there is no agent server. */
+export function agentHealth() {
+  if (!healthPromise) {
+    healthPromise = !mayProbe() ? Promise.resolve(null)
+      : fetch(new URL('health', API), { cache: 'no-store', credentials: 'omit' })
+        .then((r) => (r.ok ? r.json() : null)).then((h) => (h?.ok ? h : null)).catch(() => null);
+  }
+  return healthPromise;
+}
+
+export class AgentError extends Error {
+  constructor(status, body) { super(body?.error || `http_${status}`); this.status = status; this.body = body || {}; }
+  get messageAr() { return this.body.message_ar || 'تعذّر الاتصال بخادم الوكيل. النتيجة على جهازك باقية كما هي.'; }
+}
+
+async function post(path, body, extraHeaders = {}) {
+  const res = await fetch(new URL(path, API), {
+    method: 'POST', credentials: 'omit', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Rased-Code': code } : {}), ...extraHeaders },
+    body: JSON.stringify(body),
+  });
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok) throw new AgentError(res.status, data);
+  return data;
+}
+
+async function get(path) {
+  const res = await fetch(new URL(path, API), { credentials: 'omit', cache: 'no-store', headers: code ? { 'X-Rased-Code': code } : {} });
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok) throw new AgentError(res.status, data);
+  return data;
+}
+
+export const analyzeWithAgent = (bundle) => post('agent/analyze', bundle, QS.get('scenario') ? { 'X-Rased-Scenario': QS.get('scenario') } : {});
+export const sendReport = (report) => post('reports', report);
+export const fetchCases = () => get('cases');
+export const sendCloseout = (c) => post('closeout', c);
+
+const round = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
+
+/**
+ * The observation bundle (schema rased.observation/1) from the page state after the
+ * on-device analysis. Relative units and pixels only.
+ */
+export function buildBundle(s, { waterSuspect = false, image = null } = {}) {
+  const r = s.result, q = s.quality;
+  const exposure = q.checks.find((c) => c.id === 'exposure');
+  const p = s.photo;
+  const cx = r.box.x + r.box.w / 2, cy = r.box.y + r.box.h / 2;
+  const b = {
+    schema: 'rased.observation/1',
+    photo: { w: p.width, h: p.height, sha256: s.sha256 || null, source: s.demo ? 'demo' : s.sensor ? 'camera' : 'file', demo: !!s.demo },
+    quality: { mean: round(q.mean, 2), clip_share: round(exposure?.value ?? 0, 4), sharpness: round(q.sharpness, 2) },
+    sensor: s.sensor ? { pitch_deg: round(s.sensor.pitchDeg, 2) } : null,
+    detection: s.box ? { box: [s.box.x, s.box.y, s.box.w, s.box.h].map((v) => round(v, 1)), source: s.boxSource || 'user', score: round(s.boxScore ?? null, 3) } : null,
+    depth: {
+      weak_signal: !!r.weakSignal, snr: round(Math.min(r.snr, 1e6), 3), view_angle_deg: round(r.viewAngleDeg, 2),
+      rel_p95: round(r.relStats.p95, 6), rel_mean: round(Math.min(r.relStats.mean, r.relStats.p95), 6), rel_sum: round(r.relStats.sum, 3),
+      mask_px: r.maskCount, rect_length_px: round(r.rectPx.length, 2), rect_width_px: round(Math.min(r.rectPx.width, r.rectPx.length), 2),
+      axis: r.axis.map((v) => round(v, 6)), plane_inliers: r.plane.inliers, plane_total: r.plane.total,
+      backend: s.depth?.backend || '', flags: (r.flags || []).slice(0, 20),
+    },
+    camera: { focal_px: round(s.scale.focalPx, 2), offset_px: [round(cx - p.width / 2, 2), round(cy - p.height / 2, 2)] },
+    water_suspect: !!waterSuspect,
+  };
+  if (image) b.image = image;
+  return b;
+}

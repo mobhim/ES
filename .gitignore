@@ -12,3 +12,6 @@ brand/reference/
 # raw open data files (local only; source: national open data platform)
 data/real/open-data/
 data/real/SOURCES.md
+
+# Local-only demo photos (third-party copyright: never commit)
+rased/demo_local/
