@@ -1,4 +1,4 @@
-﻿// Rased service worker: installable app, offline capture and on-device analysis.
+// Rased service worker: installable app, offline capture and on-device analysis.
 //
 // Caches, by kind of request (same origin only; nothing cross-origin is touched):
 //   app shell (page, styles, scripts, config, public demo files)  network first, cache fallback,
