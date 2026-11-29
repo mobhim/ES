@@ -1,4 +1,4 @@
-// Rased service worker: installable app, offline capture and on-device analysis.
+﻿// Rased service worker: installable app, offline capture and on-device analysis.
 //
 // Caches, by kind of request (same origin only; nothing cross-origin is touched):
 //   app shell (page, styles, scripts, config, public demo files)  network first, cache fallback,
@@ -10,7 +10,7 @@
 //   api/                                                          never cached (reports go through
 //                                                                  the IndexedDB outbox instead);
 //   demo_local/                                                   never cached (third-party photos).
-const VERSION = 'rased-2026-11-30-r1';
+const VERSION = 'rased-2026-11-30-i1';
 const SHELL = `shell-${VERSION}`, PINNED = 'pinned-v1';
 
 const SHELL_FILES = [

@@ -1186,6 +1186,25 @@ function startModelDownload() {
   });
 }
 
+// ---------------------------------------------------------------- iPhone install hint
+/**
+ * iOS has no install prompt: on iPhone/iPad, when the page is not already running from the home
+ * screen, show «شارك ← إضافة إلى الشاشة الرئيسية» until the user hides it (remembered on the device).
+ */
+function showInstallHint() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('rased.iosHintDismissed') === '1'; } catch { /* storage unavailable */ }
+  if (!ios || standalone || dismissed || DEMO_SAFE) return;
+  $('#iosHint').hidden = false;
+  $('#iosHintClose').addEventListener('click', () => {
+    $('#iosHint').hidden = true;
+    try { localStorage.setItem('rased.iosHintDismissed', '1'); } catch { /* fine */ }
+  });
+}
+
 // ---------------------------------------------------------------- wiring
 function init() {
   stage.canvas = $('#stageCanvas');
@@ -1283,6 +1302,7 @@ function init() {
   if ('serviceWorker' in navigator && QS.get('sw') !== '0') {
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch((e) => console.warn('service worker not registered', e));
   }
+  showInstallHint();
   agentApi.dropCodeFromAddress();
   // «تسجيل خروج»: shown while an access code is saved on this device.
   const renderSession = (saved) => { $('#agentSession').hidden = !saved; };
