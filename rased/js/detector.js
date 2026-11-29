@@ -1,45 +1,113 @@
-// Pothole detector hook (RF-DETR-Seg, Apache-2.0), inactive until fine-tuned weights exist.
+// Pothole BOX detector (RF-DETR, Apache-2.0), inactive until fine-tuned weights are installed.
 //
 // The pretrained RF-DETR checkpoints have no pothole class. notebooks/finetune_rfdetr_vpp.ipynb
-// (ES-rased) fine-tunes one on the VPP dataset and exports ONNX. To enable it:
-//   1. put in models/<dir>/ :
-//        manifest.json  {"model":"model.onnx","input":[H,W],"classes":["pothole",...],
-//                        "score_threshold":0.5,"licence":"Apache-2.0","revision":"..."}
-//        model.onnx, LICENSE, NOTICE.md
-//   2. record the files' SHA-256 in vendor/CHECKSUMS.txt;
-//   3. set CONFIG.DETECTOR_MODEL_DIR = '<dir>' in config.js.
+// (ES-rased) fine-tunes one on the VPP dataset (CC BY 4.0) in Colab and downloads
+// rased-detector.zip. To enable it (step by step in ES-rased DETECTOR_GUIDE.md):
+//   1. unzip into models/rased-detector/ (manifest.json, config.json, onnx/model.onnx, LICENSE, NOTICE.md);
+//   2. add the printed SHA-256 lines to vendor/CHECKSUMS.txt and js/model-files.js;
+//   3. set CONFIG.DETECTOR_MODEL_DIR = 'rased-detector' in config.js.
 // Until then detectPotholes() returns [] without any request, and the user draws the box.
+// Every failure (missing or invalid manifest, weights not in model-files.js, download or
+// inference error) also returns [], so the manual box always remains the fallback.
 import { CONFIG } from './config.js';
+import { MODEL_FILES } from './model-files.js';
 
 let manifestPromise = null;
+
+/** A manifest the page can trust to describe the model's tensors (written by the notebook). */
+export function validManifest(m) {
+  if (!m || typeof m !== 'object') return false;
+  const okName = (s) => typeof s === 'string' && /^[\w.:/-]{1,64}$/.test(s);
+  const dims = Array.isArray(m.input) && m.input.length === 2 && m.input.every((d) => Number.isInteger(d) && d >= 64 && d <= 1280);
+  const norm = (a) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v));
+  return m.model === 'model.onnx' && dims && okName(m.input_name) && okName(m.output_boxes) && okName(m.output_logits)
+    && m.box_format === 'cxcywh_normalized' && norm(m.mean) && norm(m.std) && m.std.every((v) => v > 0)
+    && Number.isInteger(m.pothole_column) && m.pothole_column >= 0
+    && m.logit_classes && typeof m.logit_classes === 'object' && m.logit_classes[String(m.pothole_column)] === 'pothole';
+}
 
 async function manifest() {
   if (!CONFIG.DETECTOR_MODEL_DIR) return null;
   if (!manifestPromise) {
     const url = new URL(`../models/${CONFIG.DETECTOR_MODEL_DIR}/manifest.json`, import.meta.url);
-    manifestPromise = fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    manifestPromise = fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((m) => (validManifest(m) ? m : null));
   }
   return manifestPromise;
 }
 
-/** True when detector weights are installed and enabled. */
+/** True when detector weights are installed, enabled and pinned by SHA-256 in model-files.js. */
 export async function hasDetector() {
   const m = await manifest();
-  return !!(m && typeof m.model === 'string' && /^[\w.-]+\.onnx$/.test(m.model));
+  return !!m && Object.hasOwn(MODEL_FILES, `models/${CONFIG.DETECTOR_MODEL_DIR}/onnx/model.onnx`);
+}
+
+const sigmoid = (x) => 1 / (1 + Math.exp(-x));
+
+function iou(a, b) {
+  const x0 = Math.max(a.x, b.x), y0 = Math.max(a.y, b.y);
+  const x1 = Math.min(a.x + a.w, b.x + b.w), y1 = Math.min(a.y + a.h, b.y + b.h);
+  const i = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+  return i / (a.w * a.h + b.w * b.h - i || 1);
+}
+
+/**
+ * Turn RF-DETR outputs into pothole boxes in canvas pixels.
+ * boxes: Float32Array [n*4] (cx, cy, w, h in 0..1); logits: Float32Array [n*c].
+ * A query counts only when the pothole column is its best class among the named classes and
+ * its score passes the threshold; excavation works and sidewalks are never reported as potholes.
+ * @returns {Array<{box:{x,y,w,h}, score:number, label:'pothole'}>} best first, at most `max`.
+ */
+export function decodeDetections(boxes, logits, n, c, m, W, H, max = 5) {
+  const col = m.pothole_column, thr = Number.isFinite(m.score_threshold) ? m.score_threshold : 0.5;
+  const named = Object.keys(m.logit_classes).map(Number).filter((k) => Number.isInteger(k) && k >= 0 && k < c);
+  if (col >= c) return [];
+  const found = [];
+  for (let q = 0; q < n; q++) {
+    const p = logits[q * c + col];
+    if (named.some((k) => k !== col && logits[q * c + k] > p)) continue;
+    const score = sigmoid(p);
+    if (!(score >= thr)) continue;
+    const [cx, cy, bw, bh] = [boxes[q * 4], boxes[q * 4 + 1], boxes[q * 4 + 2], boxes[q * 4 + 3]];
+    const x0 = Math.max(0, (cx - bw / 2) * W), y0 = Math.max(0, (cy - bh / 2) * H);
+    const x1 = Math.min(W, (cx + bw / 2) * W), y1 = Math.min(H, (cy + bh / 2) * H);
+    if (!(x1 - x0 >= 8 && y1 - y0 >= 8)) continue;
+    found.push({ box: { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) }, score, label: 'pothole' });
+  }
+  found.sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const d of found) if (kept.length < max && kept.every((k) => iou(k.box, d.box) < 0.5)) kept.push(d);
+  return kept;
+}
+
+/** RGB planes, stretched to the model input and normalised as in training (manifest mean/std). */
+function inputPlanes(canvas, m) {
+  const [h, w] = m.input;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(canvas, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, n = w * h, out = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) out[ch * n + i] = (px[i * 4 + ch] / 255 - m.mean[ch]) / m.std[ch];
+  return out;
 }
 
 /**
  * Find potholes in a working canvas.
- * @returns {Promise<Array<{box:{x,y,w,h}, score:number, label:string, mask?:Uint8Array}>>}
- *   sorted by score; [] when no detector is installed.
+ * @returns {Promise<Array<{box:{x,y,w,h}, score:number, label:string}>>} best first; [] when no
+ *   detector is installed or anything fails (the user then draws the box).
  */
 export async function detectPotholes(canvas) {
-  if (!(await hasDetector())) return [];
-  // Inference arrives with the weights: same worker and runtime as fast-depth.js, input
-  // letterboxed to manifest.input, boxes and masks mapped back to canvas pixels, filtered by
-  // score_threshold. Excavation-works and sidewalk classes are reported separately and are
-  // never counted as potholes.
-  const api = await import('./fast-depth.js');
-  if (typeof api.detect !== 'function') return [];
-  return api.detect(canvas, await manifest());
+  try {
+    if (!(await hasDetector())) return [];
+    const m = await manifest();
+    const { runRawModel } = await import('./fast-depth.js');
+    const [h, w] = m.input;
+    const r = await runRawModel(CONFIG.DETECTOR_MODEL_DIR, { [m.input_name]: { data: inputPlanes(canvas, m), dims: [1, 3, h, w] } });
+    const b = r.outputs[m.output_boxes], l = r.outputs[m.output_logits];
+    if (!b || !l || b.dims.length !== 3 || b.dims[2] !== 4 || l.dims.length !== 3 || l.dims[1] !== b.dims[1]) return [];
+    return decodeDetections(b.data, l.data, b.dims[1], l.dims[2], m, canvas.width, canvas.height);
+  } catch (e) {
+    console.warn('detector unavailable; manual box', e);
+    return [];
+  }
 }

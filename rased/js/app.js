@@ -104,11 +104,9 @@ async function takePhoto(file, demo = null, sensor = null) {
     renderQuality();
     state.reached = 'analyze';
     setTool('box');
-    // Detector hook: when fine-tuned weights exist, a found pothole pre-fills the box.
-    if (!state.box) {
-      const found = await detectPotholes(state.photo).catch(() => []);
-      if (found.length) Object.assign(state, { box: found[0].box, boxSource: 'detector', boxScore: found[0].score });
-    }
+    // Detector hook: when fine-tuned weights exist, a found pothole pre-fills the box. It runs in
+    // the background so the photo shows at once; a box the user draws first always wins.
+    if (!state.box) proposeDetectorBox(state.photo);
     if (DEMO_SAFE && demo?.golden && golden) {
       // Golden path: the recorded box and depth; nothing is loaded or computed by a model.
       const m = golden.meta;
@@ -136,7 +134,8 @@ async function takePhoto(file, demo = null, sensor = null) {
       autoPropose(state.photo);
     } else {
       // Load the model (and compile GPU shaders) while the user checks the box.
-      const hint = cropRect(state.box, state.photo);
+      // No box yet on a user's own photo: warm up at the photo's size (shaders only).
+      const hint = state.box ? cropRect(state.box, state.photo) : { w: state.photo.width, h: state.photo.height };
       import('./fast-depth.js').then((api) => api.preload(hint.w, hint.h)).then((r) => {
         if (r) state.timings.preload_background = Math.round(r.ms);
       });
@@ -283,6 +282,15 @@ async function autoPropose(photo) {
     console.warn('auto proposal failed', e);
     if (state.photo === photo) setTool(state.tool);
   }
+}
+
+// Trained box detector (js/detector.js): returns [] at once while no weights are installed.
+async function proposeDetectorBox(photo) {
+  const found = await detectPotholes(photo).catch(() => []);
+  if (state.photo !== photo || state.box || !found.length) return; // new photo, or the user drew first
+  Object.assign(state, { box: { ...found[0].box }, boxSource: 'detector', boxScore: found[0].score });
+  drawStage(); updateRunState();
+  $('#toolHint').textContent = 'حدّد الكاشف الآلي مربع الحفرة: اسحب زواياه أو حرّكه إن لزم، أو ارسم مربعًا جديدًا، ثم حلّل.';
 }
 
 // ---------------------------------------------------------------- stage (marking)

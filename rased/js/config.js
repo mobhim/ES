@@ -38,8 +38,9 @@ export const CONFIG = Object.freeze({
   METRIC_DTYPE_GPU: 'fp16',
   METRIC_INPUT_LONG: 518,
 
-  // Pothole detector (RF-DETR-Seg) folder under models/, or null while no fine-tuned weights
-  // exist. See js/detector.js.
+  // Pothole box detector (RF-DETR, trained in ES-rased notebooks/finetune_rfdetr_vpp.ipynb)
+  // folder under models/, or null while no trained weights exist. See js/detector.js and
+  // ES-rased DETECTOR_GUIDE.md. While null, the user draws the box and nothing is downloaded.
   DETECTOR_MODEL_DIR: null,
 
   // Box proposal from the whole-photo depth map (js/autobox.js). Off: on the 7 test photos
