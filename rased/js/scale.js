@@ -199,14 +199,20 @@ export function scaleConfidence(z, agree, theta = null) {
  * every range. Null when the depth signal was too weak to outline a pothole.
  * @param {object} r result of measurePothole
  * @param {object} s result of fuseScale or calibrationScale
+ * @param {object|null} ground bird's-eye factors (js/rectify.js groundFactors): when given and the
+ *   scale has an angle range, length, width, area and volume come from the road-plane projection
+ *   (camera height h = Z·sin θ / rayCos), otherwise from the one-factor foreshortening below.
  */
-export function metricRanges(r, s) {
+export function metricRanges(r, s, ground = null) {
   if (!r || r.weakSignal || !s) return null;
   const f = s.focalPx, rel = r.relStats, [ax, ay] = r.axis;
   const L = r.rectPx.length, Wd = r.rectPx.width;
-  const calc = (Z, th, k) => {
+  const t = s.thetaDeg;
+  const useGround = !!(ground && t);
+  const calc = (Z, ti, k) => {
+    const th = t ? [t.lo, t.mid, t.hi][ti] : null;
     const c = Z / f, sn = th ? Math.sin(clampTheta(th) * D2R) : 1;
-    return {
+    const out = {
       max_depth_cm: Z * rel.p95 * sn * k,
       avg_depth_cm: Z * rel.mean * sn * k,
       length_cm: c * L * Math.hypot(ax, ay / sn),
@@ -214,11 +220,19 @@ export function metricRanges(r, s) {
       area_m2: (r.maskCount * c * c) / sn / 1e4,
       volume_l: (rel.sum * Z * c * c * k) / 1000,
     };
+    if (useGround) {
+      const h = (Z * Math.sin(clampTheta(ground.thetaDeg[ti]) * D2R)) / ground.rayCos;
+      out.length_cm = ground.length[ti] * h;
+      out.width_cm = ground.width[ti] * h;
+      out.area_m2 = (ground.area[ti] * h * h) / 1e4;
+      out.volume_l = (Z * sn * k * ground.relArea[ti] * h * h) / 1000;
+    }
+    return out;
   };
-  const z = s.zCm, t = s.thetaDeg, u = s.relUnc || 0;
-  const mid = calc(z.mid, t ? t.mid : null, 1);
+  const z = s.zCm, u = s.relUnc || 0;
+  const mid = calc(z.mid, 1, 1);
   const corners = [];
-  for (const Z of [z.lo, z.hi]) for (const th of t ? [t.lo, t.hi] : [null]) for (const k of [1 - u, 1 + u]) corners.push(calc(Z, th, k));
+  for (const Z of [z.lo, z.hi]) for (const ti of t ? [0, 2] : [1]) for (const k of [1 - u, 1 + u]) corners.push(calc(Z, ti, k));
   const out = {};
   for (const key of Object.keys(mid)) {
     const vals = corners.map((c) => c[key]);

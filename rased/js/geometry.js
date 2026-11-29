@@ -208,7 +208,7 @@ function ellipseMask(w, h, box) {
  * @param {number|null} o.cmPerPx metric scale from a reference, or null
  * @param {number} [o.focalPx] focal length in pixels; defaults to a 26 mm-equivalent lens
  */
-export function measurePothole({ depth, W, H, box, cmPerPx = null, focalPx, principal = null, timings = null }) {
+export function measurePothole({ depth, W, H, box, cmPerPx = null, focalPx, principal = null, timings = null, surface = 'quadratic' }) {
   const flags = [];
   let tMark = performance.now();
   const lap = (id) => { if (!timings) return; const t = performance.now(); timings[id] = (timings[id] || 0) + t - tMark; tMark = t; };
@@ -229,7 +229,9 @@ export function measurePothole({ depth, W, H, box, cmPerPx = null, focalPx, prin
     xs.push(x); ys.push(y); zs.push(depth[y * W + x]);
   }
   if (xs.length < 30) flags.push('ring_too_small');
-  const plane = robustPlane(xs, ys, zs, 3, { quadratic: true, ox: (rx0 + rx1) / 2, oy: (ry0 + ry1) / 2, s: Math.max(rw, rh) / 2 });
+  // Road surface around the box: curved (quadratic, the default; absorbs camber and the model's
+  // smooth bias) or flat (a plane), the two road models js/recalc.js compares.
+  const plane = robustPlane(xs, ys, zs, 3, { quadratic: surface !== 'plane', ox: (rx0 + rx1) / 2, oy: (ry0 + ry1) / 2, s: Math.max(rw, rh) / 2 });
 
   // 2. Relative depression over the whole region.
   const rel = new Float32Array(rw * rh);

@@ -173,6 +173,13 @@ export function buildReport(s) {
         crack_length_m: null, crack_width_mm: null,
       },
       measurement_ranges: Object.fromEntries(Object.keys(m).map((k) => [k, span(m[k], k === 'area_m2' ? 3 : 1)])),
+      // Floor hidden (js/recalc.js): max_depth_cm is a lower bound ([X, X] = «لا يقل عن X»).
+      max_depth_is_lower_bound: !!m.max_depth_cm?.lowerBound,
+      recalc: s.recalc?.on ? {
+        winner: s.recalc.winner, outline_from: s.recalc.outlineFrom || s.recalc.winner, candidates: s.recalc.candidates, agree: s.recalc.agree, of: s.recalc.of,
+        zoomed: s.recalc.zoomed, zoom_source_px: s.recalc.zoom?.sourcePx || null, full_resolution: !!s.recalc.zoom?.fullRes,
+        perspective_corrected: s.recalc.rectified, lower_bound: s.recalc.lowerBound, retake_reason_ar: s.recalc.retakeAr,
+      } : null,
       pending_measurement: s.pending,
       estimated: true,
       confidence: { scale: round(sc.confidence, 2), mask: round(r.confidence.mask, 2), depth_signal_snr: round(r.snr, 2) },
@@ -307,12 +314,14 @@ export async function renderCard(s, view3d) {
   g.fillStyle = COLORS.text; g.font = `600 34px ${FONT_AR}`;
   const isVoid = s.surfaceInfo?.cls === VOID.code;
   const weak = s.result.weakSignal && !isVoid;
+  const m0 = s.metrics;
   const title = isVoid ? VOID.ar : weak ? 'عمق غير واضح، أعد التصوير' : s.bandAr ? `الخطورة ${s.bandAr} (تقديري)` : 'الخطورة بانتظار القياس';
   let tfs = 34;
   do { g.font = `600 ${tfs}px ${FONT_AR}`; tfs -= 1; } while (tfs > 24 && g.measureText(title).width > R - 34 - P);
   g.fillText(title, R - 34, y);
   g.fillStyle = COLORS.text2; g.font = `400 20px ${FONT_AR}`;
   const sub = isVoid ? 'العمق مخفي تحت الأسفلت، فلا يُقدَّر من صورة: الخطورة عالية حتى الفحص الميداني.'
+    : m0?.max_depth_cm?.lowerBound ? `قاع الحفرة غير ظاهر من هذه الزاوية: العمق لا يقل عن ${fmt(m0.max_depth_cm.lo, 1)} سم.`
     : weak ? 'ثقة منخفضة: لا أرقام للعمق من هذه الصورة. المطلوب صورة أقرب من الأعلى.'
       : 'فئة مؤقتة من نطاق القياس وفق جدول PAVER، بانتظار التحقق من الكود السعودي';
   g.fillText(s.surface?.inPatch ? `${sub} ${IN_PATCH.ar}.` : sub, R, y + 36);
@@ -320,7 +329,7 @@ export async function renderCard(s, view3d) {
   // Measurements grid, 3 x 2, each a range.
   const m = s.metrics || {};
   const cells = [
-    ['أقصى عمق', fmtRange(m.max_depth_cm), 'سم'], ['متوسط العمق', fmtRange(m.avg_depth_cm), 'سم'], ['الطول', fmtRange(m.length_cm, 0), 'سم'],
+    ['أقصى عمق', m.max_depth_cm?.lowerBound ? `≥ ${fmt(m.max_depth_cm.lo, 1)}` : fmtRange(m.max_depth_cm), 'سم'], ['متوسط العمق', fmtRange(m.avg_depth_cm), 'سم'], ['الطول', fmtRange(m.length_cm, 0), 'سم'],
     ['العرض', fmtRange(m.width_cm, 0), 'سم'], ['المساحة', fmtRange(m.area_m2, 2), 'م²'], ['الحجم', fmtRange(m.volume_l), 'لتر'],
   ];
   y += 92;

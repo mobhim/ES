@@ -105,7 +105,16 @@ export function buildBundle(s, { waterSuspect = false, image = null, consentExte
       mask_px: r.maskCount, rect_length_px: round(r.rectPx.length, 2), rect_width_px: round(Math.min(r.rectPx.width, r.rectPx.length), 2),
       axis: r.axis.map((v) => round(v, 6)), plane_inliers: r.plane.inliers, plane_total: r.plane.total,
       backend: s.depth?.backend || '', flags: (r.flags || []).slice(0, 20),
+      // Bird's-eye factors of the winning candidate (js/rectify.js), units of camera height.
+      ground: s.recalc?.ground ? {
+        theta_deg: s.recalc.ground.thetaDeg.map((v) => round(v, 3)), ray_cos: round(s.recalc.ground.rayCos, 6),
+        length: s.recalc.ground.length.map((v) => round(v, 6)), width: s.recalc.ground.width.map((v) => round(v, 6)),
+        area: s.recalc.ground.area.map((v) => round(v, 8)), rel_area: s.recalc.ground.relArea.map((v) => round(v, 10)),
+      } : null,
     },
+    // Recalculation outcome: the depth statistics above are the winner's; a hidden floor makes
+    // the depth a lower bound (the server checks the view is shallow before accepting it).
+    recalc: s.recalc?.on ? { strategy: s.recalc.winner, lower_bound: !!s.recalc.lowerBound } : null,
     camera: { focal_px: round(s.scale.focalPx, 2), offset_px: [round(cx - p.width / 2, 2), round(cy - p.height / 2, 2)] },
     water_suspect: !!waterSuspect,
     // Inspector-confirmed classes (js/surface.js); the server applies the same rules.
