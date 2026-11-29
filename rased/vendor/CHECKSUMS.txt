@@ -26,3 +26,5 @@ b05b1e5974db30b6b36fb80ae87fbb40f071f1c9c9520c9ccd1fceb2a5057e07  models/lpd-yun
 # Demo-safe golden path (2026-11-29): our own recording of the CPRID sample 2 crop depth (uint16) and agent run.
 8dc4ae22426344e11e2705b9804eea8fc0b6c83ab6843bd014b62b43459d4324  demo/golden/cprid-2.bin
 69cfc476221a790e2bb76dec257b78579de95d435dbeebe727140f6ba0c17939  demo/golden/cprid-2.json
+03f550c6b406fda8bf54bd8327815f6c7e2edd98cea02348c93d879254366587  models/text-ppocr/onnx/model.onnx
+8929c9b220389afab4e8cbf4fb9190b919f66f027710ffc94d43aeb38da31821  models/text-ppocr/config.json

@@ -15,7 +15,37 @@ export const PLATE = {
   id: 'lpd-yunet', w: 320, h: 240, threshold: 0.5,
   minSizes: [[10, 16, 24], [32, 48], [64, 96], [128, 192, 256]], steps: [8, 16, 32, 64], variance: [0.1, 0.2],
 };
+// PP-OCRv3 text detector (Apache-2.0, OpenCV Zoo): any text in the crop is blurred, which covers
+// Saudi plates the Chinese-trained plate model misses. Settings from OpenCV Zoo's ppocr_det.py.
+export const TEXT = { id: 'text-ppocr', long: 736, binary: 0.3, box: 0.5, unclip: 2.0, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225] };
 const NMS_IOU = 0.3;
+
+/**
+ * DB post-processing of the text probability map (w×h, 0..1): 4-connected regions above the
+ * binary threshold, kept when their mean probability reaches `box`, each bounding box grown by
+ * the unclip offset d = area·ratio / perimeter. Boxes are in map pixels.
+ */
+export function decodeText(prob, w, h, { binary = TEXT.binary, box = TEXT.box, unclip = TEXT.unclip, minSize = 3 } = {}) {
+  const seen = new Uint8Array(w * h), out = [], stack = [];
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || prob[s] <= binary) continue;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1, sum = 0, n = 0;
+    stack.push(s); seen[s] = 1;
+    while (stack.length) {
+      const k = stack.pop(), x = k % w, y = (k / w) | 0;
+      sum += prob[k]; n++;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const q of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, y > 0 ? k - w : -1, y < h - 1 ? k + w : -1]) {
+        if (q >= 0 && !seen[q] && prob[q] > binary) { seen[q] = 1; stack.push(q); }
+      }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (Math.min(bw, bh) < minSize || sum / n < box) continue;
+    const d = (bw * bh * unclip) / (2 * (bw + bh));
+    out.push({ x: x0 - d, y: y0 - d, w: bw + 2 * d, h: bh + 2 * d, score: sum / n });
+  }
+  return out;
+}
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
@@ -126,12 +156,29 @@ function sub(canvas, t) {
   return c;
 }
 
+/** RGB planes normalised for PP-OCR, size rounded to multiples of 32 (long side TEXT.long). */
+function textInput(canvas) {
+  const k = Math.min(1, TEXT.long / Math.max(canvas.width, canvas.height));
+  const w = Math.max(32, Math.round((canvas.width * k) / 32) * 32), h = Math.max(32, Math.round((canvas.height * k) / 32) * 32);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(canvas, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, n = w * h, out = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) out[ch * n + i] = (px[i * 4 + ch] / 255 - TEXT.mean[ch]) / TEXT.std[ch];
+  return { data: out, w, h, k: { x: w / canvas.width, y: h / canvas.height } };
+}
+
 /**
- * Find faces and plates in a canvas. Resolves to {faces, plates, ms, ok}; never rejects
- * (ok=false when the models could not run, and the caller must say so).
+ * Find faces, plates and text in a canvas, only inside `roi` (photo pixels; default: all of it).
+ * Resolves to {faces, plates, texts, ms, ok} in photo pixels; never rejects (ok=false when the
+ * models could not run, and the caller must say so). A text box entirely inside `keep` (the
+ * pothole box) is dropped: that is the road surface being inspected, not something private.
  */
-export async function findSensitive(canvas) {
+export async function findSensitive(photo, roi = null, keep = null) {
   const t0 = performance.now();
+  const R = roi || { x: 0, y: 0, w: photo.width, h: photo.height };
+  const canvas = sub(photo, R);
+  const shift = (d) => ({ ...d, x: d.x + R.x, y: d.y + R.y });
   try {
     const { runRawModel } = await import('./fast-depth.js');
     const f = bgrPlanes(canvas, FACE.size, FACE.size, { letterbox: true });
@@ -144,12 +191,39 @@ export async function findSensitive(canvas) {
       plates.push(...decodePlates(po.outputs).map((d) => ({ ...d, x: t.x + d.x / p.k.x, y: t.y + d.y / p.k.y, w: d.w / p.k.x, h: d.h / p.k.y })));
     }
     plates = nms(plates);
-    return { faces, plates, ms: performance.now() - t0, ok: true };
+    const ti = textInput(canvas);
+    const to = await runRawModel(TEXT.id, { x: { data: ti.data, dims: [1, 3, ti.h, ti.w] } });
+    const map = Object.values(to.outputs)[0];
+    const [mh, mw] = map.dims.slice(-2);
+    let texts = decodeText(map.data, mw, mh).map((d) => ({ ...d, x: (d.x * ti.w) / mw / ti.k.x, y: (d.y * ti.h) / mh / ti.k.y, w: (d.w * ti.w) / mw / ti.k.x, h: (d.h * ti.h) / mh / ti.k.y }));
+    texts = texts.map(shift);
+    if (keep) texts = texts.filter((t) => !(t.x >= keep.x && t.y >= keep.y && t.x + t.w <= keep.x + keep.w && t.y + t.h <= keep.y + keep.h));
+    return { faces: faces.map(shift), plates: plates.map(shift), texts, roi: R, ms: performance.now() - t0, ok: true };
   } catch (e) {
     console.warn('privacy detection failed', e);
-    return { faces: [], plates: [], ms: performance.now() - t0, ok: false };
+    return { faces: [], plates: [], texts: [], roi: R, ms: performance.now() - t0, ok: false };
   }
 }
+
+/**
+ * The copy that may leave the device: same size as the photo (so overlay, card and 3D keep their
+ * coordinates), everything outside `roi` blanked with a solid fill (nothing to recover), and
+ * every region pixelated.
+ */
+export function publicCopy(photo, roi, regions, fill = '#2A1F17') {
+  const c = blurRegions(photo, regions);
+  if (!roi) return c;
+  const g = c.getContext('2d');
+  g.fillStyle = fill;
+  g.fillRect(0, 0, c.width, roi.y);
+  g.fillRect(0, roi.y + roi.h, c.width, c.height - roi.y - roi.h);
+  g.fillRect(0, roi.y, roi.x, roi.h);
+  g.fillRect(roi.x + roi.w, roi.y, c.width - roi.x - roi.w, roi.h);
+  return c;
+}
+
+/** Only the crop `roi` of a canvas (for the agent's thumbnail). */
+export function cropCanvas(canvas, roi) { return sub(canvas, roi); }
 
 /** A copy of the canvas with each region pixelated (coarse blocks; reliable on every browser). */
 export function blurRegions(canvas, regions, pad = 0.2) {

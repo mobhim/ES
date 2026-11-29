@@ -43,9 +43,12 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
   On GitHub Pages there is no `api/`, nothing is probed, and the page stays on-device.
 - **Cost.** `config/costs.json` holds every unit price (all «تقديري – TODO: verify»);
   `js/cost.js` turns the volume range into mix kg and a SAR range. The server uses the same file.
-- **Privacy blur.** `js/privacy.js` runs YuNet (faces) and LPD-YuNet (plates) on the CPU backend
-  and pixelates them, plus any area marked with «تمويه يدوي», in everything exported or sent. The
-  two detectors (4.4 MB) load only when something can leave the device: «جهّز التقرير» (card,
+- **Privacy by design.** Only the crop around the pothole (box + 0.6 × its size) ever leaves the
+  device: everything outside it is blanked with a solid fill in every export (card, overlay PNG,
+  PLY/GLB, share) and the agent's thumbnail is cut to it. Inside the crop `js/privacy.js` runs
+  YuNet (faces), LPD-YuNet (plates) and the PP-OCRv3 text detector (any text, so Saudi plates
+  too) on the CPU backend and pixelates them, plus any area marked with «تمويه يدوي». The
+  detectors (6.8 MB) load only when something can leave the device: «جهّز التقرير» (card,
   overlay PNG, PLY/GLB, share) or the agent's optional thumbnail. The overlay and the 3D texture
   are redrawn with the blurred copy at that point. The analysis itself always uses the original
   pixels, on the device.
@@ -149,6 +152,7 @@ Pinned and unmodified; SHA-256 in `vendor/CHECKSUMS.txt`.
 | `models/depth-anything-v2-small/` | onnx-community/depth-anything-v2-small @ `4472b73` (q8 and q4f16) | Apache-2.0, see `NOTICE.md` |
 | `models/yunet-face/` | opencv/face_detection_yunet @ `3cc26e7` (2023mar, fp32, 0.23 MB) | MIT, see `NOTICE.md` |
 | `models/lpd-yunet/` | opencv/license_plate_detection_yunet @ `962e8d8` (2023mar, fp32, 4.1 MB) | Apache-2.0, see `NOTICE.md` |
+| `models/text-ppocr/` | opencv/text_detection_ppocr @ `c299e81` (PP-OCRv3 en 2023may, fp32, 2.4 MB) | Apache-2.0, see `NOTICE.md` |
 | map tiles (not shipped) | tile.openstreetmap.org, loaded only while `#map` is open | © OpenStreetMap contributors (ODbL), attribution on the map |
 | `demo/` (Al-Ahsa) | Public posts on X, #الراصد_المعتمد (launched by Amanat Al-Ahsa) | Copyright stays with each poster; published by the owner's decision, removed on request; see `ATTRIBUTION.md` |
 | `demo/cprid-2.jpg`, `demo/golden/` | CPRID v4 frame, cropped and re-encoded (demo-safe mode) | CC BY 4.0, see `ATTRIBUTION.md` |
