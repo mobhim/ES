@@ -1317,6 +1317,7 @@ function init() {
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch((e) => console.warn('service worker not registered', e));
   }
   showInstallHint();
+  $('#cardDlgClose').addEventListener('click', () => { $('#cardDlg').close(); if (location.hash.startsWith('#card=')) history.replaceState(null, '', location.pathname + location.search); });
   agentApi.dropCodeFromAddress();
   // «تسجيل خروج»: shown while an access code is saved on this device.
   const renderSession = (saved) => { $('#agentSession').hidden = !saved; };
@@ -1335,8 +1336,27 @@ function init() {
 }
 
 // ---------------------------------------------------------------- views (#map, #closeout)
+/** #card=<id>: the stored report card of a saved report (linked from the SAHOOD risk map). */
+async function openCard(id) {
+  const { getCard, myReports } = await import('./device-store.js');
+  const url = getCard(id), rep = myReports().find((r) => r.id === id);
+  const dlg = $('#cardDlg');
+  $('#cardDlgTitle').textContent = rep?.approval === 'approved' ? 'بطاقة البلاغ · معتمد' : 'بطاقة البلاغ · بانتظار الاعتماد';
+  if (url) {
+    // The page's CSP allows blob: images, not data: — convert the stored JPEG.
+    const b = atob(url.split(',')[1]), u8 = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
+    $('#cardDlgImg').src = URL.createObjectURL(new Blob([u8], { type: 'image/jpeg' }));
+    $('#cardDlgImg').hidden = false; $('#cardDlgNone').hidden = true;
+  } else {
+    $('#cardDlgImg').hidden = true; $('#cardDlgNone').hidden = false;
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
 function route() {
   const h = location.hash;
+  if (h.startsWith('#card=')) { openCard(decodeURIComponent(h.slice(6)).replace(/[^\w-]/g, '').slice(0, 64)); return; }
   const view = h === '#map' ? 'mapView' : h === '#closeout' ? 'closeoutView' : null;
   $('#main').hidden = !!view;
   document.querySelector('.stepnav').hidden = !!view;
@@ -1369,13 +1389,23 @@ async function saveReport() {
     title_ar: state.demo ? 'بلاغ تجريبي من هذا الجهاز' : 'بلاغ من هذا الجهاز',
     damage_class: isVoid() ? VOID.code : 'pothole',
     failed_repair: !!state.surface?.inPatch,
+    approval: 'pending', // «بانتظار الاعتماد» until an inspector marks it «معتمد» on the SAHOOD risk map
     estimate: {
       ...(m?.max_depth_cm ? { max_depth_cm: [m.max_depth_cm.lo, m.max_depth_cm.mid, m.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) } : {}),
       ...(state.cost ? { mix_kg: [Math.round(state.cost.mass_kg.lo), Math.round(state.cost.mass_kg.hi)] } : {}),
     },
   };
-  const { saveMyReport } = await import('./device-store.js');
+  const { saveMyReport, saveCard } = await import('./device-store.js');
   if (!saveMyReport(rep)) { out.textContent = 'تعذّر الحفظ على هذا الجهاز (التخزين غير متاح). نزّل ملف التقرير بدلًا من ذلك.'; return; }
+  // The card (already cropped and blurred) as a small JPEG, for the link on the SAHOOD risk map.
+  if (state.cardBlob) {
+    try {
+      const bmp = await createImageBitmap(state.cardBlob), k = Math.min(1, 540 / bmp.width);
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+      saveCard(rep.id, c.toDataURL('image/jpeg', 0.8));
+    } catch { /* the pin still shows without its card */ }
+  }
   const { currentCases, priorityAr, RADIUS_M, countAr } = await import('./mapview.js');
   const c = (await currentCases()).find((x) => x.reports.includes(rep.id));
   const merged = c && c.count > 1
@@ -1383,6 +1413,10 @@ async function saveReport() {
     : 'حالة جديدة على الخريطة.';
   out.textContent = `حُفظ على هذا الجهاز${loc.demo ? ' بموقع تجريبي' : ''}. ${merged}`;
   const a = document.createElement('a'); a.href = '#map'; a.textContent = ' افتح الخريطة'; out.append(a);
+  // The loop to SAHOOD: the report is a pin on the platform's risk map («بانتظار الاعتماد»).
+  if (rep.demo) {
+    const s = document.createElement('a'); s.href = '../#map'; s.textContent = ' · ظهر على خريطة المخاطر في صاهود (بانتظار الاعتماد)'; out.append(s);
+  }
   state.saved = rep;
   queueSend(rep);
 }

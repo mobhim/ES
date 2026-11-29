@@ -1,26 +1,101 @@
-// Adds «راصد الحفر» to the SAHOOD platform's side navigation.
-// Loaded by ../index.html after its own script has built #nav. The site's nav(), route(),
-// pill() and VIEWS are deliberately left untouched (brand/motion_signature.py locks them);
-// this only appends a plain link that leaves the single-page view router.
+// Rased (راصد الحفر) on the SAHOOD platform page (../index.html), loaded after its own script.
+// 1. Adds «راصد الحفر» to the side navigation.
+// 2. Shows the reports saved by Rased on this device (demo data only) as pins on the platform's
+//    risk map («خريطة المخاطر»): severity colour, «بلاغ من راصد – بانتظار الاعتماد», a link to the
+//    report card, and «اعتماد» for the inspector. Both pages share this origin's localStorage.
+// The site's nav(), route(), pill(), VIEWS and map code are deliberately left untouched
+// (brand/motion_signature.py locks them): this adds its own Leaflet layer to the existing map.
 (function () {
   var nav = document.getElementById('nav');
-  if (!nav || nav.querySelector('[data-rased]')) return;
-  var a = document.createElement('a');
-  a.href = 'rased/';
-  a.setAttribute('data-rased', '');
-  a.setAttribute('style', '--i:' + nav.querySelectorAll('a').length);
-  var NS = 'http://www.w3.org/2000/svg';
-  var svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('class', 'ic');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  var path = document.createElementNS(NS, 'path');
-  // Road surface with a dip, and the base line of the road.
-  path.setAttribute('d', 'M2 10h5c.8 4.5 9.2 4.5 10 0h5M2 18h20');
-  svg.appendChild(path);
-  var label = document.createElement('span');
-  label.textContent = 'راصد الحفر';
-  a.appendChild(svg);
-  a.appendChild(label);
-  nav.appendChild(a);
+  if (nav && !nav.querySelector('[data-rased]')) {
+    var a = document.createElement('a');
+    a.href = 'rased/';
+    a.setAttribute('data-rased', '');
+    a.setAttribute('style', '--i:' + nav.querySelectorAll('a').length);
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'ic');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(NS, 'path');
+    // Road surface with a dip, and the base line of the road.
+    path.setAttribute('d', 'M2 10h5c.8 4.5 9.2 4.5 10 0h5M2 18h20');
+    svg.appendChild(path);
+    var label = document.createElement('span');
+    label.textContent = 'راصد الحفر';
+    a.appendChild(svg);
+    a.appendChild(label);
+    nav.appendChild(a);
+  }
+
+  // ---------------------------------------------------------------- Rased reports on the risk map
+  var KEY = 'rased.reports.v1', CARDS = 'rased.cards.v1';
+  var COLOR = { high: '#E5484D', medium: '#C8600F', low: '#AD7A05' };
+  var SEV_AR = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة', below: 'دون حد التصنيف' };
+  var layer = null, layerMap = null, lastSig = '';
+
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || ''); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function reports() {
+    var a = read(KEY, []);
+    return (Array.isArray(a) ? a : []).filter(function (r) {
+      return r && r.demo === true && typeof r.id === 'string' && isFinite(r.lat) && isFinite(r.lon);
+    });
+  }
+  function hasCard(id) { var m = read(CARDS, {}); return !!(m && m[id]); }
+  function approve(id) {
+    var a = read(KEY, []);
+    if (!Array.isArray(a)) return;
+    a.forEach(function (r) { if (r && r.id === id) { r.approval = 'approved'; r.approved_at = new Date().toISOString(); } });
+    try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { /* storage unavailable */ }
+    lastSig = ''; sync();
+  }
+  function el(tag, text, attrs) {
+    var n = document.createElement(tag);
+    if (text != null) n.textContent = text;
+    for (var k in attrs || {}) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  function popup(r) {
+    var ok = r.approval === 'approved';
+    var box = el('div', null, { dir: 'rtl', style: 'font:14px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;min-width:200px' });
+    box.appendChild(el('b', ok ? 'بلاغ من راصد – معتمد' : 'بلاغ من راصد – بانتظار الاعتماد'));
+    box.appendChild(el('div', 'الخطورة: ' + (SEV_AR[r.severity] || 'بلا تصنيف') + (r.damage_class === 'subsurface_void' ? ' · تجويف تحت السطح' : '') + (r.failed_repair ? ' · داخل ترقيع سابق' : '')));
+    var d = new Date(r.created_at);
+    if (!isNaN(d)) box.appendChild(el('div', d.toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }), { style: 'color:#8B8070' }));
+    box.appendChild(el('div', 'بيانات تجريبية', { style: 'color:#8B8070' }));
+    var row = el('div', null, { style: 'display:flex;gap:10px;align-items:center;margin-top:6px' });
+    if (hasCard(r.id)) row.appendChild(el('a', 'بطاقة التقرير', { href: 'rased/#card=' + encodeURIComponent(r.id) }));
+    if (!ok) {
+      var b = el('button', 'اعتماد', { type: 'button', style: 'font:inherit;padding:2px 12px;border-radius:6px;border:1px solid #7A6F60;background:#F1E8D7;cursor:pointer' });
+      b.addEventListener('click', function () { approve(r.id); });
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+    return box;
+  }
+  function pin(r) {
+    var ok = r.approval === 'approved', c = COLOR[r.severity] || '#8B8070';
+    // A rounded square with «ر» (Rased), so it reads apart from the platform's own markers.
+    var html = '<div style="width:26px;height:26px;border-radius:6px;background:' + c + ';border:2px solid ' + (ok ? '#2F7D4F' : '#F1E8D7')
+      + ';color:#fff;display:grid;place-items:center;font:600 14px/1 \'IBM Plex Sans Arabic\',system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)">ر</div>';
+    var icon = L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], html: html });
+    var title = (ok ? 'بلاغ من راصد – معتمد' : 'بلاغ من راصد – بانتظار الاعتماد') + '، الخطورة ' + (SEV_AR[r.severity] || 'بلا تصنيف');
+    return L.marker([r.lat, r.lon], { icon: icon, title: title, alt: title, zIndexOffset: 2000 }).bindPopup(function () { return popup(r); });
+  }
+  function sync() {
+    // The platform creates its map (top-level `LM`) the first time «خريطة المخاطر» opens.
+    if (typeof L === 'undefined' || typeof LM === 'undefined' || !LM) return;
+    if (layerMap !== LM) { layer = L.layerGroup().addTo(LM); layerMap = LM; lastSig = ''; }
+    var rs = reports();
+    var sig = JSON.stringify(rs.map(function (r) { return [r.id, r.approval, r.severity]; }));
+    if (sig === lastSig) return;
+    lastSig = sig;
+    layer.clearLayers();
+    rs.forEach(function (r) { pin(r).addTo(layer); });
+  }
+  setInterval(sync, 1500);
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { lastSig = ''; sync(); } });
+  sync();
 })();
