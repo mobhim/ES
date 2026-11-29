@@ -11,6 +11,12 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/png" sizes="32x32" href="../brand/assets/favicon-32-dark.png">
 <link rel="apple-touch-icon" href="../brand/assets/favicon-180-dark.png">
+<!-- iPhone/iPad: launched from the home screen, full screen with the status bar over the page
+     (the layout already pads by env(safe-area-inset-*)). -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="راصد">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,6 +62,11 @@
 <section class="step" id="s-capture" aria-labelledby="h-capture">
   <h1 id="h-capture" class="h2" tabindex="-1">صوّر الحفرة</h1>
   <p class="lede">صورة واحدة من جوالك تكفي لمعاينة أولى: عمق تقديري، وأبعاد، ومجسّم ثلاثي الأبعاد.</p>
+  <div class="ios-hint" id="iosHint" hidden>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg>
+    <p>لتثبيت راصد على الآيفون: <strong>شارك ← إضافة إلى الشاشة الرئيسية</strong>. يفتح بعدها بملء الشاشة ويعمل دون اتصال.</p>
+    <button type="button" class="btn small ghost" id="iosHintClose" aria-label="إخفاء التلميح">إخفاء</button>
+  </div>
 
   <div class="actions">
     <label class="btn primary">

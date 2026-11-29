@@ -10,7 +10,7 @@
 //   api/                                                          never cached (reports go through
 //                                                                  the IndexedDB outbox instead);
 //   demo_local/                                                   never cached (third-party photos).
-const VERSION = 'rased-2026-11-30-r1';
+const VERSION = 'rased-2026-11-30-i1';
 const SHELL = `shell-${VERSION}`, PINNED = 'pinned-v1';
 
 const SHELL_FILES = [
