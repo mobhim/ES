@@ -16,7 +16,7 @@ import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes } from './detector.js';
 import { localPhases, agentPhases, renderTimeline } from './timeline.js';
-import { blurRegions, jpegCopy } from './privacy.js';
+import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
 
 const $ = (s) => document.querySelector(s);
@@ -118,8 +118,11 @@ async function takePhoto(file, demo = null, sensor = null) {
         box: { ...m.box }, boxSource: 'demo',
         depth: { depth: golden.depth, W: m.W, H: m.H, crop: c, timings: {}, modelInput: m.model_input, backend: `مسجّل مسبقًا (${m.backend}، ${m.recorded})` },
         depthFor: state.photo, depthKey: `${c.x},${c.y},${c.w},${c.h}`,
-        privacy: { faces: [], plates: [], ok: true, ms: 0, precomputed: true },
       });
+      // The recorded photo is a published sample: no detector runs (nothing may download here),
+      // and exports still use the crop only.
+      const roi = cropRect(state.box, state.photo);
+      state.privacy = { faces: [], plates: [], texts: [], ok: true, ms: 0, precomputed: true, roi, key: roiKey(roi) };
       state.privacyPromise = Promise.resolve(state.privacy);
       drawStage(); updateRunState(); setStep('analyze'); renderPrivacyNote();
       $('#toolHint').textContent = 'العرض التجريبي: المربع محدد مسبقًا وثابت، وخريطة العمق محفوظة. اضغط «حلّل الحفرة».';
@@ -184,34 +187,45 @@ function referenceScale(f) {
   return { ...calibrationScale(cmPerPx, f), detail: { reference: 'tape_measured', length_cm: calibrationCm() } };
 }
 
-// ---------------------------------------------------------------- privacy (faces and plates)
-/** Detect faces and plates (loads the two small detectors on first use); exports and uploads wait for it. */
+// ---------------------------------------------------------------- privacy by design
+// Nothing leaves the device but the crop around the pothole (box + margin, the same area the
+// depth model sees), with faces, plates and any text inside it blurred. The on-screen photo on
+// this device shows only the hand-marked blur areas.
+const privacyRoi = () => (state.box && state.photo ? cropRect(state.box, state.photo) : null);
+const roiKey = (r) => (r ? `${r.x},${r.y},${r.w},${r.h}` : 'all');
+
+/** Detect faces, plates and text inside the crop (detectors load on first use); exports wait for it. */
 function startPrivacy(photo) {
-  state.privacyPromise = import('./privacy.js').then(({ findSensitive }) => findSensitive(photo)).then((r) => {
+  const roi = privacyRoi(), keep = state.box ? { ...state.box } : null;
+  state.privacyPromise = import('./privacy.js').then(({ findSensitive }) => findSensitive(photo, roi, keep)).then((r) => {
     if (state.photo !== photo) return r;
-    state.privacy = r;
+    state.privacy = { ...r, key: roiKey(roi) };
     state.publicCanvas = null;
     state.timings.privacy_detect = Math.round(r.ms);
-    drawStage();
     renderPrivacyNote();
     return r;
   });
   return state.privacyPromise;
 }
 
-/** The photo as it may leave the device: faces, plates and hand-marked areas pixelated. */
+/** The copy that may leave the device: the crop only, faces/plates/text and hand-marked areas blurred. */
 async function publicPhoto() {
   if (!state.photo) return null;
-  if (!state.privacy) await (state.privacyPromise || startPrivacy(state.photo));
-  return blurredNow();
+  if (!state.privacy || state.privacy.key !== roiKey(privacyRoi())) { state.privacy = null; await startPrivacy(state.photo); }
+  if (!state.publicCanvas) {
+    const p = state.privacy;
+    state.publicCanvas = publicCopy(state.photo, p.roi, [...p.faces, ...p.plates, ...(p.texts || []), ...state.blurBoxes]);
+  }
+  return state.publicCanvas;
 }
 
-/** Synchronous: the blurred copy with what is known so far (the original if nothing to blur). */
+/** On this device only (marking stage, review): the photo with the hand-marked blur areas. */
+let localView = { photo: null, key: '', canvas: null };
 function blurredNow() {
-  const regions = [...(state.privacy ? [...state.privacy.faces, ...state.privacy.plates] : []), ...state.blurBoxes];
-  if (!regions.length) return state.photo;
-  if (!state.publicCanvas) state.publicCanvas = blurRegions(state.photo, regions);
-  return state.publicCanvas;
+  if (!state.blurBoxes.length) return state.photo;
+  const key = state.blurBoxes.map((b) => `${b.x},${b.y},${b.w},${b.h}`).join(';');
+  if (localView.photo !== state.photo || localView.key !== key) localView = { photo: state.photo, key, canvas: blurRegions(state.photo, state.blurBoxes) };
+  return localView.canvas;
 }
 
 function renderPrivacyNote() {
@@ -219,15 +233,15 @@ function renderPrivacyNote() {
   const set = (t) => els.forEach((el) => { el.textContent = t; });
   const p = state.privacy, n = state.blurBoxes.length;
   if (!p) {
-    set('تُطمس الوجوه واللوحات تلقائيًا عند تجهيز التقرير، قبل أي تصدير أو إرسال.'
+    set('قبل أي تصدير أو إرسال تُقصّ الصورة حول الحفرة، وتُطمس داخلها الوجوه واللوحات وأي نص تلقائيًا.'
       + (n ? ` وحدّدت ${n} منطقة للتمويه اليدوي.` : '') + ' التحليل يجري على الصورة الأصلية في جهازك.');
     return;
   }
   const parts = [];
   if (!p.ok) parts.push('تعذّر الطمس التلقائي على هذا الجهاز، فراجع الصورة وطمّس يدويًا ما يلزم قبل المشاركة.');
-  else parts.push(`طُمس تلقائيًا قبل أي تصدير أو إرسال: ${p.faces.length} وجه و${p.plates.length} لوحة.`);
+  else parts.push(`ما يخرج من جهازك هو القصّ حول الحفرة فقط، وطُمس فيه تلقائيًا: ${p.faces.length} وجه و${p.plates.length} لوحة و${(p.texts || []).length} نص.`);
   if (n) parts.push(`وطُمست ${n} منطقة يدويًا.`);
-  parts.push('نموذج اللوحات مدرّب على لوحات صينية، فقد لا يلتقط اللوحات السعودية: استعمل «تمويه يدوي» عند الحاجة. التحليل نفسه يجري على الصورة الأصلية في جهازك.');
+  parts.push('كاشف النص يلتقط اللوحات السعودية عادةً، فإن فاته شيء استعمل «تمويه يدوي». التحليل نفسه يجري على الصورة الأصلية في جهازك.');
   set(parts.join(' '));
 }
 
@@ -1038,11 +1052,11 @@ async function runAgent() {
   }
 }
 
-/** The copy that may leave the device: faces, plates and hand-marked areas blurred, 768 px. */
+/** The agent's optional thumbnail: the crop only, everything sensitive blurred, at most 768 px. */
 async function privateCopy() {
   const pub = await publicPhoto();
   if (!state.privacy?.ok) return null; // never upload when the automatic blur could not run
-  return jpegCopy(pub, 768);
+  return jpegCopy(state.privacy.roi ? cropCanvas(pub, state.privacy.roi) : pub, 768);
 }
 
 function renderCost() {

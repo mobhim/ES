@@ -1,4 +1,19 @@
 import test from 'node:test';
+import { decodeText } from '../js/privacy.js';
+
+test('text map: strong regions kept and grown by the unclip offset, weak specks dropped', () => {
+  const w = 60, h = 40, p = new Float32Array(w * h);
+  const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) p[y * w + x] = v; };
+  fill(5, 5, 25, 11, 0.9);   // a word: 20×6
+  fill(35, 20, 55, 28, 0.8); // a plate-like line: 20×8
+  fill(2, 35, 4, 37, 0.95);  // 2×2 speck: too small
+  fill(40, 2, 50, 8, 0.35);  // above the binary threshold but weak on average
+  const boxes = decodeText(p, w, h);
+  assert.equal(boxes.length, 2);
+  const a = boxes.find((b) => b.x < 10);
+  const d = (20 * 6 * 2) / (2 * (20 + 6));
+  assert.ok(Math.abs(a.x - (5 - d)) < 1e-9 && Math.abs(a.w - (20 + 2 * d)) < 1e-9);
+});
 import assert from 'node:assert/strict';
 import { decodeFaces, decodePlates, platePriors, nms, boxIou, FACE, PLATE } from '../js/privacy.js';
 
