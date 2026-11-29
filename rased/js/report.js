@@ -1,6 +1,14 @@
 // Report outputs: inspection overlay, cross-section chart, report JSON (the schema in
 // PLAN.md / the brief), and the report card PNG in the SAHOOD identity.
 import { SEVERITY_SOURCE, TREATMENT } from './rules.js';
+import { demoSource } from './demo.js';
+import { VOID, IN_PATCH } from './surface.js';
+
+/** Treatment for the report: the void's urgent field check overrides the severity table. */
+export function treatmentFor(s, top) {
+  if (s.surfaceInfo?.cls === VOID.code) return { ...VOID.treatment, source: 'Rased rule (owner decision 2026-11-30): subsurface void → field inspection' };
+  return top ? TREATMENT[top] : null;
+}
 
 export const COLORS = {
   bg: '#2A1F17', surface: '#35281E', line: '#524032', beige: '#DFC7A2', text: '#F1E8D7', text2: '#BDB1A1',
@@ -130,7 +138,8 @@ export function profileSVG(r) {
 export function buildReport(s) {
   const r = s.result, m = s.metrics || {}, sev = s.severity, sc = s.scale;
   const top = sev.top || sev.severity || null;
-  const t = top ? TREATMENT[top] : null;
+  const t = treatmentFor(s, top);
+  const sf = s.surfaceInfo || { cls: null, notes_ar: [], flags: [] };
   const mid = (k, d = 1) => round(m[k]?.mid, d);
   const span = (v, d = 1) => (v ? [round(v.lo, d), round(v.hi, d)] : null);
   const triple = (v, d = 1) => (v ? [round(v.lo, d), round(v.mid, d), round(v.hi, d)] : null);
@@ -141,11 +150,19 @@ export function buildReport(s) {
     source: 'mobile',
     mode: 'fast_on_device',
     demo: !!s.demo,
-    demo_source: s.demo ? (s.demo.kind === 'local' ? 'local_real_report_x_post' : 'cprid_cc_by_4.0') : null,
+    demo_source: demoSource(s.demo)?.id || null,
     gps: s.gps || null,
     capture: s.sensor ? { tilt_source: s.sensor.source, pitch_deg: round(s.sensor.pitchDeg), samples: s.sensor.samples } : { tilt_source: null },
     defects: [{
-      type: r.weakSignal ? 'unclear_surface_defect' : 'pothole',
+      type: sf.cls || (r.weakSignal ? 'unclear_surface_defect' : 'pothole'),
+      // Inspector-confirmed classes (js/surface.js). A void hides its depth: no depth, area,
+      // volume or cost is reported for it.
+      surface: {
+        subsurface_void: sf.cls === VOID.code, void_cue: s.surfaceCue || null, void_auto_suggested: !!s.surfaceCue?.suspect,
+        inside_earlier_patch: !!s.surface?.inPatch,
+        notes_ar: sf.notes_ar, flags: sf.flags,
+        contractor_scorecard: s.surface?.inPatch ? { failed_repair: true, note_ar: IN_PATCH.scorecard_ar } : null,
+      },
       bbox: [r.box.x, r.box.y, r.box.w, r.box.h],
       mask: { encoding: 'not_included_fast_mode', pixels: r.maskCount, source: r.maskSource },
       // Middle of each range; the ranges below are the result, these are for sorting only.
@@ -288,11 +305,17 @@ export async function renderCard(s, view3d) {
   const color = severityColor(top);
   g.fillStyle = color; roundRect(g, R - 18, y - 26, 18, 18, top === 'high' ? 0 : top === 'medium' ? 4 : 9); g.fill();
   g.fillStyle = COLORS.text; g.font = `600 34px ${FONT_AR}`;
-  const weak = s.result.weakSignal;
-  g.fillText(weak ? 'عمق غير واضح، أعد التصوير' : s.bandAr ? `الخطورة ${s.bandAr} (تقديري)` : 'الخطورة بانتظار القياس', R - 34, y);
+  const isVoid = s.surfaceInfo?.cls === VOID.code;
+  const weak = s.result.weakSignal && !isVoid;
+  const title = isVoid ? VOID.ar : weak ? 'عمق غير واضح، أعد التصوير' : s.bandAr ? `الخطورة ${s.bandAr} (تقديري)` : 'الخطورة بانتظار القياس';
+  let tfs = 34;
+  do { g.font = `600 ${tfs}px ${FONT_AR}`; tfs -= 1; } while (tfs > 24 && g.measureText(title).width > R - 34 - P);
+  g.fillText(title, R - 34, y);
   g.fillStyle = COLORS.text2; g.font = `400 20px ${FONT_AR}`;
-  g.fillText(weak ? 'ثقة منخفضة: لا أرقام للعمق من هذه الصورة. المطلوب صورة أقرب من الأعلى.'
-    : 'فئة مؤقتة من نطاق القياس وفق جدول PAVER، بانتظار التحقق من الكود السعودي', R, y + 36);
+  const sub = isVoid ? 'العمق مخفي تحت الأسفلت، فلا يُقدَّر من صورة: الخطورة عالية حتى الفحص الميداني.'
+    : weak ? 'ثقة منخفضة: لا أرقام للعمق من هذه الصورة. المطلوب صورة أقرب من الأعلى.'
+      : 'فئة مؤقتة من نطاق القياس وفق جدول PAVER، بانتظار التحقق من الكود السعودي';
+  g.fillText(s.surface?.inPatch ? `${sub} ${IN_PATCH.ar}.` : sub, R, y + 36);
 
   // Measurements grid, 3 x 2, each a range.
   const m = s.metrics || {};
@@ -324,7 +347,7 @@ export async function renderCard(s, view3d) {
 
   // Treatment.
   y += 290;
-  const t = top ? TREATMENT[top] : null;
+  const t = treatmentFor(s, top);
   g.textAlign = 'right'; g.fillStyle = COLORS.text; g.font = `600 30px ${FONT_AR}`;
   g.fillText(t ? `المعالجة المقترحة: ${t.ar}` : weak ? 'المعالجة: تحتاج صورة أقرب أولًا'
     : s.bandAr ? 'المعالجة: لا شيء الآن، دون حد التصنيف' : 'المعالجة: بعد القياس', R, y);
@@ -342,9 +365,7 @@ export async function renderCard(s, view3d) {
     g.fillText(text, R, yy);
   };
   fit(`المقياس: ${s.scaleAr}`, H - 112);
-  const foot = !s.demo ? 'صورة من جوال المستخدم، حُلّلت على الجهاز.'
-    : s.demo.kind === 'local' ? `عرض تجريبي · ${s.demo.label}. حقوق الصورة لصاحبها.`
-      : 'عرض تجريبي: صورة من مجموعة CPRID (البرازيل، CC BY 4.0).';
+  const foot = !s.demo ? 'صورة من جوال المستخدم، حُلّلت على الجهاز.' : `عرض تجريبي · ${demoSource(s.demo).ar}`;
   fit(foot, H - 78);
   fit('يحتاج اعتماد مفتش قبل أي إجراء.', H - 44);
   g.direction = 'ltr'; g.textAlign = 'left'; g.font = `400 18px "IBM Plex Mono", monospace`;

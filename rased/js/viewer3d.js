@@ -117,6 +117,7 @@ export class PotholeViewer {
   show(r, photo) {
     const t0 = performance.now();
     this.clear();
+    this.lastResult = r;
     const { region, mask } = r;
     // Real units only when depth was measurable; a weak signal is shown as relative shape.
     const hasScale = !!r.depthCm && Number.isFinite(r.measurements.max_depth_cm) && r.measurements.max_depth_cm > 0;
@@ -214,6 +215,21 @@ export class PotholeViewer {
     this.timings = { mesh_build: t1 - t0, hologram_build: t2 - t1, first_render: t3 - t2 };
     this.legend = { maxDepth, hasScale, exaggeration: CONFIG.VERTICAL_EXAGGERATION, contours, points: this.holo.points };
     return this.legend;
+  }
+
+  /**
+   * Rebuild with another photo (the blurred copy, before any export), keeping the user's view.
+   * The texture and the hologram's photo colours both come from it.
+   */
+  setPhoto(photo) {
+    if (!this.lastResult || !photo) return;
+    const pos = this.camera.position.clone(), target = this.controls.target.clone(), mode = this.mode;
+    this.show(this.lastResult, photo);
+    this.setMode(mode);
+    this.camera.position.copy(pos);
+    this.controls.target.copy(target);
+    this.controls.update();
+    this.requestRender();
   }
 
   resetView() {

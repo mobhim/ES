@@ -8,6 +8,10 @@
 | `granada_02_street.jpg` | same post |
 | `granada_03_manhole_pothole.jpg` | same post |
 | `granada_04_pothole_alligator.jpg` | same post |
+| `alahsa_x_01_alligator.jpg` | X, #الراصد_المعتمد (caption «تشقق شبكي وحفرة بجانب ترقيع قديم») |
+| `alahsa_x_02_void.jpg` | X, #الراصد_المعتمد (caption «تجويف تحت الأسفلت بعد معالجة خاطئة») |
+| `alahsa_x_03_failed_patch.jpg` | X, #الراصد_المعتمد (caption «ترقيع هبط وامتلأ بالتراب: معالجة خاطئة») |
+| `thumbs/*.jpg` | 360 px tiles made from the files above (no metadata) |
 
 Credit shown under each photo and in «المواصفات»:
 «المصدر: منصة X، وسم #الراصد_المعتمد (أطلقته أمانة الأحساء)»
@@ -18,11 +22,13 @@ Al-Ahsa; copyright stays with each poster. Published here by the project owner's
 
 Changes: none to the pixels; files carry no EXIF or other metadata (checked 2026-11-29). No
 faces; the parked cars' plates are not readable at the published resolution (checked by eye
-at 3–4× crops).
+at 3–4× crops). The three `alahsa_x_*` photos were supplied by the owner with EXIF stripped and
+a plate blurred (x_01); no metadata segments remain (checked 2026-11-30).
 
-## CPRID
+## CPRID (demo-safe mode only)
 
-The three CPRID images in this folder are derived from:
+`cprid-2.jpg` is no longer a tile; the public demo-safe mode (`?demo=1`) replays its recording
+(`golden/cprid-2.*`). Frames 1 and 3 were removed on 2026-11-30. It is derived from:
 
 > Passos, B. T.; Cassaniga, M. J.; Fernandes, A. M. R.; Medeiros, K. B.; Comunello, E.
 > *Cracks and Potholes in Road Images* (CPRID), version 4. Mendeley Data, 2020.
@@ -39,9 +45,7 @@ metadata. Archive SHA-256 as published by Mendeley:
 
 | File | Source frame |
 |---|---|
-| `cprid-1.jpg` | `883075_RS_290_290RS150131_16105` |
 | `cprid-2.jpg` | `883254_RS_290_290RS150131_17000` |
-| `cprid-3.jpg` | `883241_RS_290_290RS150131_16935` |
 
 The pothole boxes used by the demo come from the dataset's own pothole masks. The reference
 line spans the traffic lane between the inner edges of the markings, found by colour; its

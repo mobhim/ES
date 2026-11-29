@@ -9,8 +9,9 @@ import { measurePothole, scaleFromReference, DEFAULT_FOCAL_FRACTION } from './ge
 import { classifyRange, SEVERITY_AR, TREATMENT } from './rules.js';
 import { loadCosts, estimateCost } from './cost.js';
 import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } from './scale.js';
-import { ALAHSA_CREDIT, ALAHSA_DEMOS, DEMOS, loadLocalDemos } from './demo.js';
-import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor } from './report.js';
+import { ALAHSA_CREDIT, ALAHSA_DEMOS, DEMOS, loadLocalDemos, demoSource } from './demo.js';
+import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor } from './report.js';
+import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { detectPotholes } from './detector.js';
 import { localPhases, agentPhases, renderTimeline } from './timeline.js';
 import { blurRegions, jpegCopy } from './privacy.js';
@@ -92,9 +93,7 @@ async function takePhoto(file, demo = null, sensor = null) {
       timings: { photo_decode: Math.round(now() - t0) },
     });
     $('#demoFlag').hidden = !demo;
-    $('#demoFlagText').textContent = demo?.kind === 'local'
-      ? `عرض تجريبي · ${demo.label}`
-      : 'عرض تجريبي: صورة من مجموعة بيانات لطرق في البرازيل، لا من الأحساء';
+    if (demo) $('#demoFlagText').textContent = `عرض تجريبي · ${demoSource(demo).ar}`;
     renderQuality();
     state.reached = 'analyze';
     setTool('box');
@@ -132,7 +131,8 @@ async function takePhoto(file, demo = null, sensor = null) {
         if (r) state.timings.preload_background = Math.round(r.ms);
       });
     }
-    startPrivacy(state.photo);
+    // Faces and plates are looked for only when something can leave the device (prepareSend,
+    // the agent's optional thumbnail): the detectors (4 MB) stay off the analysis path.
     renderPrivacyNote();
   } catch (e) {
     showError('#capErr', e instanceof CaptureError ? e.messageAr : 'تعذّر فتح الصورة. جرّب صورة أخرى.');
@@ -178,7 +178,7 @@ function referenceScale(f) {
 }
 
 // ---------------------------------------------------------------- privacy (faces and plates)
-/** Detect faces and plates in the background; exports and uploads wait for it. */
+/** Detect faces and plates (loads the two small detectors on first use); exports and uploads wait for it. */
 function startPrivacy(photo) {
   state.privacyPromise = import('./privacy.js').then(({ findSensitive }) => findSensitive(photo)).then((r) => {
     if (state.photo !== photo) return r;
@@ -211,7 +211,11 @@ function renderPrivacyNote() {
   const els = document.querySelectorAll('[data-privacy-note]');
   const set = (t) => els.forEach((el) => { el.textContent = t; });
   const p = state.privacy, n = state.blurBoxes.length;
-  if (!p) { set('جارٍ البحث عن الوجوه واللوحات لطمسها قبل أي تصدير…'); return; }
+  if (!p) {
+    set('تُطمس الوجوه واللوحات تلقائيًا عند تجهيز التقرير، قبل أي تصدير أو إرسال.'
+      + (n ? ` وحدّدت ${n} منطقة للتمويه اليدوي.` : '') + ' التحليل يجري على الصورة الأصلية في جهازك.');
+    return;
+  }
   const parts = [];
   if (!p.ok) parts.push('تعذّر الطمس التلقائي على هذا الجهاز، فراجع الصورة وطمّس يدويًا ما يلزم قبل المشاركة.');
   else parts.push(`طُمس تلقائيًا قبل أي تصدير أو إرسال: ${p.faces.length} وجه و${p.plates.length} لوحة.`);
@@ -466,7 +470,7 @@ async function runAnalysis() {
       await markStage('model', 0.08, 'تحميل نموذج العمق إلى جهازك (مرة واحدة)');
       await timed('model_load', () => depthApi.loadDepthModel((f, total) => {
         $('#bar').style.inlineSize = `${Math.round((0.08 + 0.5 * f) * 100)}%`;
-        if (total) $('#progressNote').textContent = `تحميل نموذج العمق: ${fmt((f * total) / 1e6, 0)} من ${fmt(total / 1e6, 0)} ميغابايت`;
+        if (total && f < 1) $('#progressNote').textContent = `تنزيل نموذج العمق: ${fmt((f * total) / 1e6, 1)} من ${fmt(total / 1e6, 1)} م.ب`;
       }));
       await markStage('depth', 0.62, 'تقدير العمق على جهازك، قد يستغرق ثواني');
       const d = await timed('depth_total', () => depthApi.estimateDepth(state.cropCanvas));
@@ -504,11 +508,16 @@ async function runAnalysis() {
     const metrics = metricRanges(r, scale);
     const sev = severityFrom(r, metrics);
     const postChecks = [framingCheck(state.box, state.photo), viewAngleCheck(estimate.thetaDeg.mid), depthSignalCheck(r)];
+    // Subsurface-void cue on the pixels around the box (js/surface.js); the inspector confirms it.
+    const near = pixelsAround(state.photo, r.box);
+    const cue = timedSync('void_cue', () => voidCue(near.img, near.box));
     Object.assign(state, {
+      baseSeverity: sev, baseMetrics: metrics, surfaceCue: cue, surface: { void: cue.suspect, inPatch: false },
       result: r, severity: sev, scale, estimate, metrics, postChecks, agent: null,
       calibration: ref ? { reference_cm: calibrationCm(), measured_depth_cm: measuredDepthCm(), estimate: metricRanges(r, estimate) } : null,
       reportId: crypto.randomUUID(), createdAt: new Date().toISOString(), cardBlob: null,
     });
+    applySurfaceState();
     await markStage('mesh', 0.95);
     setStep('review', false);
     await renderReview();
@@ -526,6 +535,37 @@ async function runAnalysis() {
     $('#stage').classList.remove('scanning');
     $('#runBtn').disabled = !state.box;
   }
+}
+
+/** RGBA pixels of the box plus half its size on each side, and the box in those coordinates. */
+function pixelsAround(canvas, box) {
+  const x0 = Math.max(0, Math.floor(box.x - box.w / 2)), y0 = Math.max(0, Math.floor(box.y - box.h / 2));
+  const x1 = Math.min(canvas.width, Math.ceil(box.x + 1.5 * box.w)), y1 = Math.min(canvas.height, Math.ceil(box.y + 1.5 * box.h));
+  const img = canvas.getContext('2d', { willReadFrequently: true }).getImageData(x0, y0, x1 - x0, y1 - y0);
+  return { img, box: { x: box.x - x0, y: box.y - y0, w: box.w, h: box.h } };
+}
+
+/** Severity, metrics and notes after the inspector-confirmed surface classes (js/surface.js). */
+function applySurfaceState() {
+  const a = applySurface(state.baseSeverity, state.baseMetrics, state.surface);
+  Object.assign(state, { severity: a.severity, metrics: a.metrics, surfaceInfo: a, cardBlob: null });
+}
+const isVoid = () => state.surfaceInfo?.cls === VOID.code;
+
+function renderSurface() {
+  const c = state.surfaceCue;
+  $('#sfVoid').checked = !!state.surface?.void;
+  $('#sfPatch').checked = !!state.surface?.inPatch;
+  $('#sfVoidAuto').hidden = !c?.suspect;
+  const notes = state.surfaceInfo?.notes_ar || [];
+  $('#surfaceNote').textContent = notes.length ? notes.join(' · ') : 'ضع علامة إن رأيت أحدهما في الصورة؛ تتغيّر النتيجة فورًا.';
+}
+
+async function onSurfaceToggle(key, on) {
+  if (!state.result || state.busy) return;
+  state.surface = { ...state.surface, [key]: on, [`${key}ByUser`]: true };
+  applySurfaceState();
+  await renderReview();
 }
 
 function prefixed(p, o) { const out = {}; for (const [k, v] of Object.entries(o || {})) out[p + k] = Math.round(v); return out; }
@@ -587,6 +627,7 @@ function scaleSourceAr(s) {
 
 function overlayLabel() {
   const r = state.result, sev = state.severity, m = state.metrics;
+  if (isVoid()) return 'تجويف تحت السطح · خطر';
   if (r.weakSignal) return 'عيب · عمق غير واضح';
   if (!m) return 'حفرة · بانتظار القياس';
   return `حفرة · ${bandAr(sev.band)} · ${fmtRange(m.max_depth_cm, 0)} سم`;
@@ -595,6 +636,14 @@ function overlayLabel() {
 function rationale() {
   const r = state.result, m = state.metrics, sev = state.severity, s = state.scale;
   const parts = [];
+  const patchNote = state.surface?.inPatch ? ` ${IN_PATCH.ar}: ${IN_PATCH.scorecard_ar}` : '';
+  if (isVoid()) {
+    parts.push('في المربع فتحة صغيرة مظلمة لا يظهر لها قاع، أي فراغ تحت طبقة الأسفلت.');
+    parts.push('عمق التجويف مخفي تحت السطح ولا تراه الكاميرا، فلا يُعرض رقم للعمق ولا المساحة ولا الحجم ولا الكلفة.');
+    parts.push('الخطورة عالية على الأقل لأن السطح قد ينهار تحت الحمل، والمطلوب فحص ميداني عاجل.');
+    parts.push(state.surfaceCue?.suspect ? 'اقترحه التحليل من لون الفتحة وانغلاقها، وأقرّه المفتش.' : 'حدّده المفتش.');
+    return parts.join(' ') + patchNote;
+  }
   if (r.weakSignal) {
     parts.push('لم يظهر داخل المربع منخفض واضح عن سطح الطريق، فإشارة العمق أضعف من أن تُقاس.');
     parts.push('لذلك لا يُعرض عمق ولا حجم ولا تصنيف للخطورة، والشكل المعروض للتوضيح فقط.');
@@ -615,7 +664,7 @@ function rationale() {
     parts.push('القياسات بالسنتيمتر والتصنيف بانتظار القياس.');
   }
   parts.push('الأرقام تقديرية من صورة واحدة بلا مرجع، فيلزم اعتماد مفتش.');
-  return parts.join(' ');
+  return parts.join(' ') + patchNote;
 }
 
 function avgDiameter(m) {
@@ -624,7 +673,8 @@ function avgDiameter(m) {
 
 /** The result in display units at the middle of the scale range (3D and profile only). */
 function viewModel(r, s) {
-  if (r.weakSignal || !s) return { ...r, depthCm: null, cmPerPx: null, measurements: { max_depth_cm: null } };
+  // A void's depth is hidden under the surface: the 3D view shows relative shape only, no cm.
+  if (r.weakSignal || !s || isVoid()) return { ...r, depthCm: null, cmPerPx: null, measurements: { max_depth_cm: null } };
   const sn = s.thetaDeg ? Math.sin(s.thetaDeg.mid * D2R) : 1;
   const k = s.zCm.mid * sn, c = s.zCm.mid / s.focalPx;
   return {
@@ -635,7 +685,8 @@ function viewModel(r, s) {
 }
 
 function damageAr(r) {
-  return r.weakSignal ? 'غير واضح: تشقق سطحي أو حفرة ضحلة' : 'حفرة (منخفض واضح)';
+  const base = isVoid() ? 'تجويف تحت السطح' : r.weakSignal ? 'غير واضح: تشقق سطحي أو حفرة ضحلة' : 'حفرة (منخفض واضح)';
+  return state.surface?.inPatch ? `${base} · داخل ترقيع سابق` : base;
 }
 
 async function renderReview() {
@@ -647,8 +698,9 @@ async function renderReview() {
     state.viewer = new PotholeViewer($('#viewer'));
   }
   const vm = viewModel(r, s);
-  // The 3D view's photo texture is exported (GLB/PLY, card), so it uses the blurred copy.
-  const shown = await timed('privacy_wait', () => publicPhoto());
+  // On screen, on this device only: the photo with any hand-marked blur areas. The overlay and
+  // the 3D texture are redrawn with the fully blurred copy in prepareSend(), before any export.
+  const shown = blurredNow();
   const legend = await timed('mesh_hologram', async () => state.viewer.show(vm, shown));
   Object.assign(state.timings, prefixed('viewer_', state.viewer.timings));
   state.viewer.onFallback = () => {
@@ -659,7 +711,8 @@ async function renderReview() {
   $('#viewerNote').hidden = true;
   syncViewButtons(state.viewer.mode);
   $('#legendMax').textContent = legend.hasScale ? `${fmt(legend.maxDepth)} سم` : 'الأعمق';
-  $('#legendNote').textContent = r.weakSignal ? 'شكل توضيحي بلا مقياس'
+  $('#legendNote').textContent = isVoid() ? 'شكل توضيحي: عمق التجويف مخفي تحت السطح، فلا مقياس'
+    : r.weakSignal ? 'شكل توضيحي بلا مقياس'
     : legend.contours ? `خطوط العمق كل 1 سم على القيمة الوسطى · الارتفاع مضخّم ×${legend.exaggeration}`
       : `الارتفاع مضخّم ×${legend.exaggeration}`;
 
@@ -681,16 +734,22 @@ async function renderReview() {
   const top = sev.top || sev.severity || null;
   box.dataset.sev = top || 'none';
   box.style.setProperty('--sev', severityColor(top));
-  $('#sevTitle').textContent = sev.reason === 'weak_depth_signal' ? 'عمق غير واضح، أعد التصوير'
-    : !sev.band ? 'الخطورة بانتظار القياس'
-      : sev.band.single ? `الخطورة ${bandAr(sev.band)} (تقديري)` : `الخطورة ${bandAr(sev.band)} (تقديري)`;
-  $('#sevNote').textContent = sev.reason === 'weak_depth_signal'
-    ? 'ثقة منخفضة: لا تُعرض أرقام للعمق ولا تصنيف للخطورة من هذه الصورة.'
-    : !sev.band ? 'تظهر الحافة والشكل الآن، والتصنيف بعد القياس.'
-      : `فئة مؤقتة من نطاق القياس وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433)، ${confidenceAr(s.confidence)}. يضيق النطاق مع قياس ميل الجوال أو مراجعة المفتش.`;
+  $('#sevTitle').textContent = sev.reason === 'subsurface_void' ? VOID.ar
+    : sev.reason === 'weak_depth_signal' ? 'عمق غير واضح، أعد التصوير'
+      : !sev.band ? 'الخطورة بانتظار القياس'
+        : `الخطورة ${bandAr(sev.band)} (تقديري)`;
+  $('#sevNote').textContent = sev.reason === 'subsurface_void'
+    ? 'العمق مخفي تحت الأسفلت، فلا يُعرض رقم للعمق ولا الحجم ولا الكلفة. الخطورة عالية على الأقل حتى الفحص الميداني.'
+    : sev.reason === 'weak_depth_signal'
+      ? 'ثقة منخفضة: لا تُعرض أرقام للعمق ولا تصنيف للخطورة من هذه الصورة.'
+      : !sev.band ? 'تظهر الحافة والشكل الآن، والتصنيف بعد القياس.'
+        : `فئة مؤقتة من نطاق القياس وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433)، ${confidenceAr(s.confidence)}. يضيق النطاق مع قياس ميل الجوال أو مراجعة المفتش.`;
+  renderSurface();
 
-  // Retake requests from the capture checks.
-  const failed = [...state.quality.checks, ...state.postChecks].filter((c) => !c.ok);
+  // Retake requests from the capture checks. A void's depth is hidden by nature: a weak depth
+  // signal or a shallow angle is no reason to retake it.
+  const failed = [...state.quality.checks, ...state.postChecks]
+    .filter((c) => !c.ok && !(isVoid() && ['depth_signal', 'view_angle'].includes(c.id)));
   const seen = new Set();
   $('#retake').replaceChildren(...failed.filter((c) => !seen.has(c.warn_ar) && seen.add(c.warn_ar)).map((c) => {
     const li = document.createElement('li'); li.append(icon('alert'), document.createTextNode(c.warn_ar)); return li;
@@ -712,7 +771,8 @@ async function renderReview() {
     const num = document.createElement('span'); num.className = 'num'; num.dir = 'ltr'; num.textContent = v ? fmtRange(v, d) : '—';
     const un = document.createElement('span'); un.className = 'unit'; un.textContent = v ? unit : '';
     const tag = document.createElement('span'); tag.className = 'tag';
-    tag.textContent = v ? `تقديري · ${confidenceAr(s.confidence)}` : r.weakSignal ? 'ثقة منخفضة · لا يُقاس' : 'بانتظار القياس';
+    tag.textContent = v ? `تقديري · ${confidenceAr(s.confidence)}`
+      : isVoid() ? 'مخفي تحت السطح · لا يُقاس من صورة' : r.weakSignal ? 'ثقة منخفضة · لا يُقاس' : 'بانتظار القياس';
     dd.append(num, un);
     div.append(dt, dd, tag);
     return div;
@@ -725,18 +785,18 @@ async function renderReview() {
   $('#profile').replaceChildren(profileSVG(vm));
 
   // Overlay.
-  const ov = $('#overlay');
-  ov.width = state.photo.width; ov.height = state.photo.height;
-  drawOverlay(ov.getContext('2d'), shown, r, overlayLabel(), top);
+  state.overlayTop = top;
+  paintOverlay(shown);
 
-  // Recommendation: by the upper end of the band, to be safe.
-  const t = top ? TREATMENT[top] : null;
-  state.cost = t && m ? estimateCost(m.volume_l, t.code, await loadCosts()) : null;
+  // Recommendation: by the upper end of the band, to be safe. A void: urgent field check, no cost.
+  const t = treatmentFor(state, top);
+  state.cost = t && m && !isVoid() && m.volume_l ? estimateCost(m.volume_l, t.code, await loadCosts()) : null;
   renderCost();
   $('#recTitle').textContent = t ? t.ar : sev.band ? 'لا معالجة: دون حد التصنيف' : 'لا توصية قبل القياس';
-  $('#recDetail').textContent = t ? `${t.detail_ar}${sev.band && !sev.band.single ? ' (حسب الطرف الأعلى من النطاق احتياطًا)' : ''}`
+  $('#recDetail').textContent = (t ? `${t.detail_ar}${!isVoid() && sev.band && !sev.band.single ? ' (حسب الطرف الأعلى من النطاق احتياطًا)' : ''}`
     : r.weakSignal ? 'أعد التصوير عن قرب ومن الأعلى ثم حلّل مرة أخرى.'
-      : sev.band ? 'يتابعها المفتش عند الجولة القادمة.' : 'يقيس المفتش الحفرة في الموقع.';
+      : sev.band ? 'يتابعها المفتش عند الجولة القادمة.' : 'يقيس المفتش الحفرة في الموقع.')
+    + (state.surface?.inPatch ? ` ${IN_PATCH.scorecard_ar}` : '');
   $('#rationale').textContent = rationale();
   renderTrail();
   state.timings.review_panel = Math.round(now() - tPanel);
@@ -754,7 +814,8 @@ function renderTrail() {
   $('#agentOut').hidden = !state.agent;
   if (DEMO_SAFE) $('#agentBox').hidden = !(state.result && state.demo?.golden && golden?.meta.agent);
   else agentApi.agentHealth().then((h) => { $('#agentBox').hidden = !h || !state.result; });
-  $('#agentImgRow').hidden = !state.privacy?.ok;
+  // The thumbnail option runs face/plate detection when used; hidden only if detection failed.
+  $('#agentImgRow').hidden = state.privacy?.ok === false;
 }
 
 function askCode() {
@@ -770,6 +831,35 @@ function askCode() {
     dlg.showModal();
     input.focus();
   });
+}
+
+// The user's answer to «إرسال نتائج الأدوات إلى Gemini», kept for this page load only.
+let externalConsent = null;
+function askConsent() {
+  const dlg = $('#consentDlg');
+  return new Promise((resolve) => {
+    const ok = dlg.querySelector('[data-ok]'), cancel = dlg.querySelector('[data-cancel]');
+    const done = (v, remember) => {
+      dlg.close(); ok.removeEventListener('click', onOk); cancel.removeEventListener('click', onNo); dlg.removeEventListener('cancel', onEsc);
+      if (remember) externalConsent = v;
+      resolve(v);
+    };
+    const onOk = () => done(true, true), onNo = () => done(false, true), onEsc = () => done(false, false);
+    ok.addEventListener('click', onOk); cancel.addEventListener('click', onNo);
+    dlg.addEventListener('cancel', onEsc);
+    dlg.showModal();
+    cancel.focus();
+  });
+}
+
+function providerAr(a) {
+  const prov = a.report.agent.provider, flags = a.flags || [];
+  if (flags.includes('no_external_consent')) return 'سياسة ثابتة بلا نموذج لغوي (لم تُعطَ موافقة الإرسال إلى Gemini)';
+  if (flags.includes('real_data_kept_on_server')) return 'سياسة ثابتة بلا نموذج لغوي (بقيت النتائج على الخادم: الصورة ليست عيّنة منشورة)';
+  if (prov.includes('->')) return 'سياسة ثابتة بلا نموذج لغوي (بعد تعذّر النموذج)';
+  if (prov.startsWith('gemini')) return `Gemini (${a.report.agent.model})`;
+  if (prov.startsWith('fake')) return 'جولة مسجّلة تُعاد بلا اتصال بـ Gemini';
+  return 'سياسة ثابتة بلا نموذج لغوي';
 }
 
 /** Demo-safe mode: replay the recorded agent run phase by phase (no server). */
@@ -802,6 +892,13 @@ async function runAgent() {
     if (!c) return;
     agentApi.setCode(c);
   }
+  // Ask before anything can reach an external model. Only published samples qualify; for any
+  // other photo the server keeps the results to itself, so there is nothing to ask.
+  let consentExternal = false;
+  const health = await agentApi.agentHealth();
+  if (health?.llm_external && state.demo?.kind === 'cprid') {
+    consentExternal = externalConsent ?? await askConsent();
+  }
   const btn = $('#agentRun');
   btn.disabled = true;
   renderTimeline($('#timeline'), null, { pending: true });
@@ -810,7 +907,7 @@ async function runAgent() {
   try {
     let image = null;
     if ($('#agentImg').checked && !$('#agentImgRow').hidden) image = await privateCopy();
-    const bundle = agentApi.buildBundle(state, { waterSuspect: waterHint(state.photo, state.box).suspect, image });
+    const bundle = agentApi.buildBundle(state, { waterSuspect: waterHint(state.photo, state.box).suspect, image, consentExternal });
     state.agent = await agentApi.analyzeWithAgent(bundle);
     state.timings.agent_roundtrip = Math.round(now() - t0);
     const a = state.agent;
@@ -819,9 +916,7 @@ async function runAgent() {
     $('#agentText').textContent = a.narrative_ar;
     const src = a.narrative_source === 'llm' ? 'صياغة النموذج، وكل رقم فيها تحقّق الخادم أنه من نتائج الأدوات'
       : 'صياغة ثابتة من نتائج الأدوات' + (a.flags.includes('narrative_replaced') ? ' (رُفضت صياغة النموذج لأنها لم تطابق الأدوات)' : '');
-    const prov = a.report.agent.provider;
-    const provAr = prov.startsWith('gemini') ? `Gemini (${a.report.agent.model})` : prov.startsWith('fake') ? 'جولة مسجّلة تُعاد بلا اتصال بـ Gemini' : 'سياسة ثابتة بلا نموذج لغوي';
-    $('#agentMeta').textContent = `${src} · ${provAr}${prov.includes('->') ? ' (بعد تعذّر النموذج)' : ''} · ${a.steps.length} أدوات · ${fmt(state.timings.agent_roundtrip / 1000, 1)} ث`;
+    $('#agentMeta').textContent = `${src} · ${providerAr(a)} · ${a.steps.length} أدوات · ${fmt(state.timings.agent_roundtrip / 1000, 1)} ث`;
     if (a.decision === 'retake' && a.retake_ar?.length) {
       const items = a.retake_ar.map((t) => { const li = document.createElement('li'); li.append(icon('alert'), document.createTextNode(t)); return li; });
       $('#retake').replaceChildren(...items);
@@ -865,15 +960,27 @@ function renderTimings() {
   pre.textContent = Object.entries(state.timings).map(([k, v]) => `${k.padEnd(28)} ${String(v).padStart(7)} ms`).join('\n');
 }
 
+function paintOverlay(photo) {
+  const ov = $('#overlay');
+  ov.width = state.photo.width; ov.height = state.photo.height;
+  drawOverlay(ov.getContext('2d'), photo, state.result, overlayLabel(), state.overlayTop);
+}
+
 // ---------------------------------------------------------------- send
 async function prepareSend() {
+  if (!state.result || !state.viewer) return;
   setStep('send');
   $('#cardSlot').replaceChildren();
-  $('#cardStatus').textContent = 'تجهيز بطاقة التقرير…';
+  $('#cardStatus').textContent = 'تجهيز بطاقة التقرير وطمس الوجوه واللوحات…';
+  // Everything that can leave the device from here on (card, overlay PNG, PLY/GLB, share)
+  // uses the blurred copy: detect faces and plates now, then redraw overlay and 3D texture.
+  const pub = await timed('privacy_wait', () => publicPhoto());
+  paintOverlay(pub);
+  state.viewer?.setPhoto(pub);
   const snap = state.viewer.snapshot();
   const shot = document.createElement('canvas');
   shot.width = snap.width; shot.height = snap.height; shot.getContext('2d').drawImage(snap, 0, 0);
-  const card = await renderCard({ ...reportState(), photo: await publicPhoto() }, shot);
+  const card = await renderCard({ ...reportState(), photo: pub }, shot);
   state.cardBlob = await new Promise((r) => card.toBlob(r, 'image/png'));
   if (state.cardUrl) URL.revokeObjectURL(state.cardUrl);
   state.cardUrl = URL.createObjectURL(state.cardBlob);
@@ -943,6 +1050,38 @@ function icon(name) {
   const p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICONS[name]); s.append(p); return s;
 }
 
+// ---------------------------------------------------------------- model download at page open
+/**
+ * Start fetching the depth model as soon as the page has loaded, so it arrives while the
+ * user is still taking the photo. With Data Saver on or a 2G link it waits for the first photo
+ * instead. Progress shows real megabytes of the model file (decompressed size; the transfer
+ * itself is gzip-compressed and a little smaller).
+ */
+function startModelDownload() {
+  if (DEMO_SAFE) return; // the demo-safe path never loads a model
+  const conn = navigator.connection;
+  const slow = !!conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || '');
+  const MB = (b) => fmt(b / 1e6, 1);
+  import('./fast-depth.js').then((api) => {
+    api.onModelDownload((m) => {
+      const d = api.depthDownload(m);
+      if (!d.total) return;
+      const box = $('#dlModel'), pct = Math.round((100 * d.loaded) / d.total);
+      box.hidden = false;
+      $('#dlModelBar span').style.inlineSize = `${pct}%`;
+      $('#dlModelBar').setAttribute('aria-valuenow', String(pct));
+      $('#dlModelNote').textContent = d.error ? 'تعذّر تنزيل نموذج التحليل. سيُعاد عند الضغط على «حلّل الحفرة».'
+        : d.done ? `نموذج التحليل جاهز على جهازك (${MB(d.total)} م.ب، مرة واحدة).`
+          : `تنزيل نموذج التحليل إلى جهازك (مرة واحدة): ${MB(d.loaded)} من ${MB(d.total)} م.ب`;
+      if (d.done) setTimeout(() => { box.hidden = true; }, 4000);
+    });
+    if (slow) return; // takePhoto() starts it with the first photo
+    const go = () => api.preload().then((r) => { if (r) state.timings.preload_at_open = Math.round(r.ms); });
+    if (document.readyState === 'complete') setTimeout(go, 300);
+    else addEventListener('load', () => setTimeout(go, 300), { once: true });
+  });
+}
+
 // ---------------------------------------------------------------- wiring
 function init() {
   stage.canvas = $('#stageCanvas');
@@ -953,7 +1092,8 @@ function init() {
   }
   const demoButton = (d, text, w, h) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'demo';
-    const img = document.createElement('img'); img.src = d.src; img.alt = ''; img.loading = 'lazy'; img.width = w; img.height = h;
+    // Tiles show a 360 px thumbnail; the full photo is fetched only when the tile is opened.
+    const img = document.createElement('img'); img.src = d.thumb || d.src; img.alt = ''; img.loading = 'lazy'; img.width = w; img.height = h;
     const span = document.createElement('span'); span.textContent = text;
     b.append(img, span);
     b.setAttribute('aria-label', `افتح الصورة التجريبية: ${text}`);
@@ -968,7 +1108,15 @@ function init() {
     item.append(demoButton(d, d.title, d.size.w, d.size.h), a);
     return item;
   }));
-  $('#demos').replaceChildren(...DEMOS.map((d, i) => demoButton(d, `مثال ${i + 1}`, 1024, 568)));
+  // CPRID (Brazil) gives no result on these dashcam frames, so it is not a tile; ?cprid=1 shows
+  // frame 2 for testing the agent's consent path (the only photo the server may pass to Gemini).
+  if (QS.get('cprid') === '1') {
+    $('#demos').replaceChildren(...DEMOS.map((d) => demoButton(d, 'CPRID (اختبار)', 1024, 568)));
+    $('#demos').hidden = false;
+  }
+  startModelDownload();
+  $('#sfVoid').addEventListener('change', (e) => onSurfaceToggle('void', e.target.checked));
+  $('#sfPatch').addEventListener('change', (e) => onSurfaceToggle('inPatch', e.target.checked));
   // Real Al-Ahsa photos appear only where demo_local/ exists (the presenter's machine).
   loadLocalDemos().then((list) => {
     if (!list.length) return;
@@ -1072,8 +1220,10 @@ async function saveReport() {
     id: state.reportId, lat: loc.lat, lon: loc.lon, severity: top, created_at: state.createdAt,
     demo: !!state.demo, source: 'device', status: 'open',
     title_ar: state.demo ? 'بلاغ تجريبي من هذا الجهاز' : 'بلاغ من هذا الجهاز',
+    damage_class: isVoid() ? VOID.code : 'pothole',
+    failed_repair: !!state.surface?.inPatch,
     estimate: {
-      ...(m ? { max_depth_cm: [m.max_depth_cm.lo, m.max_depth_cm.mid, m.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) } : {}),
+      ...(m?.max_depth_cm ? { max_depth_cm: [m.max_depth_cm.lo, m.max_depth_cm.mid, m.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) } : {}),
       ...(state.cost ? { mix_kg: [Math.round(state.cost.mass_kg.lo), Math.round(state.cost.mass_kg.hi)] } : {}),
     },
   };
@@ -1093,7 +1243,8 @@ async function saveReport() {
 // ---------------------------------------------------------------- outbox (PWA queued sending)
 async function queueSend(rep) {
   const { enqueue } = await import('./outbox.js');
-  const body = { id: rep.id, lat: rep.lat, lon: rep.lon, severity: rep.severity, demo: rep.demo, estimate: rep.estimate };
+  const body = { id: rep.id, lat: rep.lat, lon: rep.lon, severity: rep.severity, demo: rep.demo, estimate: rep.estimate,
+    damage_class: rep.damage_class, failed_repair: rep.failed_repair };
   try { await enqueue('report', rep.id, body); } catch { return; }
   flushOutbox(false);
 }
@@ -1133,7 +1284,7 @@ async function startDemoSafe() {
     const res = await fetch(golden.demo.src);
     await takePhoto(await res.blob(), golden.demo);
     $('#demoFlag').hidden = false;
-    $('#demoFlagText').textContent = `عرض تجريبي آمن: صورة واحدة ونتائج محفوظة مسبقًا، يعمل بلا تنزيل نموذج ولا خادم ولا شبكة · ${golden.demo.kind === 'local' ? golden.demo.label : 'صورة من مجموعة CPRID (البرازيل)'}`;
+    $('#demoFlagText').textContent = `عرض تجريبي آمن: صورة واحدة ونتائج محفوظة مسبقًا، يعمل بلا تنزيل نموذج ولا خادم ولا شبكة · ${demoSource(golden.demo).ar}`;
   } catch (e) {
     console.warn(e);
     showError('#capErr', 'تعذّر تحميل العرض التجريبي المحفوظ. يمكنك تجربة الصور التجريبية أدناه.');

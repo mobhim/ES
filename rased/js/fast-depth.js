@@ -11,14 +11,39 @@ import { CONFIG } from './config.js';
 
 const QS = new URLSearchParams(location.search);
 // Test hooks: ?backend=wasm forces the CPU path, ?din=<px> overrides the model input size,
-// ?worker=0 runs on the main thread.
+// ?worker=0 runs on the main thread, ?cpudtype=q4f16 tries the GPU weights on the CPU path.
 const PREFER = QS.get('backend') === 'wasm' ? 'wasm' : 'auto';
+const CPU_DTYPE = ['q8', 'q4f16'].includes(QS.get('cpudtype')) ? QS.get('cpudtype') : CONFIG.MODEL_DTYPE;
 const INPUT_LONG = Math.max(196, Math.min(1036, +QS.get('din') || CONFIG.DEPTH_INPUT_LONG));
 const USE_WORKER = QS.get('worker') !== '0';
 
 let worker = null, workerFailed = !USE_WORKER, seq = 0;
 const pending = new Map();
 let info = { backend: null, dtype: null, worker: false };
+
+// Model downloads (js/model-loader.js), from the worker or the main-thread fallback alike:
+// file → {loaded, total, status}. Listeners get the whole map on every change.
+const downloads = new Map();
+const dlListeners = new Set();
+function onDownloadEvent(e) {
+  if (!e?.file) return;
+  downloads.set(e.file, { loaded: e.loaded || 0, total: e.total || 0, status: e.status });
+  for (const fn of dlListeners) { try { fn(downloads); } catch { /* ignore */ } }
+}
+/** Subscribe to model download progress; returns an unsubscribe function. */
+export function onModelDownload(fn) { dlListeners.add(fn); fn(downloads); return () => dlListeners.delete(fn); }
+/** Bytes of the depth model files: {loaded, total, done, error}. */
+export function depthDownload(map = downloads) {
+  let loaded = 0, total = 0, done = true, error = false;
+  for (const [f, d] of map) {
+    if (!f.startsWith(`models/${CONFIG.MODEL_ID}/`)) continue;
+    loaded += d.loaded; total += d.total;
+    if (!['done', 'cached'].includes(d.status)) done = false;
+    if (d.status === 'error') error = true;
+  }
+  return { loaded, total, done: total > 0 && done, error };
+}
+let directHooked = false;
 
 function startWorker() {
   if (worker || workerFailed) return worker;
@@ -28,6 +53,7 @@ function startWorker() {
     worker = new Worker(boot, { type: 'module', name: 'rased-depth' });
     worker.onmessage = (ev) => {
       const { reqId, type, ...rest } = ev.data || {};
+      if (type === 'download') { onDownloadEvent(rest); return; }
       const p = pending.get(reqId);
       if (!p) return;
       if (type === 'progress') { p.onProgress?.(rest.loaded, rest.total); return; }
@@ -48,6 +74,16 @@ function startWorker() {
   return worker;
 }
 
+/** Drop the current worker (its runtime may be broken); the next call starts a fresh one. */
+function restartWorker() {
+  if (!worker) return;
+  try { worker.terminate(); } catch { /* already gone */ }
+  worker = null;
+  for (const p of pending.values()) p.reject(new Error('worker_restarted'));
+  pending.clear();
+  preloadPromise = null;
+}
+
 function call(msg, transfer = [], onProgress = null) {
   return new Promise((resolve, reject) => {
     const reqId = ++seq;
@@ -60,26 +96,56 @@ function call(msg, transfer = [], onProgress = null) {
 let queue = Promise.resolve();
 function serial(fn) { const p = queue.then(fn, fn); queue = p.catch(() => {}); return p; }
 
-async function direct() { return import('./depth-core.js'); }
+async function direct() {
+  const core = await import('./depth-core.js');
+  if (!directHooked) { directHooked = true; core.onDownload(onDownloadEvent); }
+  return core;
+}
 
-const DEPTH = { id: CONFIG.MODEL_ID, gpuDtype: CONFIG.MODEL_DTYPE_GPU, cpuDtype: CONFIG.MODEL_DTYPE, prefer: PREFER };
+const DEPTH = { id: CONFIG.MODEL_ID, gpuDtype: CONFIG.MODEL_DTYPE_GPU, cpuDtype: CPU_DTYPE, prefer: PREFER };
 
-/** Load the model once. onProgress receives a fraction 0..1 of the bytes downloaded. */
+let loadPromise = null;
+/**
+ * Load the model once (later calls join the same load). onProgress(fraction 0..1, totalBytes)
+ * follows the real bytes of the model file, whoever started the download.
+ */
 export async function loadDepthModel(onProgress) {
-  const prog = (l, t) => onProgress?.(t ? Math.min(1, l / t) : 0, t);
-  if (startWorker()) {
-    try {
-      const r = await call({ type: 'load', ...DEPTH }, [], prog);
-      info = { backend: r.backend, dtype: r.dtype, worker: true, threads: r.threads };
-      return info;
-    } catch (e) {
-      if (!workerFailed) throw e;
+  const off = onProgress ? onModelDownload((m) => { const d = depthDownload(m); if (d.total) onProgress(Math.min(1, d.loaded / d.total), d.total); }) : null;
+  try {
+    if (!loadPromise) {
+      loadPromise = (async () => {
+        // A failed load (a dropped connection while the runtime or model loads) leaves the
+        // ONNX Runtime in that worker unusable: retry in a fresh worker. Verified model bytes
+        // come from the cache, so a retry re-downloads nothing that already arrived.
+        for (let attempt = 1; ; attempt++) {
+          try {
+            if (startWorker()) {
+              try {
+                const r = await call({ type: 'load', ...DEPTH });
+                info = { backend: r.backend, dtype: r.dtype, worker: true, threads: r.threads };
+                return info;
+              } catch (e) {
+                if (!workerFailed) throw e;
+              }
+            }
+            const core = await direct();
+            const r = await core.loadModel({ ...DEPTH });
+            info = { backend: r.backend, dtype: r.dtype, worker: false, threads: !!globalThis.crossOriginIsolated };
+            return info;
+          } catch (e) {
+            if (attempt >= 3) throw e;
+            console.warn(`depth model load failed (attempt ${attempt}), retrying in a fresh worker`, e);
+            restartWorker();
+            await new Promise((r) => setTimeout(r, attempt * 1500));
+          }
+        }
+      })();
+      loadPromise.catch(() => { loadPromise = null; });
     }
+    return await loadPromise;
+  } finally {
+    off?.();
   }
-  const core = await direct();
-  const r = await core.loadModel({ ...DEPTH, onProgress: prog });
-  info = { backend: r.backend, dtype: r.dtype, worker: false, threads: !!globalThis.crossOriginIsolated };
-  return info;
 }
 
 /** Model working size: long side INPUT_LONG, both sides multiples of 14 (the ViT patch). */

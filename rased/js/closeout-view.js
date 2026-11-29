@@ -27,10 +27,13 @@ function showEstimate() {
 function renderLog() {
   const log = closeoutLog();
   const s = closeoutStats(log);
-  $('#coStats').textContent = !s.depth.n ? 'لا إغلاقات مسجّلة بعد على هذا الجهاز.'
+  // Contractor scorecard: reports where the inspector marked damage inside an earlier patch.
+  const failed = myReports().filter((r) => r.failed_repair).length;
+  const score = failed ? ` سجل أداء المقاول: ${failed} من بلاغات هذا الجهاز ضرر داخل ترقيع سابق (مؤشر على معالجة غير سليمة).` : '';
+  $('#coStats').textContent = (!s.depth.n ? 'لا إغلاقات مسجّلة بعد على هذا الجهاز.'
     : `${s.depth.n} إغلاق: الوسيط المطلق لخطأ العمق ${s.depth.median_abs_error_pct}٪، والعمق الفعلي داخل نطاق راصد في ${s.depth.within_range_pct}٪ منها.`
       + (s.mix.n ? ` الخلطة داخل التقدير في ${s.mix.within_range_pct}٪ (الوسيط المطلق للخطأ ${s.mix.median_abs_error_pct}٪).` : '')
-      + ' هذه الأرقام تقيس التقدير التجريبي ولا تُنشر دقةً قبل 20 حفرة مقاسة على الأقل.';
+      + ' هذه الأرقام تقيس التقدير التجريبي ولا تُنشر دقةً قبل 20 حفرة مقاسة على الأقل.') + score;
   $('#coTable tbody').replaceChildren(...log.slice().reverse().map((c) => {
     const tr = document.createElement('tr');
     const td = (t) => { const x = document.createElement('td'); x.textContent = t; return x; };

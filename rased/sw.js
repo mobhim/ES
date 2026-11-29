@@ -4,20 +4,25 @@
 //   app shell (page, styles, scripts, config, public demo files)  network first, cache fallback,
 //                                                                  so an update shows at once online;
 //   vendor/ (pinned, checksummed runtimes)                         cache first;
-//   models/                                                       not cached here: transformers.js
-//                                                                  keeps model files in its own cache;
+//   models/                                                       not cached here: js/model-loader.js
+//                                                                  keeps SHA-256-verified model files
+//                                                                  in its own cache (rased-models-*);
 //   api/                                                          never cached (reports go through
 //                                                                  the IndexedDB outbox instead);
 //   demo_local/                                                   never cached (third-party photos).
-const VERSION = 'rased-2026-11-29-pm1';
+const VERSION = 'rased-2026-11-30-a1';
 const SHELL = `shell-${VERSION}`, PINNED = 'pinned-v1';
 
 const SHELL_FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/rased.css', 'config/costs.json', 'nav-link.js',
   ...['app', 'agent-client', 'autobox', 'camera', 'capture', 'cases', 'config', 'contours', 'cost', 'demo', 'depth-core',
     'depth-worker', 'detector', 'device-store', 'fast-depth', 'geometry', 'golden', 'hologram', 'map', 'mapview',
-    'outbox', 'privacy', 'report', 'rules', 'scale', 'timeline', 'viewer3d', 'closeout', 'closeout-view'].map((m) => `js/${m}.js`),
-  'demo/cprid-1.jpg', 'demo/cprid-2.jpg', 'demo/cprid-3.jpg', 'demo/reports.json',
+    'outbox', 'privacy', 'report', 'rules', 'scale', 'timeline', 'viewer3d', 'closeout', 'closeout-view',
+    'model-files', 'model-loader', 'surface'].map((m) => `js/${m}.js`),
+  // Tile thumbnails only (146 KB); full photos are cached when first opened.
+  ...['granada_04_pothole_alligator', 'granada_03_manhole_pothole', 'granada_01_manhole_crack', 'granada_02_street',
+    'alahsa_x_02_void', 'alahsa_x_03_failed_patch', 'alahsa_x_01_alligator'].map((f) => `demo/thumbs/${f}.jpg`),
+  'demo/cprid-2.jpg', 'demo/reports.json',
   'demo/golden/cprid-2.json', 'demo/golden/cprid-2.bin',
   '../brand/assets/logo-secondary-dark@2x.png', '../brand/assets/logo-secondary-dark@3x.png',
   '../brand/assets/favicon-32-dark.png', '../brand/assets/favicon-180-dark.png',
@@ -27,8 +32,10 @@ const SHELL_FILES = [
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(SHELL);
-    // One failed file must not block installation: add what can be fetched.
-    await Promise.all(SHELL_FILES.map((f) => c.add(new Request(f, { cache: 'reload' })).catch(() => {})));
+    // One failed file must not block installation: add what can be fetched. 'no-cache'
+    // revalidates against the HTTP cache (ETag, 304) instead of downloading the page's files a
+    // second time on the first visit ('reload' did).
+    await Promise.all(SHELL_FILES.map((f) => c.add(new Request(f, { cache: 'no-cache' })).catch(() => {})));
     await self.skipWaiting();
   })());
 });

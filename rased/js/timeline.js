@@ -9,13 +9,17 @@ const BOX_SOURCE_AR = { auto: 'اقتراح تلقائي أقرّه المستخ
 export function localPhases(s, { bandAr, confidenceAr }) {
   const qBad = [...s.quality.checks, ...(s.postChecks || [])].filter((c) => !c.ok && c.id !== 'depth_signal');
   const r = s.result, m = s.metrics;
+  const isVoid = s.surfaceInfo?.cls === 'subsurface_void', patch = s.surface?.inPatch ? ' · داخل ترقيع سابق' : '';
+  const bad = isVoid ? qBad.filter((c) => c.id !== 'view_angle') : qBad;
   return [
-    { phase: 'quality', state: qBad.length ? 'attention' : 'done', detail: qBad.length ? qBad[0].warn_ar.split('.')[0] : 'الإضاءة والوضوح والتأطير مقبولة' },
-    { phase: 'detect', state: 'done', detail: BOX_SOURCE_AR[s.boxSource || 'user'] },
-    { phase: 'measure', state: r.weakSignal ? 'attention' : 'done',
-      detail: r.weakSignal ? 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر' : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}` },
+    { phase: 'quality', state: bad.length ? 'attention' : 'done', detail: bad.length ? bad[0].warn_ar.split('.')[0] : 'الإضاءة والوضوح والتأطير مقبولة' },
+    { phase: 'detect', state: 'done', detail: (isVoid ? 'تجويف تحت السطح · ' : '') + BOX_SOURCE_AR[s.boxSource || 'user'] + patch },
+    { phase: 'measure', state: isVoid ? 'attention' : r.weakSignal ? 'attention' : 'done',
+      detail: isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
+        : r.weakSignal ? 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر' : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}` },
     { phase: 'report', state: s.severity.band ? 'done' : 'attention',
-      detail: s.severity.band ? `${bandAr(s.severity.band)} (تقديري)` : m ? 'بلا تصنيف' : 'أعد التصوير' },
+      detail: isVoid ? 'عالية: فحص ميداني عاجل'
+        : s.severity.band ? `${bandAr(s.severity.band)} (تقديري)` : m ? 'بلا تصنيف' : 'أعد التصوير' },
   ];
 }
 
@@ -25,7 +29,9 @@ export function agentPhases(resp) {
     const ph = resp.phases.find((p) => p.phase === id) || { state: 'skipped' };
     const steps = resp.steps.filter((st) => st.phase === id);
     const last = steps.find((st) => st.attention) || steps[steps.length - 1];
-    return { phase: id, state: ph.state, detail: last ? last.summary_ar : 'لم يُنفَّذ: قرّر الوكيل التوقف قبله', tools: steps.map((st) => st.tool) };
+    const isVoid = resp.report?.defects?.[0]?.type === 'subsurface_void';
+    const skipped = id === 'measure' && isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح' : 'لم يُنفَّذ: قرّر الوكيل التوقف قبله';
+    return { phase: id, state: ph.state, detail: last ? last.summary_ar : skipped, tools: steps.map((st) => st.tool) };
   });
 }
 

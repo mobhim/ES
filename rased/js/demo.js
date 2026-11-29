@@ -1,8 +1,8 @@
-// Demo samples. Al-Ahsa first: public photos from X under the hashtag #الراصد_المعتمد
-// (launched by Amanat Al-Ahsa), published here by the owner's decision with a credit under each
-// and removal on request. Then CPRID frames (CC BY 4.0), cropped and re-encoded; their pothole
-// boxes come from the dataset's own masks. No reference object is used: like a real report, the
-// scale comes from the marker-free estimate (js/scale.js).
+// Demo samples: public Al-Ahsa photos from X under the hashtag #الراصد_المعتمد (launched by
+// Amanat Al-Ahsa), published here by the owner's decision with a credit under each and removal
+// on request. Tiles show small thumbnails (demo/thumbs/); the full photo loads on tap.
+// No reference object is used: like a real report, the scale comes from the marker-free
+// estimate (js/scale.js).
 
 /** Credit shown under every Al-Ahsa example and in «المواصفات». */
 export const ALAHSA_CREDIT = {
@@ -12,18 +12,33 @@ export const ALAHSA_CREDIT = {
 
 // Granada, Al-Hofuf: one public post. Boxes are in original pixels (`size`), scaled on load.
 const GRANADA_POST = 'https://x.com/i/status/2048472980045336983';
+const thumb = (src) => src.replace('demo/', 'demo/thumbs/');
 export const ALAHSA_DEMOS = [
-  { id: 'granada-04', kind: 'alahsa', src: 'demo/granada_04_pothole_alligator.jpg', title: 'حفرة مع تشقق تمساحي', size: { w: 1320, h: 1760 }, box: { x: 420, y: 860, w: 600, h: 560 }, post: GRANADA_POST },
-  { id: 'granada-03', kind: 'alahsa', src: 'demo/granada_03_manhole_pothole.jpg', title: 'حفرة بجانب غطاء', size: { w: 1320, h: 1760 }, box: { x: 600, y: 890, w: 360, h: 190 }, post: GRANADA_POST },
-  { id: 'granada-01', kind: 'alahsa', src: 'demo/granada_01_manhole_crack.jpg', title: 'تشقق حول غطاء', size: { w: 1320, h: 1760 }, box: { x: 480, y: 800, w: 540, h: 340 }, post: GRANADA_POST },
-  { id: 'granada-02', kind: 'alahsa', src: 'demo/granada_02_street.jpg', title: 'شارع بعدة حفر', size: { w: 1320, h: 1760 }, box: { x: 600, y: 960, w: 400, h: 250 }, post: GRANADA_POST },
+  { id: 'granada-04', src: 'demo/granada_04_pothole_alligator.jpg', title: 'حفرة مع تشقق تمساحي', size: { w: 1320, h: 1760 }, box: { x: 420, y: 860, w: 600, h: 560 }, post: GRANADA_POST },
+  { id: 'granada-03', src: 'demo/granada_03_manhole_pothole.jpg', title: 'حفرة بجانب غطاء', size: { w: 1320, h: 1760 }, box: { x: 600, y: 890, w: 360, h: 190 }, post: GRANADA_POST },
+  { id: 'granada-01', src: 'demo/granada_01_manhole_crack.jpg', title: 'تشقق حول غطاء', size: { w: 1320, h: 1760 }, box: { x: 480, y: 800, w: 540, h: 340 }, post: GRANADA_POST },
+  { id: 'granada-02', src: 'demo/granada_02_street.jpg', title: 'شارع بعدة حفر', size: { w: 1320, h: 1760 }, box: { x: 600, y: 960, w: 400, h: 250 }, post: GRANADA_POST },
+  { id: 'alahsa-x-02', src: 'demo/alahsa_x_02_void.jpg', title: 'تجويف تحت الأسفلت بعد معالجة خاطئة', size: { w: 918, h: 1223 }, box: { x: 290, y: 440, w: 220, h: 330 }, post: ALAHSA_CREDIT.hashtagUrl },
+  { id: 'alahsa-x-03', src: 'demo/alahsa_x_03_failed_patch.jpg', title: 'ترقيع هبط وامتلأ بالتراب: معالجة خاطئة', size: { w: 899, h: 1219 }, box: { x: 295, y: 395, w: 265, h: 290 }, post: ALAHSA_CREDIT.hashtagUrl },
+  { id: 'alahsa-x-01', src: 'demo/alahsa_x_01_alligator.jpg', title: 'تشقق شبكي وحفرة بجانب ترقيع قديم', size: { w: 1065, h: 940 }, box: { x: 655, y: 555, w: 335, h: 240 }, post: ALAHSA_CREDIT.hashtagUrl },
+].map((d) => ({ ...d, kind: 'alahsa', thumb: thumb(d.src) }));
+
+/**
+ * CPRID frame 2 (CC BY 4.0): no longer a tile («جرّب بلا تصوير» shows Al-Ahsa only). It stays
+ * because the public demo-safe mode (?demo=1) replays its recording, and ?cprid=1 shows it as a
+ * tile for testing the agent's consent path (the only photo the server may pass to Gemini).
+ */
+export const DEMOS = [
+  { id: 'cprid-2', kind: 'cprid', src: 'demo/cprid-2.jpg', source: '883254_RS_290_290RS150131_17000', box: { x: 488, y: 145, w: 99, h: 80 } },
 ];
 
-export const DEMOS = [
-  { id: 'cprid-1', kind: 'cprid', src: 'demo/cprid-1.jpg', source: '883075_RS_290_290RS150131_16105', box: { x: 293, y: 316, w: 163, h: 251 } },
-  { id: 'cprid-2', kind: 'cprid', src: 'demo/cprid-2.jpg', source: '883254_RS_290_290RS150131_17000', box: { x: 488, y: 145, w: 99, h: 80 } },
-  { id: 'cprid-3', kind: 'cprid', src: 'demo/cprid-3.jpg', source: '883241_RS_290_290RS150131_16935', box: { x: 265, y: 408, w: 199, h: 105 } },
-];
+/** Where a demo photo comes from, for the banner, the card and the report JSON. */
+export function demoSource(demo) {
+  if (!demo) return null;
+  if (demo.kind === 'alahsa') return { id: 'alahsa_x_hashtag', ar: `بلاغ عام من الأحساء. ${ALAHSA_CREDIT.text}. حقوق الصورة لصاحبها.` };
+  if (demo.kind === 'local') return { id: 'local_real_report_x_post', ar: `${demo.label}. حقوق الصورة لصاحبها.` };
+  return { id: 'cprid_cc_by_4.0', ar: 'صورة من مجموعة CPRID (البرازيل، CC BY 4.0).' };
+}
 
 /**
  * Extra photos kept in demo_local/ on the presenter's machine only (git-ignored, never pushed).

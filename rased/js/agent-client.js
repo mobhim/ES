@@ -7,6 +7,8 @@
 // What is sent: the observation bundle (photo statistics, the box, and the depth result in
 // relative units and pixels; no centimetres, no image), plus, only if the user ticks it, a
 // 768 px copy with faces and plates blurred. The access code stays in memory only.
+// When the server's model is external (Gemini), the page asks first and sends the answer as
+// consent.external_llm; the server enforces it and keeps everything local without a yes.
 
 const QS = new URLSearchParams(location.search);
 const API = new URL('../api/', import.meta.url);
@@ -78,14 +80,16 @@ const round = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 *
  * The observation bundle (schema rased.observation/1) from the page state after the
  * on-device analysis. Relative units and pixels only.
  */
-export function buildBundle(s, { waterSuspect = false, image = null } = {}) {
+export function buildBundle(s, { waterSuspect = false, image = null, consentExternal = false } = {}) {
   const r = s.result, q = s.quality;
   const exposure = q.checks.find((c) => c.id === 'exposure');
   const p = s.photo;
   const cx = r.box.x + r.box.w / 2, cy = r.box.y + r.box.h / 2;
   const b = {
     schema: 'rased.observation/1',
-    photo: { w: p.width, h: p.height, sha256: s.sha256 || null, source: s.demo ? 'demo' : s.sensor ? 'camera' : 'file', demo: !!s.demo },
+    // public_sample: a published CPRID frame. Local demo photos (demo_local/) are demo data but
+    // not public, so the server never passes their results to an external model.
+    photo: { w: p.width, h: p.height, sha256: s.sha256 || null, source: s.demo ? 'demo' : s.sensor ? 'camera' : 'file', demo: !!s.demo, public_sample: s.demo?.kind === 'cprid' },
     quality: { mean: round(q.mean, 2), clip_share: round(exposure?.value ?? 0, 4), sharpness: round(q.sharpness, 2) },
     sensor: s.sensor ? { pitch_deg: round(s.sensor.pitchDeg, 2) } : null,
     detection: s.box ? { box: [s.box.x, s.box.y, s.box.w, s.box.h].map((v) => round(v, 1)), source: s.boxSource || 'user', score: round(s.boxScore ?? null, 3) } : null,
@@ -98,6 +102,9 @@ export function buildBundle(s, { waterSuspect = false, image = null } = {}) {
     },
     camera: { focal_px: round(s.scale.focalPx, 2), offset_px: [round(cx - p.width / 2, 2), round(cy - p.height / 2, 2)] },
     water_suspect: !!waterSuspect,
+    // Inspector-confirmed classes (js/surface.js); the server applies the same rules.
+    surface: { void: !!s.surface?.void, in_patch: !!s.surface?.inPatch },
+    consent: { external_llm: consentExternal === true },
   };
   if (image) b.image = image;
   return b;

@@ -92,6 +92,10 @@
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3zM9 12l2 2 4-4"/></svg>
     <span>في الوضع السريع تُحلَّل الصورة على جهازك ولا تُرفع إلى أي خادم.</span>
   </p>
+  <div class="dl" id="dlModel" hidden>
+    <div class="dl-track" role="progressbar" aria-labelledby="dlModelNote" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dlModelBar"><span></span></div>
+    <p class="muted small" id="dlModelNote" aria-live="polite"></p>
+  </div>
   <p class="error" id="capErr" role="alert" hidden></p>
 
   <h2 class="h3">قبل التصوير</h2>
@@ -108,8 +112,7 @@
     <p class="muted" id="localLabel"></p>
     <div class="demos local" id="localDemos"></div>
   </div>
-  <p class="muted">ومن مجموعة بيانات عامة لطرق في البرازيل، محدّدة فيها الحفرة مسبقًا.</p>
-  <div class="demos" id="demos"></div>
+  <div class="demos" id="demos" hidden></div>
 </section>
 
 <section class="step" id="s-analyze" aria-labelledby="h-analyze" hidden>
@@ -212,6 +215,12 @@
           <p class="sev-note" id="sevNote"></p>
         </div>
       </div>
+      <fieldset class="surface" id="surfaceBox">
+        <legend>ما يراه المفتش في الصورة</legend>
+        <label class="check"><input type="checkbox" id="sfVoid"><span>تجويف تحت السطح: فتحة مظلمة بلا قاع ظاهر <em class="auto-tag" id="sfVoidAuto" hidden>اقتراح تلقائي</em></span></label>
+        <label class="check"><input type="checkbox" id="sfPatch"><span>الضرر داخل ترقيع سابق</span></label>
+        <p class="muted small" id="surfaceNote"></p>
+      </fieldset>
       <dl class="facts">
         <div><dt>التاريخ</dt><dd id="pDate"></dd></div>
         <div><dt>الجهاز</dt><dd id="pDevice"></dd></div>
@@ -255,6 +264,19 @@
     <div class="row">
       <button type="button" class="btn ghost" data-cancel>إلغاء</button>
       <button type="button" class="btn primary" data-ok>متابعة</button>
+    </div>
+  </dialog>
+
+  <dialog class="code-dlg" id="consentDlg" aria-labelledby="consentTitle" aria-describedby="consentBody">
+    <p class="h3" id="consentTitle">إرسال نتائج الأدوات إلى Gemini</p>
+    <div id="consentBody">
+      <p>يستعمل خادم راصد الآن نموذج Gemini من Google ليختار الأدوات ويصوغ الخلاصة. إن وافقت يرسل الخادم إلى Google نتائج الأدوات فقط: قياسات نسبية وأبعادًا بالبكسل والنطاقات المحسوبة.</p>
+      <p>لا تُرسَل الصورة ولا الموقع ولا رمز الوصول.</p>
+      <p class="muted">في الفئة المجانية قد تستخدم Google ما يُرسَل إليها لتحسين منتجاتها، لذلك لا يُرسَل إلا ما يخص الصور التجريبية المنشورة. إن لم توافق يكمل الخادم بقواعد ثابتة.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn ghost" data-cancel>بقواعد ثابتة فقط</button>
+      <button type="button" class="btn primary" data-ok>موافق، أرسل</button>
     </div>
   </dialog>
 
@@ -467,8 +489,8 @@
   <div class="spec">
     <h3 class="h3">المصادر</h3>
     <ul class="plain small">
-      <li>صور الأحساء: <a href="https://x.com/i/status/2048472980045336983" rel="noopener noreferrer">المصدر: منصة X، وسم #الراصد_المعتمد (أطلقته أمانة الأحساء)</a>. حقوق كل صورة لصاحبها. تُحذف أي صورة فورًا عند طلب صاحبها.</li>
-      <li>الصور التجريبية: Passos وآخرون، <span dir="ltr">Cracks and Potholes in Road Images (CPRID) v4</span>، <a href="https://doi.org/10.17632/t576ydh9v8.4" rel="noopener noreferrer">doi:10.17632/t576ydh9v8.4</a>، رخصة <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. التعديل: قُصّ الشريط العلوي (يحمل علامة جهة رسمية) وأعيد حفظها.</li>
+      <li>صور الأحساء: <a href="https://x.com/hashtag/الراصد_المعتمد" rel="noopener noreferrer">المصدر: منصة X، وسم #الراصد_المعتمد (أطلقته أمانة الأحساء)</a>؛ صور غرناطة من <a href="https://x.com/i/status/2048472980045336983" rel="noopener noreferrer">هذا المنشور</a>. حقوق كل صورة لصاحبها. تُحذف أي صورة فورًا عند طلب صاحبها.</li>
+      <li>صورة العرض التجريبي الآمن (<span dir="ltr">?demo=1</span>): Passos وآخرون، <span dir="ltr">Cracks and Potholes in Road Images (CPRID) v4</span>، <a href="https://doi.org/10.17632/t576ydh9v8.4" rel="noopener noreferrer">doi:10.17632/t576ydh9v8.4</a>، رخصة <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. التعديل: قُصّ الشريط العلوي (يحمل علامة جهة رسمية) وأعيد حفظها.</li>
       <li>جدول الخطورة: <span dir="ltr">PAVER Distress Identification Manual, Asphalt Surfaced Roads &amp; Parking Lots</span> (سلاح المهندسين الأمريكي، 2009)، الحفر، الجدول 1.</li>
       <li>نموذج العمق: <span dir="ltr">Depth Anything V2</span> (Yang وآخرون، 2024)، والرخص الكاملة في مجلدي <span dir="ltr">models</span> و<span dir="ltr">vendor</span>.</li>
       <li>الخريطة: © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors. بلاغات الخريطة تجريبية مولّدة.</li>

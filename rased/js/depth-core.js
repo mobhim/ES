@@ -9,6 +9,8 @@
 // Input is resized by the caller to the model's working size, so the model never sees
 // more pixels than it needs; the output is upsampled back here.
 import { env, AutoModel, Tensor } from '../vendor/transformers/transformers.min.js';
+import { verifiedCache } from './model-loader.js';
+export { onDownload } from './model-loader.js';
 
 const ROOT = new URL('../', import.meta.url);
 const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
@@ -23,6 +25,11 @@ env.localModelPath = new URL('models/', ROOT).href;
 // (script-src 'self') blocks on purpose; the normal HTTP cache still keeps the files.
 env.useWasmCache = false;
 env.backends.onnx.wasm.proxy = false;
+// Model weights come through js/model-loader.js: resumable download, SHA-256 checked against
+// js/model-files.js, kept in its own Cache Storage. The library's own browser cache is off.
+env.useBrowserCache = false;
+env.useCustomCache = true;
+env.customCache = verifiedCache;
 
 const runtime = (name) => ({
   mjs: new URL(`vendor/ort/${name}.mjs`, ROOT).href,
@@ -30,6 +37,13 @@ const runtime = (name) => ({
 });
 
 const models = new Map(); // id → Promise<{model, backend, dtype}>
+
+/** True for errors caused by the network (fetch or module import), not by the device. */
+export function isNetworkError(e) {
+  const m = String(e?.message || e);
+  return (typeof navigator !== 'undefined' && navigator.onLine === false)
+    || /failed to fetch|networkerror|network error|load failed|dynamically imported module|importing a module script failed|download_failed|ERR_INTERNET|ERR_NETWORK/i.test(m);
+}
 let runtimeChosen = null;
 
 async function gpuUsable() {
@@ -65,7 +79,12 @@ export function loadModel({ id, gpuDtype = 'q4f16', cpuDtype = 'q8', prefer = 'a
     };
     const attempt = async (device, dtype) => ({ model: await AutoModel.from_pretrained(id, { device, dtype, progress_callback }), backend: device, dtype });
     if (runtimeChosen === 'asyncify' && !cpuOnly) {
-      try { return await attempt('webgpu', gpuDtype); } catch (e) { console.warn('WebGPU failed, using WASM', e); }
+      try { return await attempt('webgpu', gpuDtype); } catch (e) {
+        // A network failure (runtime script or model file) is not a WebGPU problem: falling back
+        // would download the other, larger weights too. Fail; the caller retries in a fresh worker.
+        if (isNetworkError(e)) throw e;
+        console.warn('WebGPU failed, using WASM', e);
+      }
     }
     return attempt('wasm', cpuDtype);
   })();

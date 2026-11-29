@@ -1,7 +1,10 @@
 // Module worker for the depth model, so inference never blocks the page.
 // It is started from a blob: URL that only imports this file (see fast-depth.js): a blob:
 // worker inherits the page's Content-Security-Policy, so connect-src 'self' binds here too.
-import { loadModel, infer, runRaw } from './depth-core.js';
+import { loadModel, infer, runRaw, onDownload } from './depth-core.js';
+
+// Byte progress of every model download (js/model-loader.js), for the page's progress display.
+onDownload((e) => self.postMessage({ type: 'download', ...e }));
 
 self.onmessage = async (ev) => {
   const { type, reqId, ...args } = ev.data || {};

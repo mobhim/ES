@@ -45,17 +45,32 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
   `js/cost.js` turns the volume range into mix kg and a SAR range. The server uses the same file.
 - **Privacy blur.** `js/privacy.js` runs YuNet (faces) and LPD-YuNet (plates) on the CPU backend
   and pixelates them, plus any area marked with «تمويه يدوي», in everything exported or sent. The
-  analysis itself always uses the original pixels.
+  two detectors (4.4 MB) load only when something can leave the device: «جهّز التقرير» (card,
+  overlay PNG, PLY/GLB, share) or the agent's optional thumbnail. The overlay and the 3D texture
+  are redrawn with the blurred copy at that point. The analysis itself always uses the original
+  pixels, on the device.
+- **Damage classes** (`js/surface.js`, owner decision 2026-11-30). «تجويف تحت السطح — خطر، يحتاج
+  فحص ميداني عاجل»: a small dark opening with no visible floor; an automatic cue (dark, uniform,
+  enclosed component inside the box) proposes it and the inspector confirms. Severity is high, no
+  depth, area, volume or cost is shown, and the action is an urgent field check. «ضرر داخل ترقيع
+  سابق — مؤشر على معالجة غير سليمة»: the inspector's tick; adds the note and a `failed_repair`
+  flag counted in the contractor scorecard (close-out view). The server applies the same rules.
+- **Model download** (`js/model-loader.js`). The depth model starts downloading when the page
+  opens (after Data Saver / 2G it waits for the first photo), with progress in MB. Each model
+  file is downloaded once, resumed with a byte range after a dropped connection, checked against
+  its SHA-256 (`js/model-files.js` = `vendor/CHECKSUMS.txt`, kept equal by a test) and stored in
+  Cache Storage (`rased-models-v1`). A load that fails on the network is retried in a fresh worker
+  and never falls back to the other weights.
 - **Map** (`#map`): demo reports (`demo/reports.json`, synthetic) and reports saved on this
   device, merged within 8 m by `js/cases.js` (same rule as the server). OpenStreetMap tiles are
   requested only while the map is open; the CSP allows `img-src https://tile.openstreetmap.org`.
 - **Close-out** (`#closeout`): the contractor enters the actual depth and mix; `js/closeout.js`
   compares and logs. For a report already sent, the server compares against its stored estimate.
 - **PWA.** `manifest.webmanifest` and `sw.js`: installable; the page, styles, scripts and the
-  pinned `vendor/` runtimes are cached; model files stay in transformers.js's own cache. Saved
+  pinned `vendor/` runtimes are cached; model files stay in the loader's verified cache. Saved
   reports queue in IndexedDB (`js/outbox.js`) and go out when the device and server are back.
 - **Demo-safe mode** (`?demo=1`): one photo with a recorded depth map and agent run
-  (`demo/golden/`; on the presenter's machine `demo_local/golden-granada-04.*` is preferred),
+  (`demo/golden/cprid-2.*`; on the presenter's machine `demo_local/golden-granada-04.*` is preferred),
   no model download, no server, no network. Labelled «عرض تجريبي».
 
 ## Test hooks (query string)
@@ -73,13 +88,16 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
 | `?din=392` | Model input long side (default 518). |
 | `?worker=0` | Run the model on the main thread. |
 | `?holo=force` | Keep the hologram view even under 30 fps (headless checks). |
+| `?cprid=1` | Show the CPRID frame 2 tile (the only photo the server may pass to Gemini, with consent). |
+| `?cpudtype=q4f16` | Try the GPU weights on the CPU path (tested 2026-11-30: 55 % slower, not adopted). |
 
 ## Local-only demo photos (`demo_local/`)
 
-Real Al-Ahsa photos can be added for a local demo in `demo_local/`. That folder is git-ignored
-(the photos are third-party copyright) and the pre-push check fails if anything in it is
-tracked or staged. The page lists them only when `demo_local/manifest.json` exists, so on
-GitHub Pages only the CPRID samples appear. Manifest format:
+The public examples are in `demo/` (Al-Ahsa photos from X, #الراصد_المعتمد, with the credit
+under each; see `demo/ATTRIBUTION.md`). Extra photos can be added for a local demo in
+`demo_local/`. That folder is git-ignored and the pre-push check fails if anything in it is
+tracked or staged. The page lists them only when `demo_local/manifest.json` exists. Manifest
+format:
 
 ```json
 {
@@ -124,6 +142,7 @@ Pinned and unmodified; SHA-256 in `vendor/CHECKSUMS.txt`.
 | `models/yunet-face/` | opencv/face_detection_yunet @ `3cc26e7` (2023mar, fp32, 0.23 MB) | MIT, see `NOTICE.md` |
 | `models/lpd-yunet/` | opencv/license_plate_detection_yunet @ `962e8d8` (2023mar, fp32, 4.1 MB) | Apache-2.0, see `NOTICE.md` |
 | map tiles (not shipped) | tile.openstreetmap.org, loaded only while `#map` is open | © OpenStreetMap contributors (ODbL), attribution on the map |
-| `demo/` | CPRID v4 frames, cropped and re-encoded | CC BY 4.0, see `ATTRIBUTION.md` |
+| `demo/` (Al-Ahsa) | Public posts on X, #الراصد_المعتمد (launched by Amanat Al-Ahsa) | Copyright stays with each poster; published by the owner's decision, removed on request; see `ATTRIBUTION.md` |
+| `demo/cprid-2.jpg`, `demo/golden/` | CPRID v4 frame, cropped and re-encoded (demo-safe mode) | CC BY 4.0, see `ATTRIBUTION.md` |
 
 Logos are referenced from `../brand/assets/` and used as-is.
