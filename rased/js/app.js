@@ -12,6 +12,8 @@ import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } f
 import { ALAHSA_CREDIT, ALAHSA_DEMOS, DEMOS, loadLocalDemos, demoSource } from './demo.js';
 import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor } from './report.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
+import { groundFactors } from './rectify.js';
+import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes } from './detector.js';
 import { localPhases, agentPhases, renderTimeline } from './timeline.js';
 import { blurRegions, jpegCopy } from './privacy.js';
@@ -25,6 +27,11 @@ const CALIB = QS.has('calib');
 const DEBUG = QS.has('debug');
 // Demo-safe mode: a recorded golden path, no model, no server, no network (js/golden.js).
 const DEMO_SAFE = QS.get('demo') === '1';
+// Recalculation for far or low-angle shots (js/recalc.js); ?recalc=0 gives the single-pass result.
+const RECALC_ON = QS.get('recalc') !== '0';
+// Bird's-eye projection: built and tested, not adopted by default (RECALC_SUMMARY.md: with the
+// model's outlines it measured length/width worse than the one-factor correction). ?rectify=1 tries it.
+const RECTIFY_ON = QS.get('rectify') === '1';
 let golden = null;
 const D2R = Math.PI / 180;
 
@@ -85,7 +92,7 @@ async function takePhoto(file, demo = null, sensor = null) {
     const k = demo?.size ? p.canvas.width / demo.size.w : 1;
     const scaleBox = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     Object.assign(state, {
-      photo: p.canvas, original: p.original, sha256: p.sha256, quality: p.quality,
+      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, quality: p.quality, recalc: null,
       photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
       box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, ref: null,
       depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
@@ -487,33 +494,80 @@ async function runAnalysis() {
       state.metricFor = state.photo;
     }
     await markStage('plane', 0.8);
-    const c = state.depth.crop;
     const focalPx = DEFAULT_FOCAL_FRACTION * Math.max(state.photo.width, state.photo.height);
     const geoT = {};
-    const r = await timed('geometry_total', async () => measurePothole({
-      depth: state.depth.depth, W: state.depth.W, H: state.depth.H,
-      box: { ...state.box, x: state.box.x - c.x, y: state.box.y - c.y },
-      cmPerPx: null, focalPx,
-      principal: { x: state.photo.width / 2 - c.x, y: state.photo.height / 2 - c.y },
-      timings: geoT,
-    }));
+    // Geometry on one depth map (a crop of the working photo), back in photo coordinates.
+    const measureOn = (dep, c, surface) => {
+      const r = measurePothole({
+        depth: dep.depth, W: dep.W, H: dep.H,
+        box: { ...state.box, x: state.box.x - c.x, y: state.box.y - c.y },
+        cmPerPx: null, focalPx,
+        principal: { x: state.photo.width / 2 - c.x, y: state.photo.height / 2 - c.y },
+        timings: geoT, surface,
+      });
+      r.region.x += c.x; r.region.y += c.y; r.box.x += c.x; r.box.y += c.y;
+      return r;
+    };
+    const base = await timed('geometry_total', async () => measureOn(state.depth, state.depth.crop, 'quadratic'));
     Object.assign(state.timings, prefixed('geometry_', geoT));
-    // Back to photo coordinates (region-relative data such as rim and mask stay as they are).
-    r.region.x += c.x; r.region.y += c.y; r.box.x += c.x; r.box.y += c.y;
-    await markStage('rim', 0.86);
-    await markStage('measure', 0.9);
-    const estimate = timedSync('scale', () => estimateScale(r, focalPx));
+    await markStage('rim', 0.84);
     const ref = referenceScale(focalPx);
-    const scale = ref || estimate;
-    const metrics = metricRanges(r, scale);
-    const sev = severityFrom(r, metrics);
+    // One candidate = one depth map × one road model, with its own scale and bird's-eye factors.
+    const candidate = (id, r) => {
+      const est = estimateScale(r, focalPx), sc = ref || est;
+      // Bird's-eye projection only with a measured angle (tilt sensor or metric plane); with the
+      // angle guessed from the depth map the one-factor correction is the safer choice.
+      const ground = RECALC_ON && RECTIFY_ON && canRectify(sc) ? groundFactors(r, sc, state.photo.width, state.photo.height) : null;
+      return { id, r, est, scale: sc, ground, metrics: metricRanges(r, sc, ground) };
+    };
+    const cands = [timedSync('scale', () => candidate('base_curved', base))];
+    const recalc = { on: RECALC_ON, zoomed: false, rectified: false };
+    if (RECALC_ON) {
+      // PLAN.md 19: zoom ← perspective correction ← comparison, before any retake request.
+      await markStage('measure', 0.86, 'إعادة الحساب: مقارنة نموذجي الطريق');
+      cands.push(candidate('base_flat', measureOn(state.depth, state.depth.crop, 'plane')));
+      const gain = state.full ? state.full.width / state.photo.width : 1;
+      if (!DEMO_SAFE && needsZoom(state.box, state.photo, base.weakSignal, gain)) {
+        await markStage('measure', 0.88, 'إعادة الحساب: تكبير منطقة الحفرة من الصورة الأصلية');
+        const zr = zoomRect(state.box, state.photo);
+        const z = await timed('zoom_total', () => zoomDepth(depthApi, zr));
+        cands.push(candidate('zoom_curved', measureOn(z, zr, 'quadratic')), candidate('zoom_flat', measureOn(z, zr, 'plane')));
+        Object.assign(recalc, { zoomed: true, zoom: { crop: zr, sourcePx: [z.srcW, z.srcH], fullRes: z.fullRes } });
+      }
+      recalc.rectified = cands.some((c) => c.ground);
+    }
+    const pick = RECALC_ON ? pickWinner(cands) : { winner: cands[0].metrics ? cands[0] : null, scores: {}, agree: 1, of: 1 };
+    const chosen = pick.winner || cands[0];
+    const estimate = chosen.est, scale = chosen.scale;
+    let r = chosen.r, metrics = chosen.metrics;
+    // Merge: depth from the winner; outline (length, width, area, rim, shape) from the curved-road
+    // fit when it is measurable — on the synthetic set the flat fit measured depth better but
+    // outlined the pothole larger. One merged result feeds the page, the 3D view and the server
+    // bundle alike, so the agent recomputes the same numbers.
+    const curved = cands[0];
+    if (RECALC_ON && pick.winner && chosen !== curved && !curved.r.weakSignal && !chosen.ground) {
+      r = { ...curved.r, relStats: chosen.r.relStats, snr: chosen.r.snr, plane: chosen.r.plane, viewAngleDeg: chosen.r.viewAngleDeg, flags: chosen.r.flags };
+      metrics = metricRanges(r, scale);
+      recalc.outlineFrom = curved.id;
+    }
+    let sev = severityFrom(r, metrics);
+    const hidden = RECALC_ON && pick.winner ? floorHidden(r, scale, metrics) : { hidden: false };
+    if (QS.get('lowerbound') === '1' && pick.winner) Object.assign(hidden, { hidden: true, forced: true }); // test hook
+    if (hidden.hidden) { metrics = lowerBoundMetrics(metrics); sev = severityLowerBound(metrics); }
+    Object.assign(recalc, {
+      winner: chosen.id, winnerAr: STRATEGY_AR[chosen.id], scores: pick.scores, agree: pick.agree, of: pick.of,
+      candidates: cands.map((c) => ({ id: c.id, weak: c.r.weakSignal, snr: Math.round((c.r.snr || 0) * 100) / 100, max_depth_cm: c.metrics?.max_depth_cm ? [c.metrics.max_depth_cm.lo, c.metrics.max_depth_cm.mid, c.metrics.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) : null })),
+      lowerBound: hidden.hidden ? hidden : null, ground: chosen.ground,
+      retakeAr: RECALC_ON && !pick.winner ? retakeReasonAr({ thetaMid: estimate.thetaDeg?.mid, boxShare: Math.max(state.box.w, state.box.h) / Math.max(state.photo.width, state.photo.height) }) : null,
+    });
+    await markStage('measure', 0.9);
     const postChecks = [framingCheck(state.box, state.photo), viewAngleCheck(estimate.thetaDeg.mid), depthSignalCheck(r)];
     // Subsurface-void cue on the pixels around the box (js/surface.js); the inspector confirms it.
     const near = pixelsAround(state.photo, r.box);
     const cue = timedSync('void_cue', () => voidCue(near.img, near.box));
     Object.assign(state, {
       baseSeverity: sev, baseMetrics: metrics, surfaceCue: cue, surface: { void: cue.suspect, inPatch: false },
-      result: r, severity: sev, scale, estimate, metrics, postChecks, agent: null,
+      result: r, severity: sev, scale, estimate, metrics, postChecks, agent: null, recalc,
       calibration: ref ? { reference_cm: calibrationCm(), measured_depth_cm: measuredDepthCm(), estimate: metricRanges(r, estimate) } : null,
       reportId: crypto.randomUUID(), createdAt: new Date().toISOString(), cardBlob: null,
     });
@@ -535,6 +589,30 @@ async function runAnalysis() {
     $('#stage').classList.remove('scanning');
     $('#runBtn').disabled = !state.box;
   }
+}
+
+/**
+ * Zoomed depth (PLAN.md 19 step 1): the crop zr (working-photo pixels) taken from the
+ * full-resolution copy when there is one, at up to RECALC.zoomMaxLong px, run through the depth
+ * model, and resampled onto zr so geometry stays in working-photo coordinates.
+ */
+async function zoomDepth(depthApi, zr) {
+  const src = state.full || state.photo, k = src.width / state.photo.width;
+  const sw = zr.w * k, sh = zr.h * k, s = Math.min(1, RECALC.zoomMaxLong / Math.max(sw, sh));
+  const c = document.createElement('canvas');
+  c.width = Math.max(14, Math.round(sw * s)); c.height = Math.max(14, Math.round(sh * s));
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(src, zr.x * k, zr.y * k, sw, sh, 0, 0, c.width, c.height);
+  const d = await depthApi.estimateDepth(c);
+  return { depth: resizeMap(d.depth, d.W, d.H, zr.w, zr.h), W: zr.w, H: zr.h, srcW: c.width, srcH: c.height, fullRes: !!state.full };
+}
+
+/** Severity when the depth is only a lower bound: classified at that depth, «لا تقل عن …». */
+function severityLowerBound(m) {
+  const d = m.max_depth_cm.lo * 10, diam = (k) => ((m.length_cm[k] + m.width_cm[k]) / 2) * 10;
+  const band = classifyRange({ depthMm: d, diameterMm: diam('lo'), areaM2: m.area_m2?.lo }, { depthMm: d, diameterMm: diam('hi'), areaM2: m.area_m2?.hi });
+  if (!band) return { band: null, severity: null, reason: 'pending_measurement' };
+  return { band: { ...band, atLeast: true }, severity: null, top: band.to === 'below' ? null : band.to, reason: 'lower_bound' };
 }
 
 /** RGBA pixels of the box plus half its size on each side, and the box in those coordinates. */
@@ -609,6 +687,7 @@ function confidenceAr(c) { return c < 0.3 ? 'ثقة منخفضة' : c < 0.6 ? '�
 
 function bandAr(band) {
   if (!band) return null;
+  if (band.atLeast) return band.from === 'below' ? 'دون حد التصنيف على الأقل' : `لا تقل عن ${SEVERITY_AR[band.from]}`;
   if (band.single) return band.from === 'below' ? 'دون حد التصنيف' : SEVERITY_AR[band.from];
   return `${SEVERITY_AR[band.from]} إلى ${SEVERITY_AR[band.to]}`;
 }
@@ -630,6 +709,7 @@ function overlayLabel() {
   if (isVoid()) return 'تجويف تحت السطح · خطر';
   if (r.weakSignal) return 'عيب · عمق غير واضح';
   if (!m) return 'حفرة · بانتظار القياس';
+  if (m.max_depth_cm?.lowerBound) return `حفرة · عمق لا يقل عن ${fmt(m.max_depth_cm.lo, 0)} سم`;
   return `حفرة · ${bandAr(sev.band)} · ${fmtRange(m.max_depth_cm, 0)} سم`;
 }
 
@@ -644,6 +724,12 @@ function rationale() {
     parts.push(state.surfaceCue?.suspect ? 'اقترحه التحليل من لون الفتحة وانغلاقها، وأقرّه المفتش.' : 'حدّده المفتش.');
     return parts.join(' ') + patchNote;
   }
+  const rc = state.recalc;
+  if (r.weakSignal && rc?.retakeAr) {
+    parts.push(`أُعيد الحساب ${rc.zoomed ? 'بتكبير منطقة الحفرة من الصورة الأصلية و' : ''}بمقارنة نموذجين لسطح الطريق، ولم يظهر منخفض واضح في أيٍّ منها.`);
+    parts.push(rc.retakeAr);
+    return parts.join(' ') + patchNote;
+  }
   if (r.weakSignal) {
     parts.push('لم يظهر داخل المربع منخفض واضح عن سطح الطريق، فإشارة العمق أضعف من أن تُقاس.');
     parts.push('لذلك لا يُعرض عمق ولا حجم ولا تصنيف للخطورة، والشكل المعروض للتوضيح فقط.');
@@ -654,6 +740,14 @@ function rationale() {
     return parts.join(' ');
   }
   parts.push('ظهر داخل المربع منخفض واضح عن سطح الطريق المحيط، وحُدّدت حافته وشكله من خريطة العمق.');
+  if (rc?.on && rc.of > 1) {
+    parts.push(`أُعيد الحساب بـ${rc.of} طرق${rc.zoomed ? ' منها تكبير منطقة الحفرة من الصورة الأصلية' : ''}، واختير العمق من «${rc.winnerAr}» لأنها الأكثر اتساقًا (اتفقت معها ${rc.agree} من ${rc.of})${rc.outlineFrom ? '، والطول والعرض من حدود الطريق المنحني' : ''}${rc.rectified ? '، وقيس الطول والعرض والمساحة بعد تصحيح المنظور إلى منظر علوي للطريق' : ''}.`);
+  }
+  if (m?.max_depth_cm?.lowerBound) {
+    parts.push(`قاع الحفرة غير ظاهر من هذه الزاوية لأن الحافة القريبة تحجبه، فالعمق حد أدنى: لا يقل عن ${fmt(m.max_depth_cm.lo, 1)} سم، والخطورة ${bandAr(sev.band)}. متوسط القطر بين ${fmtRange(avgDiameter(m), 0)} سم.`);
+    parts.push('لا يُخمَّن القاع: يقيسه المفتش، أو تكفي صورة أقرب من الأعلى.');
+    return parts.join(' ') + patchNote;
+  }
   if (m) {
     parts.push(`أقصى عمق تقديري بين ${fmtRange(m.max_depth_cm, 1)} سم، ومتوسط القطر بين ${fmtRange(avgDiameter(m), 0)} سم.`);
     parts.push(`المقياس ${scaleSourceAr(s)}.`);
@@ -674,7 +768,8 @@ function avgDiameter(m) {
 /** The result in display units at the middle of the scale range (3D and profile only). */
 function viewModel(r, s) {
   // A void's depth is hidden under the surface: the 3D view shows relative shape only, no cm.
-  if (r.weakSignal || !s || isVoid()) return { ...r, depthCm: null, cmPerPx: null, measurements: { max_depth_cm: null } };
+  // The same when the depth is only a lower bound (the floor is hidden): the shape is shown, no cm depth.
+  if (r.weakSignal || !s || isVoid() || state.metrics?.max_depth_cm?.lowerBound) return { ...r, depthCm: null, cmPerPx: null, measurements: { max_depth_cm: null } };
   const sn = s.thetaDeg ? Math.sin(s.thetaDeg.mid * D2R) : 1;
   const k = s.zCm.mid * sn, c = s.zCm.mid / s.focalPx;
   return {
@@ -712,6 +807,7 @@ async function renderReview() {
   syncViewButtons(state.viewer.mode);
   $('#legendMax').textContent = legend.hasScale ? `${fmt(legend.maxDepth)} سم` : 'الأعمق';
   $('#legendNote').textContent = isVoid() ? 'شكل توضيحي: عمق التجويف مخفي تحت السطح، فلا مقياس'
+    : state.metrics?.max_depth_cm?.lowerBound ? 'شكل توضيحي: قاع الحفرة غير ظاهر، فلا مقياس للعمق'
     : r.weakSignal ? 'شكل توضيحي بلا مقياس'
     : legend.contours ? `خطوط العمق كل 1 سم على القيمة الوسطى · الارتفاع مضخّم ×${legend.exaggeration}`
       : `الارتفاع مضخّم ×${legend.exaggeration}`;
@@ -734,14 +830,17 @@ async function renderReview() {
   const top = sev.top || sev.severity || null;
   box.dataset.sev = top || 'none';
   box.style.setProperty('--sev', severityColor(top));
+  const rc = state.recalc;
   $('#sevTitle').textContent = sev.reason === 'subsurface_void' ? VOID.ar
-    : sev.reason === 'weak_depth_signal' ? 'عمق غير واضح، أعد التصوير'
+    : sev.reason === 'weak_depth_signal' ? (rc?.retakeAr ? 'قاع الحفرة غير ظاهر من هذه المسافة' : 'عمق غير واضح، أعد التصوير')
       : !sev.band ? 'الخطورة بانتظار القياس'
         : `الخطورة ${bandAr(sev.band)} (تقديري)`;
   $('#sevNote').textContent = sev.reason === 'subsurface_void'
     ? 'العمق مخفي تحت الأسفلت، فلا يُعرض رقم للعمق ولا الحجم ولا الكلفة. الخطورة عالية على الأقل حتى الفحص الميداني.'
+    : sev.reason === 'lower_bound'
+      ? `قاع الحفرة غير ظاهر من هذه الزاوية (الحافة القريبة تحجبه)، فالعمق حد أدنى: لا يقل عن ${fmt(m.max_depth_cm.lo, 1)} سم. الطول والعرض مقيسان، والحجم والكلفة بعد معرفة القاع.`
     : sev.reason === 'weak_depth_signal'
-      ? 'ثقة منخفضة: لا تُعرض أرقام للعمق ولا تصنيف للخطورة من هذه الصورة.'
+      ? (rc?.retakeAr || 'ثقة منخفضة: لا تُعرض أرقام للعمق ولا تصنيف للخطورة من هذه الصورة.')
       : !sev.band ? 'تظهر الحافة والشكل الآن، والتصنيف بعد القياس.'
         : `فئة مؤقتة من نطاق القياس وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433)، ${confidenceAr(s.confidence)}. يضيق النطاق مع قياس ميل الجوال أو مراجعة المفتش.`;
   renderSurface();
@@ -751,10 +850,12 @@ async function renderReview() {
   const failed = [...state.quality.checks, ...state.postChecks]
     .filter((c) => !c.ok && !(isVoid() && ['depth_signal', 'view_angle'].includes(c.id)));
   const seen = new Set();
-  $('#retake').replaceChildren(...failed.filter((c) => !seen.has(c.warn_ar) && seen.add(c.warn_ar)).map((c) => {
-    const li = document.createElement('li'); li.append(icon('alert'), document.createTextNode(c.warn_ar)); return li;
+  // After recalculation found nothing measurable, its reason leads the list.
+  const reasons = [...(rc?.retakeAr && !isVoid() ? [rc.retakeAr] : []), ...failed.map((c) => c.warn_ar)];
+  $('#retake').replaceChildren(...reasons.filter((t) => !seen.has(t) && seen.add(t)).map((t) => {
+    const li = document.createElement('li'); li.append(icon('alert'), document.createTextNode(t)); return li;
   }));
-  $('#retakeBox').hidden = !failed.length;
+  $('#retakeBox').hidden = !reasons.length;
   box.classList.remove('settle'); void box.offsetWidth; box.classList.add('settle');
 
   // Metrics as ranges.
@@ -768,10 +869,13 @@ async function renderReview() {
     const div = document.createElement('div'); div.className = 'metric';
     const dt = document.createElement('dt'); dt.textContent = label;
     const dd = document.createElement('dd');
-    const num = document.createElement('span'); num.className = 'num'; num.dir = 'ltr'; num.textContent = v ? fmtRange(v, d) : '—';
+    const num = document.createElement('span'); num.className = 'num'; num.dir = 'ltr';
+    num.textContent = v?.lowerBound ? `≥ ${fmt(v.lo, d)}` : v ? fmtRange(v, d) : '—';
     const un = document.createElement('span'); un.className = 'unit'; un.textContent = v ? unit : '';
     const tag = document.createElement('span'); tag.className = 'tag';
-    tag.textContent = v ? `تقديري · ${confidenceAr(s.confidence)}`
+    tag.textContent = v?.lowerBound ? 'حد أدنى · قاع الحفرة غير ظاهر'
+      : v ? `تقديري · ${confidenceAr(s.confidence)}`
+      : sev.reason === 'lower_bound' && ['avg_depth_cm', 'volume_l'].includes(key) ? 'بعد معرفة القاع'
       : isVoid() ? 'مخفي تحت السطح · لا يُقاس من صورة' : r.weakSignal ? 'ثقة منخفضة · لا يُقاس' : 'بانتظار القياس';
     dd.append(num, un);
     div.append(dt, dd, tag);

@@ -48,6 +48,8 @@ async function sha256Hex(buf) {
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+const FULL_LONG_SIDE = 3072; // about 28 MB of pixels at most
+
 /**
  * Validate and load a photo. Returns a working canvas plus facts for the report.
  * @param {Blob} file
@@ -84,9 +86,18 @@ export async function loadPhoto(file) {
   canvas.height = Math.round(bitmap.height * k);
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   const original = { width: bitmap.width, height: bitmap.height, type, bytes: file.size };
+  // Full-resolution copy for the zoomed re-analysis (js/recalc.js), capped at FULL_LONG_SIDE.
+  // Like the working canvas it is pixels only (no EXIF), stays on the device and is never exported.
+  let full = null;
+  if (k < 1) {
+    const kf = Math.min(1, FULL_LONG_SIDE / Math.max(bitmap.width, bitmap.height));
+    full = document.createElement('canvas');
+    full.width = Math.round(bitmap.width * kf); full.height = Math.round(bitmap.height * kf);
+    full.getContext('2d').drawImage(bitmap, 0, 0, full.width, full.height);
+  }
   bitmap.close();
   const sha256 = await sha256Hex(await file.arrayBuffer());
-  return { canvas, original, sha256, quality: assessQuality(canvas) };
+  return { canvas, full, original, sha256, quality: assessQuality(canvas) };
 }
 
 /** Capture-quality checks. Each warning names the problem and the retake. */

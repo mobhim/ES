@@ -11,12 +11,21 @@ export function localPhases(s, { bandAr, confidenceAr }) {
   const r = s.result, m = s.metrics;
   const isVoid = s.surfaceInfo?.cls === 'subsurface_void', patch = s.surface?.inPatch ? ' · داخل ترقيع سابق' : '';
   const bad = isVoid ? qBad.filter((c) => c.id !== 'view_angle') : qBad;
+  const lowerBound = !!m?.max_depth_cm?.lowerBound;
+  // «إعادة الحساب: تكبير ← تصحيح المنظور ← مقارنة» — the steps that actually ran, and the winner.
+  const R = s.recalc;
+  // Perspective is always corrected (one factor per angle); «منظر علوي» when the full bird's-eye
+  // projection was used (?rectify=1 with a measured angle).
+  const rc = R?.on ? `إعادة الحساب: ${[R.zoomed && 'تكبير', R.rectified ? 'تصحيح المنظور (منظر علوي)' : 'تصحيح المنظور', 'مقارنة'].filter(Boolean).join(' ← ')}`
+    + (R.winnerAr && !r.weakSignal ? ` (${R.winnerAr})` : '') : '';
   return [
     { phase: 'quality', state: bad.length ? 'attention' : 'done', detail: bad.length ? bad[0].warn_ar.split('.')[0] : 'الإضاءة والوضوح والتأطير مقبولة' },
     { phase: 'detect', state: 'done', detail: (isVoid ? 'تجويف تحت السطح · ' : '') + BOX_SOURCE_AR[s.boxSource || 'user'] + patch },
-    { phase: 'measure', state: isVoid ? 'attention' : r.weakSignal ? 'attention' : 'done',
-      detail: isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
-        : r.weakSignal ? 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر' : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}` },
+    { phase: 'measure', state: isVoid || r.weakSignal || lowerBound ? 'attention' : 'done',
+      detail: (rc ? `${rc} · ` : '') + (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
+        : r.weakSignal ? (s.recalc?.on ? 'لم يظهر منخفض واضح بأي طريقة' : 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر')
+          : lowerBound ? 'العمق حد أدنى: قاع الحفرة غير ظاهر'
+            : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}`) },
     { phase: 'report', state: s.severity.band ? 'done' : 'attention',
       detail: isVoid ? 'عالية: فحص ميداني عاجل'
         : s.severity.band ? `${bandAr(s.severity.band)} (تقديري)` : m ? 'بلا تصنيف' : 'أعد التصوير' },

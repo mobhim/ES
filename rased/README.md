@@ -55,6 +55,11 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
   depth, area, volume or cost is shown, and the action is an urgent field check. «ضرر داخل ترقيع
   سابق — مؤشر على معالجة غير سليمة»: the inspector's tick; adds the note and a `failed_repair`
   flag counted in the contractor scorecard (close-out view). The server applies the same rules.
+- **Recalculation** (`js/recalc.js`, ES-rased PLAN.md 19). Before asking for a closer shot the
+  page recomputes: a zoomed pass from the full-resolution photo when it holds ≥ 1.25× more pixels,
+  curved and flat road fits, the most consistent candidate for depth (outline from the curved
+  fit), and a lower bound «لا يقل عن X سم» when the near rim geometrically hides the floor. The
+  timeline shows «إعادة الحساب: تكبير ← تصحيح المنظور ← مقارنة».
 - **Model download** (`js/model-loader.js`). The depth model starts downloading when the page
   opens (after Data Saver / 2G it waits for the first photo), with progress in MB. Each model
   file is downloaded once, resumed with a byte range after a dropped connection, checked against
@@ -90,6 +95,9 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
 | `?holo=force` | Keep the hologram view even under 30 fps (headless checks). |
 | `?cprid=1` | Show the CPRID frame 2 tile (the only photo the server may pass to Gemini, with consent). |
 | `?cpudtype=q4f16` | Try the GPU weights on the CPU path (tested 2026-11-30: 55 % slower, not adopted). |
+| `?recalc=0` | Single-pass analysis, as before the recalculation (for before/after comparisons). |
+| `?rectify=1` | Bird's-eye projection for length/width/area when the angle is measured (built and tested, not adopted: see ES-rased RECALC_SUMMARY.md). |
+| `?lowerbound=1` | Force the "floor hidden" lower-bound result (to test that display). |
 
 ## Local-only demo photos (`demo_local/`)
 

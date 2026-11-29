@@ -10,7 +10,7 @@
 //   api/                                                          never cached (reports go through
 //                                                                  the IndexedDB outbox instead);
 //   demo_local/                                                   never cached (third-party photos).
-const VERSION = 'rased-2026-11-30-a2';
+const VERSION = 'rased-2026-11-30-r1';
 const SHELL = `shell-${VERSION}`, PINNED = 'pinned-v1';
 
 const SHELL_FILES = [
@@ -18,7 +18,7 @@ const SHELL_FILES = [
   ...['app', 'agent-client', 'autobox', 'camera', 'capture', 'cases', 'config', 'contours', 'cost', 'demo', 'depth-core',
     'depth-worker', 'detector', 'device-store', 'fast-depth', 'geometry', 'golden', 'hologram', 'map', 'mapview',
     'outbox', 'privacy', 'report', 'rules', 'scale', 'timeline', 'viewer3d', 'closeout', 'closeout-view',
-    'model-files', 'model-loader', 'surface'].map((m) => `js/${m}.js`),
+    'model-files', 'model-loader', 'surface', 'recalc', 'rectify'].map((m) => `js/${m}.js`),
   // Tile thumbnails only (146 KB); full photos are cached when first opened.
   ...['granada_04_pothole_alligator', 'granada_03_manhole_pothole', 'granada_01_manhole_crack', 'granada_02_street',
     'alahsa_x_02_void', 'alahsa_x_03_failed_patch', 'alahsa_x_01_alligator'].map((f) => `demo/thumbs/${f}.jpg`),
