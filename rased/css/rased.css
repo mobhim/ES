@@ -156,6 +156,8 @@ label.btn:focus-within { outline: 2px solid var(--beige); outline-offset: 2px; }
 
 .demos.local { grid-template-columns: repeat(4, 1fr); margin-bottom: var(--s2); }
 .demos.local img { aspect-ratio: 3 / 4; }
+.card-dlg { max-inline-size: min(560px, 94vw); }
+.card-dlg img { display: block; inline-size: 100%; block-size: auto; border-radius: var(--r); margin: var(--s1) 0 var(--s2); }
 .ios-hint { display: flex; gap: var(--s1); align-items: center; padding: var(--s1) var(--s2); margin: 0 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: 15px; }
 .ios-hint[hidden] { display: none; }
 .ios-hint p { margin: 0; flex: 1; }

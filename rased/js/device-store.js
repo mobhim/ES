@@ -16,5 +16,21 @@ export const myReports = () => read(KEYS.reports);
 export function saveMyReport(r) { const a = myReports().filter((x) => x.id !== r.id); a.push(r); return write(KEYS.reports, a); }
 export function patchMyReport(id, patch) { write(KEYS.reports, myReports().map((x) => (x.id === id ? { ...x, ...patch } : x))); }
 
+// Report-card thumbnails (JPEG data URLs, ~60 KB each) for the link on the SAHOOD risk map;
+// only the last few are kept so the page's storage quota is never at risk.
+const CARDS = 'rased.cards.v1', MAX_CARDS = 8;
+export function saveCard(id, dataUrl) {
+  try {
+    const m = JSON.parse(localStorage.getItem(CARDS) || '{}');
+    m[id] = { t: Date.now(), u: dataUrl };
+    const keep = Object.entries(m).sort((a, b) => b[1].t - a[1].t).slice(0, MAX_CARDS);
+    localStorage.setItem(CARDS, JSON.stringify(Object.fromEntries(keep)));
+    return true;
+  } catch { return false; }
+}
+export function getCard(id) {
+  try { return JSON.parse(localStorage.getItem(CARDS) || '{}')[id]?.u || null; } catch { return null; }
+}
+
 export const closeoutLog = () => read(KEYS.closeouts);
 export function logCloseout(c) { const a = closeoutLog(); a.push(c); return write(KEYS.closeouts, a); }
