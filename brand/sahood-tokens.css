@@ -1,8 +1,6 @@
-/* Interface typeface chosen by the owner: Thmanyah Serif Text Medium (one weight). Logo artwork is untouched.
-   Licence: the font file must not be hosted or redistributed, so it stays local (brand/fonts is git-ignored);
-   where it is absent the stack falls back to the guideline fonts. Declared for weights 100-900 so the browser
-   never fakes a bold: hierarchy comes from size. */
-@font-face{font-family:"Thmanyah Serif Text";src:local("thmanyah serif text Medium"),local("thmanyahseriftext-Medium"),url("fonts/thmanyahseriftext-Medium.otf") format("opentype");font-weight:100 900;font-style:normal;font-display:swap}
+/* Typefaces (all SIL OFL 1.1, self-hosted in vendor/fonts/ with their licences): headings in Noto Naskh Arabic,
+   body in IBM Plex Sans Arabic, Latin and numerals in Inter, identifiers in IBM Plex Mono (light p.9). The Thmanyah
+   fonts are licensed for local use only and are never hosted or redistributed (licence FAQ 22). Logo artwork is untouched. */
 /* ==========================================================================
    SAHOOD / صاهود — design tokens
    Source: "دليل الهوية البصرية 2026" — two editions of the same 25-page guide:
@@ -121,10 +119,11 @@
   /* ---------------------------------------------------------------------
      3. TYPOGRAPHY (identical in both modes — light p.9 = dark p.9)
      --------------------------------------------------------------------- */
-  --sh-font-arabic: "Thmanyah Serif Text", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; /* light p.9 — "للعربية IBM Plex Sans Arabic"; weights shown: 400, 500, 600 */
-  --sh-font-latin:  "Thmanyah Serif Text", "Inter", "Segoe UI", Arial, sans-serif;                 /* light p.9 — "للإنجليزية والأرقام Inter"; weights shown: 400, 600 */
-  --sh-font-mono:   "Thmanyah Serif Text", "IBM Plex Mono", Consolas, "Courier New", monospace;    /* light p.9 — "للمعرّفات IBM Plex Mono"; no weight printed, drawn regular -> 400 */
-  --sh-font-ui:     "Thmanyah Serif Text", "Inter", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; /* derived: Inter first so digits and Latin come from Inter, Arabic falls through to Plex (Inter has no Arabic glyphs) — implements light p.9 "أرقام … من خط Inter في كل مكان" */
+  --sh-font-arabic: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; /* light p.9 — "للعربية IBM Plex Sans Arabic"; weights shown: 400, 500, 600 */
+  --sh-font-latin:  "Inter", "Segoe UI", Arial, sans-serif;                 /* light p.9 — "للإنجليزية والأرقام Inter"; weights shown: 400, 600 */
+  --sh-font-mono:   "IBM Plex Mono", Consolas, "Courier New", monospace;    /* light p.9 — "للمعرّفات IBM Plex Mono"; no weight printed, drawn regular -> 400 */
+  --sh-font-ui:     "Inter", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; /* derived: Inter first so digits and Latin come from Inter, Arabic falls through to Plex (Inter has no Arabic glyphs) — implements light p.9 "أرقام … من خط Inter في كل مكان" */
+  --sh-font-display: "Noto Naskh Arabic", "Inter", "IBM Plex Sans Arabic", serif; /* headings (owner decision 2026-12-01): an OFL naskh face in place of the licensed Thmanyah; Inter keeps Latin and numerals */
   /* The Thuluth wordmark is artwork, never a font: light p.9 "الثلث للشعار وحده" / "الخط العربي الزخرفي لا يدخل الواجهات ولا التقارير" */
 
   --sh-weight-regular:  400;  /* light p.9 — body, caption, Latin body */
@@ -398,3 +397,6 @@
   --sh-series-1:#F1E8D7; /* 11.7:1 */ --sh-series-2:#E0C9A6; /* 8.9:1 */ --sh-series-3:#BDB190; /* 6.7:1 */
   --sh-series-4:#A39990; /* 5.1:1 */ --sh-series-5:#A08060; /* 3.9:1 */ --sh-series-6:#7D7164; /* 3.0:1 */
 }
+
+/* Headings in the display face (same sizes and weights as before; only the family changes). */
+h1, h2, h3, .am-hero-t, #v-rased .h1, #v-rased .h2, #v-rased .h3{font-family: var(--sh-font-display);}

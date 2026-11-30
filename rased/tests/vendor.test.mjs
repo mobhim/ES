@@ -49,7 +49,7 @@ test('fonts: self-hosted under OFL, checksummed, no Google Fonts origin anywhere
   const F = new URL('vendor/fonts/', ES);
   const lines = readFileSync(new URL('SHA256SUMS', F), 'utf8').trim().split('\n');
   for (const l of lines) { const [h, f] = l.split(/\s+/); assert.equal(sha(new URL(f, F)), h, f); }
-  for (const fam of ['ibm-plex-sans-arabic', 'ibm-plex-mono', 'inter']) {
+  for (const fam of ['ibm-plex-sans-arabic', 'ibm-plex-mono', 'inter', 'noto-naskh-arabic']) {
     assert.match(readFileSync(new URL(`${fam}/OFL.txt`, F), 'utf8'), /SIL Open Font License/i, fam);
     assert.ok(lines.some((l) => l.endsWith('.woff2') && l.includes(`${fam}/`)), fam);
   }
@@ -67,4 +67,23 @@ test('fonts: self-hosted under OFL, checksummed, no Google Fonts origin anywhere
   assert.ok(m, 'summary.html: local fonts.css with SRI');
   assert.equal(m[1], `sha256-${sha(new URL('fonts.css', F), 'sha256', 'base64')}`);
   for (const page of ['index.html', 'summary.html']) assert.doesNotMatch(readFileSync(new URL(page, ES), 'utf8'), /fonts\.(googleapis|gstatic)\.com/, page);
+});
+
+test('no Thmanyah font anywhere in the site: files, font stacks, CSS; git ignores them', () => {
+  const walk = (u, pre = '') => readdirSync(u).flatMap((n) => {
+    if (['.git', 'node_modules', 'demo_local', 'models'].includes(n)) return [];
+    return statSync(new URL(n, u)).isDirectory() ? walk(new URL(`${n}/`, u), `${pre}${n}/`) : [`${pre}${n}`];
+  });
+  const files = walk(ES);
+  assert.deepEqual(files.filter((f) => /thmanyah|(^|\/)thm[-_]/i.test(f) || (/\.otf$/i.test(f) && !/^brand\/fonts\//.test(f))), [], 'no Thmanyah or .otf file served');
+  for (const p of ['brand/sahood-tokens.css', 'brand/sahood-tokens.min.css', 'index.html', 'summary.html', 'rased/css/rased.css', 'rased/css/real-page.css']) {
+    const t = readFileSync(new URL(p, ES), 'utf8');
+    assert.doesNotMatch(t.replace(/\/\*[\s\S]*?\*\//g, ''), /Thmanyah/i, p);
+  }
+  const min = readFileSync(new URL('brand/sahood-tokens.min.css', ES), 'utf8');
+  assert.match(min, /--sh-font-display:"Noto Naskh Arabic","Inter","IBM Plex Sans Arabic",serif/);
+  assert.match(min, /h1,h2,h3,\.am-hero-t,#v-rased \.h1,#v-rased \.h2,#v-rased \.h3\{font-family:var\(--sh-font-display\);?\}/);
+  assert.match(html, /font-family: 'Noto Naskh Arabic'/, 'the heading face is declared inline in index.html');
+  const gi = readFileSync(new URL('.gitignore', ES), 'utf8');
+  for (const r of ['brand/fonts/thm*', '*thmanyah*', '*thmanyah*.otf', 'brand/**/*.otf']) assert.ok(gi.split(/\r?\n/).includes(r), r);
 });

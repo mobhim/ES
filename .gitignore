@@ -23,3 +23,11 @@ data/state_now.csv
 data/panel.csv
 data/pci_monthly.csv
 data/sim_backup/
+
+# Thmanyah fonts: licensed, never hosted or redistributed (licence FAQ 22); OFL fonts are in vendor/fonts/
+brand/fonts/thm*
+*thmanyah*
+*Thmanyah*
+*thmanyah*.otf
+brand/**/*.otf
+
