@@ -134,12 +134,26 @@
     else pendingTwin = d;
     if (location.hash !== '#rased') location.hash = 'rased';
   }
+  // Used by the twin drawer on the risk map (js/twin-map.js) to open the Rased section.
+  window.__rasedOpenTwin = openTwin;
+  window.__rasedOpenCard = openCard;
 
   // ---------------------------------------------------------------- Rased reports on the risk map
   var KEY = 'rased.reports.v1', CARDS = 'rased.cards.v1';
   var COLOR = { high: '#E5484D', medium: '#C8600F', low: '#AD7A05' };
   var SEV_AR = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة', below: 'دون حد التصنيف' };
   var layer = null, layerMap = null, lastSig = '';
+  // The digital twin layer on this same map (js/twin-map.js), loaded once the map exists.
+  var twinMap = null, twinLoading = false;
+  function loadTwinMap() {
+    // The platform makes its map object at load; the twin waits until «خريطة المخاطر» is shown.
+    var v = document.getElementById('v-map');
+    if (twinLoading || typeof SEGS === 'undefined' || !v || !v.classList.contains('on')) return;
+    twinLoading = true;
+    import(new URL('js/twin-map.js', ROOT).href).then(function (m) { return m.mount(LM); })
+      .then(function (api) { twinMap = api; })
+      .catch(function (e) { console.warn('twin layer unavailable', e); });
+  }
 
   function read(key, fallback) {
     try { var v = JSON.parse(localStorage.getItem(key) || ''); return v == null ? fallback : v; } catch (e) { return fallback; }
@@ -173,15 +187,21 @@
     if (!isNaN(d)) box.appendChild(el('div', d.toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }), { style: 'color:#8B8070' }));
     box.appendChild(el('div', 'بيانات تجريبية', { style: 'color:#8B8070' }));
     var row = el('div', null, { style: 'display:flex;gap:10px;align-items:center;margin-top:6px' });
-    if (hasCard(r.id)) {
-      // Opens the card inside the Rased section of this page; the href is the same deep link.
+    if (hasCard(r.id) || twinMap) {
+      // On the map: the saved card in the twin drawer (no page change); the href is the deep link.
       var cl = el('a', 'بطاقة التقرير', { href: '?card=' + encodeURIComponent(r.id) + '#rased' });
-      cl.addEventListener('click', function (e) { e.preventDefault(); openCard(r.id); });
+      cl.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (twinMap) { LM.closePopup(); twinMap.openReport(r, (read(CARDS, {}) || {})[r.id] || null); } else openCard(r.id);
+      });
       row.appendChild(cl);
     }
     if (r.location_source === 'gps' && !r.demo_location) {
       var tl = el('a', 'التوأم الرقمي للمقطع', { href: '#rased' });
-      tl.addEventListener('click', function (e) { e.preventDefault(); openTwin(r.lat, r.lon); });
+      tl.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (twinMap) { LM.closePopup(); twinMap.openSegmentAt(r.lat, r.lon); } else openTwin(r.lat, r.lon);
+      });
       row.appendChild(tl);
     }
     if (!ok) {
@@ -205,6 +225,7 @@
     // The platform creates its map (top-level `LM`) the first time «خريطة المخاطر» opens.
     if (typeof L === 'undefined' || typeof LM === 'undefined' || !LM) return;
     if (layerMap !== LM) { layer = L.layerGroup().addTo(LM); layerMap = LM; lastSig = ''; }
+    loadTwinMap();
     var rs = reports();
     var sig = JSON.stringify(rs.map(function (r) { return [r.id, r.approval, r.severity]; }));
     if (sig === lastSig) return;
@@ -213,6 +234,8 @@
     rs.forEach(function (r) { pin(r).addTo(layer); });
   }
   setInterval(sync, 1500);
+  // Opening the risk map: mount the twin right after the platform's own switch (route() fades for ~180 ms).
+  addEventListener('hashchange', function () { if (location.hash === '#map') setTimeout(sync, 400); });
   window.addEventListener('storage', function (e) { if (e.key === KEY) { lastSig = ''; sync(); } });
   sync();
 })();

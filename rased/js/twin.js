@@ -54,7 +54,7 @@ async function getJSON(rel) {
   return r.json();
 }
 
-async function load() {
+export async function load() {
   if (D) return D;
   if (!loading) {
     loading = (async () => {
@@ -71,7 +71,7 @@ async function load() {
   return loading;
 }
 
-async function assetsOf(type, muni) {
+export async function assetsOf(type, muni) {
   const key = `${type}-${muni}`;
   if (!(key in D.files)) {
     const rel = `${D.base}${key}.json`;
@@ -84,7 +84,7 @@ function readJSON(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || ''); return v ?? fallback; } catch { return fallback; }
 }
 /** This device's Rased reports that carry a real GPS location (demo locations never enter). */
-const deviceReports = () => (Array.isArray(readJSON(KEY_REPORTS, [])) ? readJSON(KEY_REPORTS, []) : []).filter(E.isRealReport);
+export const deviceReports = () => (Array.isArray(readJSON(KEY_REPORTS, [])) ? readJSON(KEY_REPORTS, []) : []).filter(E.isRealReport);
 const deviceRepairs = (id) => ((readJSON(KEY_REPAIRS, {}) || {})[id] || []);
 
 // ---------------------------------------------------------------- locating
@@ -106,6 +106,9 @@ async function locateSidewalk(lat, lon) {
   const hit = E.locate(lat, lon, all.map((a) => [a.id, a.geom]), D.cfg.params.locate.max_distance_m);
   return hit ? { ...hit, muni: all.find((a) => a.id === hit.id).muni } : null;
 }
+
+/** Nearest pavement segment {id, muni, distance_m} at a location, once the twin is loaded. */
+export function locatePavementAt(lat, lon) { return locatePavement(lat, lon); }
 
 /** The twin link the agent bundle may carry: an asset found from a real GPS fix, or the place a
  *  public post names. The location itself never leaves the phone. */
@@ -229,7 +232,7 @@ const near = (rep, a) => {
 };
 
 // ---------------------------------------------------------------- one asset
-async function findAsset(id) {
+export async function findAsset(id) {
   for (const t of ['pavement', 'sidewalk']) {
     for (const mk of Object.keys(D.index.municipalities)) {
       if (t === 'pavement' && !id.startsWith('S')) continue;
@@ -249,8 +252,8 @@ async function openAsset(id) {
   $('#twAssetH')?.focus({ preventScroll: true });
 }
 
-function state() {
-  const a = ui.asset;
+/** The asset's live state from this device's real-location reports and recorded repairs. */
+export function assetStateFor(a) {
   const all = deviceReports();
   const reps = all.filter((x) => E.reportType(x) === a.type && near(x, a));
   const nearby = all.filter((x) => !reps.includes(x));
@@ -260,13 +263,21 @@ function state() {
 function block(title, ...kids) { return el('section', { class: 'tw-block' }, el('h3', { class: 'tw-h', text: title }), ...kids); }
 
 function renderAsset() {
-  const box = $('#twAsset');
-  const a = ui.asset, st = state(), cfg = D.cfg;
+  renderAssetCard($('#twAsset'), ui.asset, { prefix: 'tw', withMap: true, printBox: $('#twPrint'), rerender: renderAsset });
+}
+
+/**
+ * The twin card for one asset into any container (the Rased panel, or the drawer on the SAHOOD
+ * risk map). opts: {prefix: id prefix, withMap: draw the small map, printBox: element for the
+ * evidence report, rerender: called after a recorded repair changes the state}.
+ */
+export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBox = null, rerender = null } = {}) {
+  const st = assetStateFor(a), cfg = D.cfg;
   const clsAr = cfg.importance.class_ar[a.cls] || a.cls;
   const head = el('header', { class: 'tw-asset-head' },
-    el('h2', { class: 'h3', id: 'twAssetH', tabindex: '-1', text: a.name || `${clsAr} بلا اسم` }),
+    el('h2', { class: 'h3', id: `${prefix}AssetH`, tabindex: '-1', text: a.name || `${clsAr} بلا اسم` }),
     el('p', { class: 'muted', text: `${st.asset_type_ar} · ${clsAr} · ${a.hood || 'حي غير معروف'} · ${D.index.municipalities[a.muni]?.ar || ''} · ${fmt(a.len_m)} م · ${a.osm ? `OpenStreetMap ${a.osm}` : ''}` }));
-  const mapBox = el('div', { class: 'tw-map', id: 'twMap', role: 'img', 'aria-label': 'موقع الأصل على الخريطة' });
+  const mapBox = withMap ? el('div', { class: 'tw-map', id: `${prefix}Map`, role: 'img', 'aria-label': 'موقع الأصل على الخريطة' }) : null;
 
   const c = st.condition;
   const cond = block('حالة الأصل (PCI)', c.available
@@ -307,7 +318,7 @@ function renderAsset() {
 
   const repairs = block('آخر إصلاح معروف', st.repairs.length
     ? el('ul', { class: 'tw-plain' }, st.repairs.map((x) => el('li', { text: `${x.date} · ${REPAIR_AR[x.treatment] || x.treatment}${x.contractor ? ` · ${x.contractor}` : ''} · المصدر: ${x.source}` })))
-    : empty('لا إصلاح مسجّل لهذا الأصل.'), repairForm(a));
+    : empty('لا إصلاح مسجّل لهذا الأصل.'), repairForm(a, prefix, () => (rerender ? rerender() : renderAssetCard(box, a, { prefix, withMap, printBox, rerender }))));
 
   const rw = E.repairWindow(a, st.reports.filter((x) => st.open_report_ids.includes(x.id)), D.ctx, cfg);
   const cl = D.index.climate;
@@ -322,21 +333,22 @@ function renderAsset() {
     el('figure', { class: 'tw-fig' }, rain, el('figcaption', { class: 'muted small', text: `${cl.rainy_definition_ar} المصدر: ${cl.source}، ${cl.period[0]} إلى ${cl.period[1]}.` })),
     tableView('متوسط المطر الشهري', ['الشهر', 'مم'], cl.months.map((m) => [MONTHS_AR[m.m - 1], String(m.rain_mm)])));
 
-  const scen = block('ماذا لو', scenarioControls(a, st));
+  const scen = block('ماذا لو', scenarioControls(a, st, prefix));
 
   const actions = el('div', { class: 'row' },
-    el('button', { type: 'button', class: 'btn primary', text: 'تقرير الأدلة (PDF)', onclick: () => printReport(a, st, rw) }));
+    el('button', { type: 'button', class: 'btn primary', text: 'تقرير الأدلة (PDF)', onclick: () => printReport(a, st, rw, printBox || box.querySelector('.tw-print') || box.appendChild(el('div', { class: 'tw-print', 'aria-hidden': 'true' }))) }));
   box.hidden = false;
-  box.replaceChildren(head, mapBox, el('div', { class: 'tw-grid' }, cond, impB, priB, hist, causes, contr, repairs, win, scen), actions);
-  drawMap(mapBox, a, st);
+  box.replaceChildren(head, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, priB, cond, hist, causes, contr, repairs, win, scen), actions);
+  if (mapBox) drawMap(mapBox, a, st);
+  return st;
 }
 
-function scenarioControls(a, st) {
+function scenarioControls(a, st, prefix = 'tw') {
   const out = el('div', { class: 'tw-scen-out', 'aria-live': 'polite' });
-  const delay = el('input', { type: 'range', min: '0', max: String(D.cfg.params.scenarios.max_delay_months), value: '3', id: 'twDelay', dir: 'ltr' });
-  const delayOut = el('output', { for: 'twDelay', class: 'num', text: '3 أشهر' });
-  const repair = el('select', { id: 'twRepair' }, ['none', 'surface_patch', 'hot_mix_patch', 'full_depth_repair'].map((k) => el('option', { value: k, text: k === 'none' ? 'بلا إصلاح' : REPAIR_AR[k] })));
-  const rainy = el('input', { type: 'checkbox', id: 'twRainy' }), permit = el('input', { type: 'checkbox', id: 'twPermit' });
+  const delay = el('input', { type: 'range', min: '0', max: String(D.cfg.params.scenarios.max_delay_months), value: '3', id: `${prefix}Delay`, dir: 'ltr' });
+  const delayOut = el('output', { for: `${prefix}Delay`, class: 'num', text: '3 أشهر' });
+  const repair = el('select', { id: `${prefix}Repair` }, ['none', 'surface_patch', 'hot_mix_patch', 'full_depth_repair'].map((k) => el('option', { value: k, text: k === 'none' ? 'بلا إصلاح' : REPAIR_AR[k] })));
+  const rainy = el('input', { type: 'checkbox', id: `${prefix}Rainy` }), permit = el('input', { type: 'checkbox', id: `${prefix}Permit` });
   const run = () => {
     const n = Number(delay.value);
     delayOut.textContent = n === 1 ? 'شهر واحد' : n === 2 ? 'شهران' : `${n} ${n >= 3 && n <= 10 ? 'أشهر' : 'شهرًا'}`;
@@ -357,26 +369,26 @@ function scenarioControls(a, st) {
   run();
   return el('div', {},
     el('div', { class: 'tw-ctl' },
-      el('div', { class: 'field' }, el('label', { for: 'twDelay', text: 'تأخير الصيانة' }), el('div', { class: 'tw-range-row' }, delay, delayOut)),
-      el('div', { class: 'field' }, el('label', { for: 'twRepair', text: 'الإصلاح بعد التأخير' }), repair),
+      el('div', { class: 'field' }, el('label', { for: `${prefix}Delay`, text: 'تأخير الصيانة' }), el('div', { class: 'tw-range-row' }, delay, delayOut)),
+      el('div', { class: 'field' }, el('label', { for: `${prefix}Repair`, text: 'الإصلاح بعد التأخير' }), repair),
       el('label', { class: 'check' }, rainy, el('span', { text: 'في موسم الأمطار' })),
       el('label', { class: 'check' }, permit, el('span', { text: 'مع تصريح حفر قريب' }))),
     out);
 }
 
-function repairForm(a) {
+function repairForm(a, prefix = 'tw', done = renderAsset) {
   const f = el('form', { class: 'tw-form' });
-  const date = el('input', { type: 'date', id: 'twRepDate', required: true, max: D.index.asof, dir: 'ltr' });
-  const type = el('select', { id: 'twRepType' }, Object.entries(REPAIR_AR).map(([k, v]) => el('option', { value: k, text: v })));
-  const who = el('input', { id: 'twRepWho', maxlength: '60', autocomplete: 'off' });
-  const src = el('input', { id: 'twRepSrc', required: true, maxlength: '120', autocomplete: 'off', placeholder: 'مثال: أمر عمل رقم … أو محضر استلام' });
+  const date = el('input', { type: 'date', id: `${prefix}RepDate`, required: true, max: D.index.asof, dir: 'ltr' });
+  const type = el('select', { id: `${prefix}RepType` }, Object.entries(REPAIR_AR).map(([k, v]) => el('option', { value: k, text: v })));
+  const who = el('input', { id: `${prefix}RepWho`, maxlength: '60', autocomplete: 'off' });
+  const src = el('input', { id: `${prefix}RepSrc`, required: true, maxlength: '120', autocomplete: 'off', placeholder: 'مثال: أمر عمل رقم … أو محضر استلام' });
   const msg = el('p', { class: 'muted small', role: 'status' });
   f.append(el('details', {}, el('summary', { text: 'سجّل إصلاحًا معروفًا لهذا الأصل' }),
     el('div', { class: 'tw-ctl' },
-      el('div', { class: 'field' }, el('label', { for: 'twRepDate', text: 'تاريخ الإصلاح' }), date),
-      el('div', { class: 'field' }, el('label', { for: 'twRepType', text: 'نوع الإصلاح' }), type),
-      el('div', { class: 'field' }, el('label', { for: 'twRepWho', text: 'المقاول (إن عُرف)' }), who),
-      el('div', { class: 'field' }, el('label', { for: 'twRepSrc', text: 'المصدر (مطلوب)' }), src)),
+      el('div', { class: 'field' }, el('label', { for: `${prefix}RepDate`, text: 'تاريخ الإصلاح' }), date),
+      el('div', { class: 'field' }, el('label', { for: `${prefix}RepType`, text: 'نوع الإصلاح' }), type),
+      el('div', { class: 'field' }, el('label', { for: `${prefix}RepWho`, text: 'المقاول (إن عُرف)' }), who),
+      el('div', { class: 'field' }, el('label', { for: `${prefix}RepSrc`, text: 'المصدر (مطلوب)' }), src)),
     el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn small', text: 'احفظ على هذا الجهاز' })), msg));
   f.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -384,7 +396,7 @@ function repairForm(a) {
     const all = readJSON(KEY_REPAIRS, {}) || {};
     (all[a.id] ||= []).push({ date: date.value, treatment: type.value, contractor: who.value.trim() || null, source: src.value.trim(), asset_type: a.type });
     try { localStorage.setItem(KEY_REPAIRS, JSON.stringify(all)); } catch { msg.textContent = 'التخزين غير متاح على هذا الجهاز.'; return; }
-    renderAsset();
+    done();
   });
   return f;
 }
@@ -400,14 +412,16 @@ function drawMap(box, a, st) {
 }
 
 // ---------------------------------------------------------------- budget, registry, model, observation
-function renderBudget() {
-  const box = $('#twBudget');
+function renderBudget() { renderBudgetInto($('#twBudget'), ui.muni, 'tw'); }
+
+/** The budget allocator for one municipality into any container. */
+export function renderBudgetInto(box, muni, prefix = 'tw') {
   const B = D.cfg.params.budget;
   const ctxb = D.index.budget_context;
-  const input = el('input', { type: 'number', id: 'twBudgetIn', min: '1000', step: '1000', inputmode: 'numeric', dir: 'ltr', value: '' });
+  const input = el('input', { type: 'number', id: `${prefix}BudgetIn`, min: '1000', step: '1000', inputmode: 'numeric', dir: 'ltr', value: '' });
   const out = el('div', { 'aria-live': 'polite' });
   const run = async () => {
-    const assets = await assetsOf('pavement', ui.muni);
+    const assets = await assetsOf('pavement', muni);
     const reps = deviceReports().filter((x) => E.reportType(x) === 'pavement');
     const states = assets.map((a) => E.assetState(a, reps.filter((x) => near(x, a)), deviceRepairs(a.id), D.ctx, D.cfg));
     const items = E.budgetItems(states, D.ctx, D.cfg);
@@ -419,7 +433,7 @@ function renderBudget() {
   input.addEventListener('change', run);
   box.replaceChildren(
     el('h2', { class: 'h3', text: 'توزيع الميزانية على الأحياء' }),
-    el('div', { class: 'tw-ctl' }, el('div', { class: 'field' }, el('label', { for: 'twBudgetIn', text: 'الميزانية (ريال)' }), input)),
+    el('div', { class: 'tw-ctl' }, el('div', { class: 'field' }, el('label', { for: `${prefix}BudgetIn`, text: 'الميزانية (ريال)' }), input)),
     out,
     el('p', { class: 'tw-rule' }, el('b', { text: 'قاعدة العدالة: ' }), B.rule_ar),
     el('h3', { class: 'tw-h', text: 'ميزانية الأمانة المنشورة (سياق)' }),
@@ -482,8 +496,7 @@ function renderSources() {
 }
 
 // ---------------------------------------------------------------- evidence report (print → PDF)
-function printReport(a, st, rw) {
-  const box = $('#twPrint');
+function printReport(a, st, rw, box = $('#twPrint')) {
   const c = st.condition, p = st.priority, area = st.area;
   const sec = (t, ...k) => el('section', {}, el('h2', { text: t }), ...k);
   const ev = (t) => el('p', { class: 'ev', text: t });
