@@ -1,4 +1,4 @@
-d56dbdf30b7fc9f1925381d976199b68076719c72f92e60e4035e1d4a3c2b090  fonts.css
+7fd0b12d4668217a3fa35c32efdcd923bc6350dec69419fa74cf89f6ba598201  fonts.css
 7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da  ibm-plex-mono/OFL.txt
 7ba7a2b0f611cda114878d9412ed356481ee5232c7b188ac2fad4d01dd6c4263  ibm-plex-mono/ibm-plex-mono-400-latin-ext.woff2
 7ced53420784c93cecccb7c27237594f0e41e5a7990581565f0aef8eda9e9d2f  ibm-plex-mono/ibm-plex-mono-400-latin.woff2
@@ -17,3 +17,7 @@ be6a3b2e37f3ad67aa822a55ce356d28c416331c97530a1ec076c2118240ca2d  ibm-plex-sans-
 3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62  inter/inter-400-latin.woff2
 34b9c504cab7a73e37b746343a449132e56cf7b5481af2cb81dc74dcff25c956  inter/inter-600-latin-ext.woff2
 3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62  inter/inter-600-latin.woff2
+a7a5a25eb188bf1cd96982030d53e23c33485c69b1044a562254226857ee13af  noto-naskh-arabic/OFL.txt
+2a10d33e1f7129ab2b6ec76666e82ac5b509fbcfa7b4a3a1289bff42d2d64cd7  noto-naskh-arabic/noto-naskh-arabic-500-arabic.woff2
+2a10d33e1f7129ab2b6ec76666e82ac5b509fbcfa7b4a3a1289bff42d2d64cd7  noto-naskh-arabic/noto-naskh-arabic-600-arabic.woff2
+2a10d33e1f7129ab2b6ec76666e82ac5b509fbcfa7b4a3a1289bff42d2d64cd7  noto-naskh-arabic/noto-naskh-arabic-700-arabic.woff2

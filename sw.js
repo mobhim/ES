@@ -18,6 +18,7 @@ const SHELL_FILES = [
   'vendor/leaflet/1.9.4/leaflet.js', 'vendor/leaflet/1.9.4/leaflet.css', 'vendor/fonts/fonts.css',
   ...['400', '500', '600'].flatMap((w) => ['arabic', 'latin'].map((s) => `vendor/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-${w}-${s}.woff2`)),
   'vendor/fonts/inter/inter-400-latin.woff2', 'vendor/fonts/inter/inter-600-latin.woff2',
+  'vendor/fonts/noto-naskh-arabic/noto-naskh-arabic-500-arabic.woff2', 'vendor/fonts/noto-naskh-arabic/noto-naskh-arabic-600-arabic.woff2', 'vendor/fonts/noto-naskh-arabic/noto-naskh-arabic-700-arabic.woff2',
   R('nav-link.js'), R('view.html'), R('manifest.webmanifest'), R('css/rased.css'), R('config/costs.json'),
   ...['app', 'agent-client', 'autobox', 'camera', 'capture', 'cases', 'config', 'contours', 'cost', 'demo', 'depth-core',
     'depth-worker', 'detector', 'device-store', 'fast-depth', 'geometry', 'golden', 'hologram', 'map', 'mapview',
