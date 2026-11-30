@@ -8,7 +8,7 @@
 //   demo_local/golden-granada-04.*   recording for the public Al-Ahsa photo granada-04; the
 //                                    recording itself stays local (git-ignored, never served by
 //                                    serve.py --public).
-import { ALAHSA_DEMOS, DEMOS, loadLocalDemos } from './demo.js';
+import { ALAHSA_DEMOS, DEMOS, loadLocalDemos, at } from './demo.js';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
@@ -30,7 +30,7 @@ async function fetchPair(base) {
 export async function loadGolden() {
   if (LOCAL_HOSTS.includes(location.hostname)) {
     try {
-      const g = await fetchPair('demo_local/golden-granada-04');
+      const g = await fetchPair(at('demo_local/golden-granada-04'));
       if (g) {
         // granada-04's photo is public now; its recording stays local.
         const d = [...ALAHSA_DEMOS, ...(await loadLocalDemos())].find((x) => x.id === g.meta.demo_id);
@@ -38,7 +38,7 @@ export async function loadGolden() {
       }
     } catch { /* fall through to the public recording */ }
   }
-  const g = await fetchPair('demo/golden/cprid-2').catch(() => null);
+  const g = await fetchPair(at('demo/golden/cprid-2')).catch(() => null);
   if (!g) return null;
   const d = DEMOS.find((x) => x.id === g.meta.demo_id);
   return d ? { ...g, demo: { ...d, golden: true } } : null;

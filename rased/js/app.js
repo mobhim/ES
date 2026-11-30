@@ -1321,11 +1321,16 @@ function init() {
   addEventListener('online', () => flushOutbox(false));
   flushOutbox(false);
   // Installable app with offline capture (sw.js). ?sw=0 skips it (test hook).
+  // Rased is a section of the SAHOOD page (../index.html#rased): the worker sits at the site root.
   if ('serviceWorker' in navigator && QS.get('sw') !== '0') {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch((e) => console.warn('service worker not registered', e));
+    const root = new URL('../../', import.meta.url);
+    navigator.serviceWorker.register(new URL('sw.js', root), { scope: root.pathname }).catch((e) => console.warn('service worker not registered', e));
   }
   showInstallHint();
-  $('#cardDlgClose').addEventListener('click', () => { $('#cardDlg').close(); if (location.hash.startsWith('#card=')) history.replaceState(null, '', location.pathname + location.search); });
+  $('#cardDlgClose').addEventListener('click', () => {
+    $('#cardDlg').close();
+    if (QS.has('card')) { QS.delete('card'); history.replaceState(null, '', location.pathname + (String(QS) ? `?${QS}` : '') + location.hash); }
+  });
   agentApi.dropCodeFromAddress();
   // «تسجيل خروج»: shown while an access code is saved on this device.
   const renderSession = (saved) => { $('#agentSession').hidden = !saved; };
@@ -1336,8 +1341,12 @@ function init() {
     agentApi.clearCode();
     showError('#agentErr', 'سُجّل الخروج: حُذف رمز الوصول من هذا الجهاز، وسيُطلب عند استعمال الوكيل مرة أخرى.');
   });
-  addEventListener('hashchange', route);
+  // Sub-views (map, close-out, specs) switch inside the section: the URL hash belongs to the
+  // SAHOOD page's router (#rased). A report card opens from ?card=<id> or from a map pin.
+  document.querySelectorAll('[data-sub]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goSub(a.dataset.sub); }));
+  addEventListener('rased:card', (e) => openCard(cleanId(e.detail)));
   route();
+  if (QS.get('card')) openCard(cleanId(QS.get('card')));
   setStep('capture', false);
   if (DEMO_SAFE) startDemoSafe();
   document.documentElement.dataset.ready = '1';
@@ -1362,16 +1371,23 @@ async function openCard(id) {
   if (!dlg.open) dlg.showModal();
 }
 
+const cleanId = (s) => String(s || '').replace(/[^\w-]/g, '').slice(0, 64);
+let sub = ''; // '' (the inspection), 'map', 'closeout', 'specs'
+
+function goSub(s) {
+  sub = ['map', 'closeout', 'specs'].includes(s) ? s : '';
+  route();
+  if (sub === 'specs') $('#specs').scrollIntoView({ block: 'start' });
+}
+
 function route() {
-  const h = location.hash;
-  if (h.startsWith('#card=')) { openCard(decodeURIComponent(h.slice(6)).replace(/[^\w-]/g, '').slice(0, 64)); return; }
-  const view = h === '#map' ? 'mapView' : h === '#closeout' ? 'closeoutView' : null;
+  const view = sub === 'map' ? 'mapView' : sub === 'closeout' ? 'closeoutView' : null;
   $('#main').hidden = !!view;
   document.querySelector('.stepnav').hidden = !!view;
   $('#mapView').hidden = view !== 'mapView';
   $('#closeoutView').hidden = view !== 'closeoutView';
   document.querySelectorAll('.toplink').forEach((a) => {
-    if (a.getAttribute('href') === h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (a.dataset.sub === sub) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (view === 'mapView') import('./mapview.js').then((m) => m.openMap()).then(() => $('#h-map').focus({ preventScroll: true }));
   if (view === 'closeoutView') import('./closeout-view.js').then((m) => m.openCloseout()).then(() => $('#h-closeout').focus({ preventScroll: true }));
@@ -1420,10 +1436,12 @@ async function saveReport() {
     ? `دُمج مع ${countAr(c.count - 1, ['بلاغ سابق', 'بلاغين سابقين', 'بلاغات سابقة', 'بلاغًا سابقًا'])} ضمن ${RADIUS_M} م، فصارت أولوية الحالة ${priorityAr(c.priority)}.`
     : 'حالة جديدة على الخريطة.';
   out.textContent = `حُفظ على هذا الجهاز${loc.demo ? ' بموقع تجريبي' : ''}. ${merged}`;
-  const a = document.createElement('a'); a.href = '#map'; a.textContent = ' افتح الخريطة'; out.append(a);
-  // The loop to SAHOOD: the report is a pin on the platform's risk map («بانتظار الاعتماد»).
+  const a = document.createElement('a'); a.href = '#rased'; a.textContent = ' افتح الخريطة'; out.append(a);
+  a.addEventListener('click', (e) => { e.preventDefault(); goSub('map'); });
+  // The loop to SAHOOD: the report is a pin on the platform's risk map («بانتظار الاعتماد»),
+  // the «خريطة المخاطر» section of this same page.
   if (rep.demo) {
-    const s = document.createElement('a'); s.href = '../#map'; s.textContent = ' · ظهر على خريطة المخاطر في صاهود (بانتظار الاعتماد)'; out.append(s);
+    const s = document.createElement('a'); s.href = '#map'; s.textContent = ' · ظهر على خريطة المخاطر في صاهود (بانتظار الاعتماد)'; out.append(s);
   }
   state.saved = rep;
   queueSend(rep);

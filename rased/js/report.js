@@ -278,7 +278,7 @@ export async function renderCard(s, view3d) {
   const R = W - P; // right edge, text starts here in RTL
 
   try {
-    const logo = await loadImage('../brand/assets/logo-secondary-dark.png');
+    const logo = await loadImage(new URL('../../brand/assets/logo-secondary-dark.png', import.meta.url).href);
     const lh = 64, lw = logo.naturalWidth * (lh / logo.naturalHeight);
     g.drawImage(logo, R - lw, P - 8, lw, lh);
   } catch { /* the card stays valid without the logo */ }

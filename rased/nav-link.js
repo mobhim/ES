@@ -1,15 +1,21 @@
 // Rased (راصد الحفر) on the SAHOOD platform page (../index.html), loaded after its own script.
-// 1. Adds «راصد الحفر» to the side navigation.
+// 1. Adds «راصد الحفر» to the side navigation and the Rased section (#rased) to the page: it
+//    switches like the platform's own sections (same shell, header, title and transition).
+//    Rased's markup, styles, scripts, worker and models load only when the section is first
+//    opened (lazy), so the other sections stay as fast as before.
 // 2. Shows the reports saved by Rased on this device (demo data only) as pins on the platform's
 //    risk map («خريطة المخاطر»): severity colour, «بلاغ من راصد – بانتظار الاعتماد», a link to the
-//    report card, and «اعتماد» for the inspector. Both pages share this origin's localStorage.
+//    report card, and «اعتماد» for the inspector.
 // The site's nav(), route(), pill(), VIEWS and map code are deliberately left untouched
-// (brand/motion_signature.py locks them): this adds its own Leaflet layer to the existing map.
+// (brand/motion_signature.py locks them): #rased is handled here, before the platform's router
+// sees the hashchange, and the map pins are this file's own Leaflet layer.
 (function () {
   var nav = document.getElementById('nav');
+  var ROOT = new URL('./', document.currentScript ? document.currentScript.src : location.href); // …/rased/
   if (nav && !nav.querySelector('[data-rased]')) {
     var a = document.createElement('a');
-    a.href = 'rased/';
+    a.href = '#rased';
+    a.setAttribute('data-v', 'rased');
     a.setAttribute('data-rased', '');
     a.setAttribute('style', '--i:' + nav.querySelectorAll('a').length);
     var NS = 'http://www.w3.org/2000/svg';
@@ -26,6 +32,98 @@
     a.appendChild(svg);
     a.appendChild(label);
     nav.appendChild(a);
+  }
+
+  // ---------------------------------------------------------------- the Rased section (#rased)
+  var link = nav && nav.querySelector('[data-rased]');
+  var views = document.querySelectorAll('section.view');
+  var sec = document.getElementById('v-rased');
+  if (!sec && views.length) {
+    sec = document.createElement('section');
+    sec.className = 'view';
+    sec.id = 'v-rased';
+    sec.setAttribute('aria-label', 'راصد الحفر');
+    views[views.length - 1].after(sec);
+  }
+  // Must equal the 'sha256-…' importmap hash in ../index.html's Content-Security-Policy.
+  var IMPORTMAP = '{"imports":{"three":"./rased/vendor/three/three.module.js"}}';
+  var loading = null, loaded = false, mapped = false, pendingCard = null, timer = 0;
+
+  function load() {
+    if (loading) return loading;
+    // The import map has to be in the page before its first module load, which is the one below.
+    if (!mapped) {
+      var im = document.createElement('script');
+      im.type = 'importmap';
+      im.textContent = IMPORTMAP;
+      document.head.appendChild(im);
+      mapped = true;
+    }
+    var css = new Promise(function (ok) {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = new URL('css/rased.css', ROOT).href;
+      l.onload = l.onerror = ok;
+      document.head.appendChild(l);
+    });
+    sec.setAttribute('aria-busy', 'true');
+    loading = Promise.all([fetch(new URL('view.html', ROOT), { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('view.html ' + r.status);
+      return r.text();
+    }), css]).then(function (res) {
+      sec.innerHTML = res[0];
+      return import(new URL('js/app.js', ROOT).href);
+    }).then(function () {
+      loaded = true;
+      sec.removeAttribute('aria-busy');
+      if (pendingCard) { dispatchEvent(new CustomEvent('rased:card', { detail: pendingCard })); pendingCard = null; }
+    }).catch(function (e) {
+      loading = null;
+      sec.removeAttribute('aria-busy');
+      console.warn('Rased could not load', e);
+      var p = document.createElement('p');
+      p.textContent = 'تعذّر تحميل راصد الحفر. تحقّق من الاتصال ثم أعد فتح القسم.';
+      sec.replaceChildren(p);
+    });
+    return loading;
+  }
+
+  // Same steps as the platform's route() for its own sections, using its helpers as they are.
+  function show(animate) {
+    if (!sec) return;
+    var cur = document.querySelector('.view.on');
+    var reduced = typeof RM !== 'undefined' && RM;
+    var go = function () {
+      document.querySelectorAll('.view').forEach(function (e) { e.classList.toggle('on', e === sec); });
+      document.querySelectorAll('#nav a').forEach(function (x) { if (x === link) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+      var t = document.getElementById('title');
+      if (t) t.textContent = 'راصد الحفر';
+      if (animate) scrollTo(0, 0);
+      if (typeof pill === 'function') pill();
+      if (link) link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (typeof anim === 'function') anim(sec, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 450);
+      load();
+    };
+    clearTimeout(timer);
+    if (typeof rt !== 'undefined') clearTimeout(rt);
+    if (animate && !reduced && cur && cur !== sec) {
+      var an = cur.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-12px)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+      if (typeof anim === 'function') anim(document.getElementById('title'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 500, 180);
+      timer = setTimeout(function () { an.cancel(); go(); }, 180);
+    } else go();
+  }
+
+  // Capture runs before the platform's own hashchange listener; for #rased it stops there, so
+  // route() (which only knows its VIEWS) never falls back to the overview.
+  addEventListener('hashchange', function (e) {
+    if (location.hash === '#rased') { e.stopImmediatePropagation(); show(true); }
+    else clearTimeout(timer);
+  }, true);
+  if (location.hash === '#rased') show(false);
+
+  function openCard(id) {
+    if (loaded) dispatchEvent(new CustomEvent('rased:card', { detail: id }));
+    else pendingCard = id;
+    if (location.hash !== '#rased') location.hash = 'rased';
   }
 
   // ---------------------------------------------------------------- Rased reports on the risk map
@@ -66,7 +164,12 @@
     if (!isNaN(d)) box.appendChild(el('div', d.toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }), { style: 'color:#8B8070' }));
     box.appendChild(el('div', 'بيانات تجريبية', { style: 'color:#8B8070' }));
     var row = el('div', null, { style: 'display:flex;gap:10px;align-items:center;margin-top:6px' });
-    if (hasCard(r.id)) row.appendChild(el('a', 'بطاقة التقرير', { href: 'rased/#card=' + encodeURIComponent(r.id) }));
+    if (hasCard(r.id)) {
+      // Opens the card inside the Rased section of this page; the href is the same deep link.
+      var cl = el('a', 'بطاقة التقرير', { href: '?card=' + encodeURIComponent(r.id) + '#rased' });
+      cl.addEventListener('click', function (e) { e.preventDefault(); openCard(r.id); });
+      row.appendChild(cl);
+    }
     if (!ok) {
       var b = el('button', 'اعتماد', { type: 'button', style: 'font:inherit;padding:2px 12px;border-radius:6px;border:1px solid #7A6F60;background:#F1E8D7;cursor:pointer' });
       b.addEventListener('click', function () { approve(r.id); });
