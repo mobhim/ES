@@ -1492,16 +1492,12 @@ function route() {
   if (view) window.scrollTo({ top: 0 });
 }
 
-// Demo photos get a demo location next to the first demo case, so saving one shows the merge.
-const DEMO_SPOT = { lat: 25.3757, lon: 49.5734 };
 
 async function saveReport() {
   const out = $('#saveStatus');
-  let loc = state.gps;
-  if (!loc && state.demo) {
-    const j = () => (Math.random() - 0.5) * 6 / 111320; // within a few metres
-    loc = { lat: +(DEMO_SPOT.lat + j()).toFixed(6), lon: +(DEMO_SPOT.lon + j()).toFixed(6), accuracy_m: null, demo: true };
-  }
+  // Real data only: an example photo is not a report of any place, so it is never saved with a location.
+  if (state.demo) { out.textContent = 'هذه صورة مثال، فلا تُحفظ بلاغًا على الخريطة. صوّر حفرة حقيقية بالجوال مع موقعك لحفظ بلاغ.'; return; }
+  const loc = state.gps;
   if (!loc) { out.textContent = 'أضف موقعك أولًا (الزر أعلاه)، فالبلاغ يُحفظ على الخريطة بموقعه.'; $('#locBtn').focus(); return; }
   const m = state.metrics, sev = state.severity;
   const top = sev.top || sev.severity || null;

@@ -1,5 +1,6 @@
 // Pure logic for the twin layer on the SAHOOD risk map (rased/js/twin-map.js): colours by mode,
-// the Arabic legend, which labels show at which zoom, and pixel hit-testing. No DOM, no Leaflet:
+// the Arabic legend, line widths, which labels show at which zoom, label collision, neighbourhood
+// classes for the real 940 reports, display names and pixel hit-testing. No DOM, no Leaflet:
 // tested in tests/twin-map.test.mjs.
 
 export const NO_DATA_AR = 'لا تتوفر بيانات بعد';
@@ -12,39 +13,58 @@ export function visibleAt(zoom) {
   return { cities: on('cities'), hoods: on('hoods'), streets: on('streets'), pois: on('pois'), poiNames: on('poiNames'), sidewalks: on('sidewalks') };
 }
 
-const GREY = '#6B655C'; // neutral; dark enough to read over the platform's sepia tiles
+/** One bright sequential ramp (light → dark) for importance and for report counts. Checked for
+    adjacent-step separation under deutan/protan/tritan simulation (ΔE ≥ 9.7) and normal vision (≥ 15);
+    every line also gets a dark casing and a width by class, so colour is never the only cue. */
+export const RAMP = ['#FFF6C2', '#FFB52E', '#F7732A', '#D62F45', '#82196C'];
+export const CASING = '#1B1410';
+const GREY = '#8A8378'; // neutral: no real data
+
 export const MODES = {
+  importance: {
+    ar: 'الأهمية',
+    note_ar: 'تصنيف الطريق والمعالم القريبة من OpenStreetMap، بأوزان سياسة يعتمدها المهندس. السماكة تتبع التصنيف أيضًا.',
+    classes: [
+      { key: 'i1', ar: 'أقل من 30', color: RAMP[0], max: 30 },
+      { key: 'i2', ar: '30–44', color: RAMP[1], max: 45 },
+      { key: 'i3', ar: '45–59', color: RAMP[2], max: 60 },
+      { key: 'i4', ar: '60–79', color: RAMP[3], max: 80 },
+      { key: 'i5', ar: '80 فأكثر', color: RAMP[4], max: Infinity },
+    ],
+  },
+  hoods: {
+    ar: 'بلاغات 940 حسب الحي',
+    note_ar: 'بلاغات الطرق والأرصفة الحقيقية لكل حي في الربع المختار. البلاغات على مستوى الحي — البيانات المفتوحة لا تتضمن إحداثيات.',
+    classes: [
+      { key: 'h0', ar: 'صفر بلاغات', color: 'transparent', max: 1 },
+      { key: 'h1', ar: '1–9', color: RAMP[0], max: 10 },
+      { key: 'h2', ar: '10–24', color: RAMP[1], max: 25 },
+      { key: 'h3', ar: '25–49', color: RAMP[2], max: 50 },
+      { key: 'h4', ar: '50–99', color: RAMP[3], max: 100 },
+      { key: 'h5', ar: '100 فأكثر', color: RAMP[4], max: Infinity },
+    ],
+  },
   priority: {
     ar: 'أولوية الصيانة',
     note_ar: 'من بلاغات راصد بموقع حقيقي وأهمية الطريق؛ ما لا بلاغ عليه رمادي.',
     classes: [
-      { key: 'p1', ar: 'أولوية أولى', color: '#B3261E' },
-      { key: 'p2', ar: 'أولوية ثانية', color: '#C8600F' },
-      { key: 'p3', ar: 'أولوية ثالثة', color: '#AD7A05' },
-      { key: 'p4', ar: 'متابعة', color: '#5F7F3A' },
-    ],
-  },
-  importance: {
-    ar: 'الأهمية',
-    note_ar: 'تصنيف الطريق والمعالم القريبة من OpenStreetMap، بأوزان سياسة يعتمدها المهندس.',
-    classes: [
-      { key: 'i1', ar: 'أقل من 30', color: '#D8C3A0', max: 30 },
-      { key: 'i2', ar: '30–44', color: '#C39A62', max: 45 },
-      { key: 'i3', ar: '45–59', color: '#A06F35', max: 60 },
-      { key: 'i4', ar: '60–79', color: '#774B1D', max: 80 },
-      { key: 'i5', ar: '80 فأكثر', color: '#4A2B10', max: Infinity },
+      { key: 'p1', ar: 'أولوية أولى', color: '#D62F45' },
+      { key: 'p2', ar: 'أولوية ثانية', color: '#F7732A' },
+      { key: 'p3', ar: 'أولوية ثالثة', color: '#FFB52E' },
+      { key: 'p4', ar: 'متابعة', color: '#7FB069' },
     ],
   },
   flags: {
     ar: 'التغيّرات',
     note_ar: 'من بلاغات راصد بموقع حقيقي على هذا الجهاز؛ ما لا بلاغ عليه رمادي.',
     classes: [
-      { key: 'recurring_failure', ar: 'انهيار متكرر', color: '#B3261E' },
-      { key: 'growth', ar: 'اتساع أو تعمّق', color: '#C8600F' },
-      { key: 'new_damage', ar: 'ضرر جديد', color: '#AD7A05' },
+      { key: 'recurring_failure', ar: 'انهيار متكرر', color: '#D62F45' },
+      { key: 'growth', ar: 'اتساع أو تعمّق', color: '#F7732A' },
+      { key: 'new_damage', ar: 'ضرر جديد', color: '#FFB52E' },
     ],
   },
 };
+export const DEFAULT_MODE = 'importance';
 export const NONE = { key: 'none', ar: NO_DATA_AR, color: GREY };
 
 /**
@@ -62,15 +82,60 @@ export function classFor(mode, info) {
   return NONE;
 }
 
-/** Line weight by OSM class index (motorway, trunk, primary, secondary, tertiary, footway). */
-export function weightFor(clsIdx, zoom) {
-  const base = [4.5, 4.2, 3.6, 3, 2.4, 2][clsIdx] ?? 2.4;
-  return zoom >= 15 ? base + 1.5 : zoom <= 11 ? base * 0.7 : base;
+/** Class of a neighbourhood's real road-report count (null = no real data, never a guess). */
+export function hoodClass(count) {
+  if (!Number.isFinite(count)) return NONE;
+  const cl = MODES.hoods.classes;
+  return cl.find((c) => count < c.max) || cl[cl.length - 1];
+}
+
+/** Line width: by OSM class (motorway … tertiary, footway), widened by importance, scaled by zoom. */
+export function weightFor(clsIdx, zoom, importance = null) {
+  const base = [4.2, 3.9, 3.4, 2.9, 2.4, 1.8][clsIdx] ?? 2.4;
+  const imp = Number.isFinite(importance) ? 0.75 + 0.6 * Math.min(1, Math.max(0, importance / 100)) : 0.85;
+  const z = zoom >= 16 ? 1.45 : zoom >= 15 ? 1.25 : zoom <= 11 ? 0.7 : zoom <= 12 ? 0.85 : 1;
+  return Math.round(base * imp * z * 10) / 10;
 }
 
 /** The legend for a mode: its classes, then the neutral «no data» entry. */
 export function legend(mode) {
   return [...MODES[mode].classes, NONE];
+}
+
+/** «طريق محلي رئيسي · حي النعاثل» for an unnamed segment; never «بلا اسم». */
+export function segmentName(name, clsKey, place, classLabels) {
+  if (name) return name;
+  return `${(classLabels && classLabels[clsKey]) || 'طريق'} · ${place || 'الأحساء'}`;
+}
+
+/** Group unnamed list items under their place; named ones keep their own line. items: [{name, place, ...}]. */
+export function groupByPlace(items) {
+  const named = [], groups = new Map();
+  for (const it of items) {
+    if (it.name) { named.push(it); continue; }
+    const k = it.place || 'الأحساء';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  }
+  return { named, groups: [...groups.entries()].map(([place, list]) => ({ place, list })) };
+}
+
+/**
+ * Label collision: keep the highest-priority labels whose boxes do not overlap any kept box.
+ * items: [{key, prio (higher first), box: [x1, y1, x2, y2]}] in screen pixels; pad grows each box.
+ * Returns the set of keys to show. Stable: equal priorities keep their input order.
+ */
+export function cullLabels(items, pad = 3) {
+  const kept = [], show = new Set();
+  const order = items.map((it, i) => [it, i]).sort((a, b) => (b[0].prio - a[0].prio) || (a[1] - b[1]));
+  for (const [it] of order) {
+    const [x1, y1, x2, y2] = it.box;
+    const a = [x1 - pad, y1 - pad, x2 + pad, y2 + pad];
+    if (kept.some((k) => a[0] < k[2] && a[2] > k[0] && a[1] < k[3] && a[3] > k[1])) continue;
+    kept.push(a);
+    show.add(it.key);
+  }
+  return show;
 }
 
 /** Squared distance from point p to segment ab (pixels). */
@@ -105,6 +170,18 @@ export function nearestPoint(p, pts, tol) {
     if (px <= tol && (!best || px < best.px)) best = { key, px };
   }
   return best;
+}
+
+/** Point in polygon (rings of [lat, lon]; the first ring is the outer one, holes are not used). */
+export function inRings(lat, lon, rings) {
+  let inside = false;
+  for (const ring of rings || []) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [yi, xi] = ring[i], [yj, xj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi || 1e-15) + xi) inside = !inside;
+    }
+  }
+  return inside;
 }
 
 /** Arabic POI type names (the same four kinds the importance score counts). */

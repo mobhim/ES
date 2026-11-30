@@ -69,8 +69,8 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
   its SHA-256 (`js/model-files.js` = `vendor/CHECKSUMS.txt`, kept equal by a test) and stored in
   Cache Storage (`rased-models-v1`). A load that fails on the network is retried in a fresh worker
   and never falls back to the other weights.
-- **Map** (`#map`): demo reports (`demo/reports.json`, synthetic) and reports saved on this
-  device, merged within 8 m by `js/cases.js` (same rule as the server). OpenStreetMap tiles are
+- **Map** (`#map`): reports saved on this device with a real GPS fix (no synthetic reports; an
+  example photo is never saved as a report), merged within 8 m by `js/cases.js` (same rule as the server). OpenStreetMap tiles are
   requested only while the map is open; the CSP allows `img-src https://tile.openstreetmap.org`.
 - **Close-out** (`#closeout`): the contractor enters the actual depth and mix; `js/closeout.js`
   compares and logs. For a report already sent, the server compares against its stored estimate.

@@ -4,8 +4,12 @@
 /* ---------- labels (pane twinLabels, below the platform's pins) */
 .twm-label { background: none; border: 0; }
 .twm-label > span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
-  font-family: "IBM Plex Sans Arabic", var(--sh-font-ui, system-ui), sans-serif; color: #2A1F17;
-  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px rgba(255, 255, 255, .9); }
+  font-family: "IBM Plex Sans Arabic", var(--sh-font-ui, system-ui), sans-serif; color: #1E1712;
+  /* a halo that holds on satellite imagery and on the light basemap */
+  text-shadow: 0 0 1px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 6px rgba(255, 255, 255, .85); }
+.twm-cull { visibility: hidden; }
+.twm-hoodn > span { font: 600 12px/1.25 "IBM Plex Sans Arabic", system-ui, sans-serif; color: #1E1712; }
+.twm-hoodn > span b { font-weight: 700; margin-inline-start: 2px; }
 .twm-city > span { font: 700 15px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif; letter-spacing: 0; }
 .twm-hood > span { font: 600 12.5px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif; color: #4B4136; }
 .twm-hood-city > span { font-size: 14px; color: #2A1F17; }
@@ -45,8 +49,12 @@
 .twm-legend { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .twm-legend li { display: flex; align-items: center; gap: 8px; }
 .twm-sw { inline-size: 22px; block-size: 5px; border-radius: 3px; background: var(--c); flex: none; }
-.twm-sw.none { opacity: .6; }
+.twm-sw.none { opacity: .7; }
+.twm-sw.zero { background: transparent; border: 1px dashed #1B1410; block-size: 8px; }
+.twm-legend .twm-sw { box-shadow: 0 0 0 1px #1B1410; }
 .twm-note { margin: 8px 0 0; font-size: 12px; color: var(--sh-text-secondary, #5B5141); line-height: 1.5; }
+.twm-src { padding-top: 6px; border-top: 1px solid var(--sh-border, #CDBB9B); }
+.twm-field[hidden] { display: none; }
 
 /* ---------- drawer: side panel on desktop, bottom sheet on a phone */
 .twm-drawer {
@@ -109,3 +117,23 @@
 .twm-drawer :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 /* the title takes focus when the drawer opens (for screen readers); it is not a control, so no ring */
 .twm-drawer .twm-title:focus-visible { outline: none; }
+
+/* ---------- neighbourhood card: scope note, quarterly bars, grouped segment lists */
+.twm-scope { margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line);
+  font-size: 13.5px; line-height: 1.6; font-weight: 500; }
+.twm-qbars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; block-size: 150px; margin: 8px 0 12px; }
+.twm-qbar { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; block-size: 100%; gap: 4px; min-inline-size: 0; }
+.twm-qbar b { font-size: 12px; font-weight: 600; }
+.twm-qbar i { align-self: end; inline-size: 100%; max-inline-size: 30px; block-size: var(--h); border-radius: 4px 4px 0 0; background: #C9B48F; }
+.twm-qbar.on i { background: #D62F45; }
+.twm-qbar.partial i { background: repeating-linear-gradient(135deg, #C9B48F 0 4px, transparent 4px 7px); border: 1px solid #C9B48F; }
+.twm-qbar.partial.on i { background: repeating-linear-gradient(135deg, #D62F45 0 4px, transparent 4px 7px); border-color: #D62F45; }
+.twm-qbar span { font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
+.twm-group { margin-top: 10px; }
+.twm-group-h { margin: 0 0 2px; font-weight: 600; font-size: 14px; }
+.twm-group .twm-list { padding-inline-start: 12px; border-inline-start: 2px solid var(--line); }
+.twm-drawer .tw-sec { margin-top: 20px; }
+.twm-drawer caption { text-align: start; padding-bottom: 4px; }
+@media (prefers-reduced-motion: no-preference) { .twm-qbar i { transition: block-size .2s ease-out; } }
+.twm-drawer .twm-hood-t table.cases { min-inline-size: 0; font-size: 13px; }
+.twm-drawer .twm-hood-t th, .twm-drawer .twm-hood-t td { padding: 6px 4px; }

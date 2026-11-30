@@ -1,5 +1,5 @@
-// The map view: demo reports (synthetic, labelled) plus reports saved on this device, merged
-// into cases by js/cases.js and shown as severity pins and a priority table.
+// The map view: reports saved on this device with a real GPS location, merged into cases by
+// js/cases.js and shown as severity pins and a priority table. Real data only: no synthetic reports.
 import { SlippyMap } from './map.js';
 import { mergeReports } from './cases.js';
 import { myReports } from './device-store.js';
@@ -10,17 +10,11 @@ export const RADIUS_M = 8;
 const HOFUF = [25.385, 49.585];
 let map = null, demoPromise = null;
 
-export function demoReports() {
-  if (!demoPromise) {
-    demoPromise = fetch(new URL('../demo/reports.json', import.meta.url), { cache: 'no-cache' })
-      .then((r) => (r.ok ? r.json() : { reports: [] })).then((d) => d.reports || []).catch(() => []);
-  }
-  return demoPromise;
-}
+/** Reports with a real GPS fix (never an example photo's or a demo location). */
+export const isRealLocation = (r) => r.location_source === 'gps' && !r.demo_location && !r.demo && Number.isFinite(r.lat) && Number.isFinite(r.lon);
 
 export async function allReports() {
-  const mine = myReports().filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon)).map((r) => ({ ...r, mine: true }));
-  return [...(await demoReports()), ...mine];
+  return myReports().filter(isRealLocation).map((r) => ({ ...r, mine: true }));
 }
 
 /** Arabic counted noun: forms = [one, two, few (3–10), many (11+)], e.g. بلاغ/بلاغان/بلاغات/بلاغًا. */
@@ -42,8 +36,7 @@ export async function currentCases() {
   const byId = new Map(reports.map((r) => [r.id, r]));
   return mergeReports(reports, RADIUS_M).map((c) => {
     const reps = c.reports.map((id) => byId.get(id)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-    const place = reps.find((r) => r.source === 'demo' && r.title_ar)?.title_ar;
-    return { ...c, reps, title: place || reps.find((r) => r.title_ar)?.title_ar || 'بلاغ', mine: reps.some((r) => r.mine), latest: reps[0]?.created_at };
+    return { ...c, reps, title: reps.find((r) => r.title_ar)?.title_ar || 'بلاغ', mine: reps.some((r) => r.mine), latest: reps[0]?.created_at };
   });
 }
 
@@ -56,7 +49,7 @@ function detail(c) {
     ['', `الخطورة: ${sevAr(c.severity)} · الأولوية ${priorityAr(c.priority)} (${c.priority})`],
     ['', c.count > 1 ? `حالة واحدة مدموجة من ${countAr(c.count, REPORTS_AR)} ضمن ${RADIUS_M} م، فارتفعت أولويتها.` : 'بلاغ واحد.'],
     ['', est ? `آخر تقدير لأقصى عمق: ${fmtRange({ lo: est.max_depth_cm[0], hi: est.max_depth_cm[2] }, 1)} سم (تقديري).` : 'لا تقدير للعمق.'],
-    ['muted', `آخر بلاغ: ${dateAr(c.latest)} · ${c.reps.every((r) => r.demo) ? 'بيانات تجريبية' : 'يتضمن بلاغًا محفوظًا على هذا الجهاز'}`],
+    ['muted', `آخر بلاغ: ${dateAr(c.latest)} · محفوظ على هذا الجهاز بموقع GPS حقيقي`],
   ];
   box.replaceChildren(...lines.map(([cls, t]) => { const p = document.createElement('p'); if (cls) p.className = cls; p.textContent = t; return p; }));
 }
@@ -87,5 +80,7 @@ export async function openMap() {
   }));
   const merged = cases.filter((c) => c.count > 1);
   const total = cases.reduce((a, c) => a + c.count, 0);
-  document.querySelector('#casesNote').textContent = `${countAr(cases.length, CASES_AR)} من ${countAr(total, REPORTS_AR)}؛ المدموجة من بلاغات متكررة: ${merged.length}.`;
+  document.querySelector('#casesNote').textContent = cases.length
+    ? `${countAr(cases.length, CASES_AR)} من ${countAr(total, REPORTS_AR)}؛ المدموجة من بلاغات متكررة: ${merged.length}.`
+    : 'لا تتوفر بيانات بعد — يظهر هنا كل بلاغ تحفظه من الفحص بموقع GPS حقيقي.';
 }

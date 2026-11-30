@@ -161,7 +161,8 @@
   function reports() {
     var a = read(KEY, []);
     return (Array.isArray(a) ? a : []).filter(function (r) {
-      return r && r.demo === true && typeof r.id === 'string' && isFinite(r.lat) && isFinite(r.lon);
+      // Real data only: a report is pinned on the risk map only with a real GPS fix (never the demo spot).
+      return r && typeof r.id === 'string' && isFinite(r.lat) && isFinite(r.lon) && r.location_source === 'gps' && !r.demo_location;
     });
   }
   function hasCard(id) { var m = read(CARDS, {}); return !!(m && m[id]); }
@@ -185,7 +186,7 @@
     box.appendChild(el('div', 'الخطورة: ' + (SEV_AR[r.severity] || 'بلا تصنيف') + (r.damage_class === 'subsurface_void' ? ' · تجويف تحت السطح' : '') + (r.failed_repair ? ' · داخل ترقيع سابق' : '')));
     var d = new Date(r.created_at);
     if (!isNaN(d)) box.appendChild(el('div', d.toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }), { style: 'color:#8B8070' }));
-    box.appendChild(el('div', 'بيانات تجريبية', { style: 'color:#8B8070' }));
+    box.appendChild(el('div', 'الموقع: GPS حقيقي من الجهاز', { style: 'color:#6B655C' }));
     var row = el('div', null, { style: 'display:flex;gap:10px;align-items:center;margin-top:6px' });
     if (hasCard(r.id) || twinMap) {
       // On the map: the saved card in the twin drawer (no page change); the href is the deep link.
@@ -234,6 +235,9 @@
     rs.forEach(function (r) { pin(r).addTo(layer); });
   }
   setInterval(sync, 1500);
+  // Real data across the page (js/real-page.js): replaces what the platform's locked code would show from
+  // simulated inputs, right after the page's own scripts. Small; runs on every section.
+  import(new URL('js/real-page.js', ROOT).href).catch(function (e) { console.warn('real data module unavailable', e); });
   // Opening the risk map: mount the twin right after the platform's own switch (route() fades for ~180 ms).
   addEventListener('hashchange', function () { if (location.hash === '#map') setTimeout(sync, 400); });
   window.addEventListener('storage', function (e) { if (e.key === KEY) { lastSig = ''; sync(); } });
