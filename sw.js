@@ -27,9 +27,7 @@ const SHELL_FILES = [
     'audit', 'report-pdf'].map((m) => R(`js/${m}.js`)),
   R('css/twin.css'), R('css/twin-map.css'), R('css/real-page.css'), R('twin/v1/index.json'), R('twin/v1/config.json'),
   R('img/home-map.jpg'), R('img/home-holo.jpg'),
-  // Tile thumbnails only (146 KB); full photos are cached when first opened.
-  ...['granada_04_pothole_alligator', 'granada_03_manhole_pothole', 'granada_01_manhole_crack', 'granada_02_street',
-    'alahsa_x_02_void', 'alahsa_x_03_failed_patch', 'alahsa_x_01_alligator'].map((f) => R(`demo/thumbs/${f}.jpg`)),
+  // The VPP examples' manifest; their thumbnails and photos are cached when first opened.
   R('demo/vpp/manifest.json'), R('demo/cprid-2.jpg'), R('demo/golden/cprid-2.json'), R('demo/golden/cprid-2.bin'),
   'brand/assets/logo-secondary-dark.png', 'brand/assets/favicon-192.png', 'brand/assets/favicon-512.png',
 ];

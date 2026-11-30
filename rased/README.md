@@ -78,8 +78,7 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
   pinned `vendor/` runtimes are cached; model files stay in the loader's verified cache. Saved
   reports queue in IndexedDB (`js/outbox.js`) and go out when the device and server are back.
 - **Demo-safe mode** (`?demo=1`): one photo with a recorded depth map and agent run
-  (`demo/golden/cprid-2.*`; on the presenter's machine `demo_local/golden-granada-04.*` is preferred),
-  no model download, no server, no network. Labelled «عرض تجريبي».
+  (`demo/golden/cprid-2.*`), no model download, no server, no network. Labelled «عرض تجريبي».
 
 ## Test hooks (query string)
 
@@ -102,24 +101,12 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
 | `?rectify=1` | Bird's-eye projection for length/width/area when the angle is measured (built and tested, not adopted: see ES-rased RECALC_SUMMARY.md). |
 | `?lowerbound=1` | Force the "floor hidden" lower-bound result (to test that display). |
 
-## Local-only demo photos (`demo_local/`)
+## Example photos
 
-The public examples are in `demo/` (Al-Ahsa photos from X, #الراصد_المعتمد, with the credit
-under each; see `demo/ATTRIBUTION.md`). Extra photos can be added for a local demo in
-`demo_local/`. That folder is git-ignored and the pre-push check fails if anything in it is
-tracked or staged. The page lists them only when `demo_local/manifest.json` exists. Manifest
-format:
-
-```json
-{
-  "label": "بلاغ حقيقي – الهفوف، غرناطة · المصدر: X",
-  "credit": "…",
-  "items": [{ "id": "granada-04", "src": "file.jpg", "size": [1320, 1760], "title": "…", "box": [x, y, w, h] }]
-}
-```
-
-Boxes are in original image pixels. Photos are redrawn into a canvas on load, so EXIF never
-reaches any output.
+The only examples are 15 photos from the KFU VPP dataset (CC BY 4.0), with the credit on each tile;
+see `demo/ATTRIBUTION.md`. No social-media photo is used (hackathon IP rule). `demo_local/` stays
+git-ignored and the pre-push check fails if anything in it is tracked; the page no longer reads it.
+Photos are redrawn into a canvas on load, so EXIF never reaches any output.
 
 ## 3D views
 
@@ -154,7 +141,7 @@ Pinned and unmodified; SHA-256 in `vendor/CHECKSUMS.txt`.
 | `models/lpd-yunet/` | opencv/license_plate_detection_yunet @ `962e8d8` (2023mar, fp32, 4.1 MB) | Apache-2.0, see `NOTICE.md` |
 | `models/text-ppocr/` | opencv/text_detection_ppocr @ `c299e81` (PP-OCRv3 en 2023may, fp32, 2.4 MB) | Apache-2.0, see `NOTICE.md` |
 | map tiles (not shipped) | tile.openstreetmap.org, loaded only while `#map` is open | © OpenStreetMap contributors (ODbL), attribution on the map |
-| `demo/` (Al-Ahsa) | Public posts on X, #الراصد_المعتمد (launched by Amanat Al-Ahsa) | Copyright stays with each poster; published by the owner's decision, removed on request; see `ATTRIBUTION.md` |
-| `demo/cprid-2.jpg`, `demo/golden/` | CPRID v4 frame, cropped and re-encoded (demo-safe mode) | CC BY 4.0, see `ATTRIBUTION.md` |
+| `demo/vpp/` | VPP v5 (AlElaiwi et al., KFU), 15 photos, re-saved smaller | CC BY 4.0, see `ATTRIBUTION.md` |
+| `demo/cprid-2.jpg`, `demo/golden/` | CPRID v4 frame (images from DNIT, Brazil), cropped and re-encoded (demo-safe mode) | CC BY 4.0, see `ATTRIBUTION.md` |
 
 Logos are referenced from `../brand/assets/` and used as-is.
