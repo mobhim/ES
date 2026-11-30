@@ -145,11 +145,44 @@
   }
   window.__rasedOpenSub = openSub;
 
-  // Removed sections (أداء المقاولين، المواد المستخدمة، التوصيات الاستباقية): their old URLs go to the home screen.
-  var GONE = ['#contractors', '#materials', '#recs'];
-  function goneHome() { if (GONE.indexOf(location.hash) >= 0) history.replaceState(null, '', '#overview'); }
+  // Removed sections: their old URLs go where their content lives now. أداء المقاولين، المواد المستخدمة،
+  // التوصيات الاستباقية → the home screen; التنبيهات المبكرة → the risk map (its table is in the map's side
+  // panel); النموذج والبيانات → عن المنظومة (merged there).
+  var GONE = { '#contractors': '#overview', '#materials': '#overview', '#recs': '#overview', '#alerts': '#map', '#model': '#about' };
+  function goneHome() {
+    var to = Object.prototype.hasOwnProperty.call(GONE, location.hash) ? GONE[location.hash] : null;
+    if (!to) return;
+    history.replaceState(null, '', to);
+    if (typeof route === 'function') route(false);
+    // The platform's router may already have started fading the old page out for the unknown hash; our
+    // route() above replaces its pending switch, so that fade (fill: forwards) would never be cancelled.
+    document.querySelectorAll('.view').forEach(function (v) { v.getAnimations().forEach(function (a) { a.cancel(); }); });
+  }
+  addEventListener('hashchange', goneHome, true);
   goneHome();
-  addEventListener('hashchange', goneHome);
+
+  // «الأسباب الجذرية» is shown as «لماذا تتكرر؟». The locked VIEWS line keeps its key; the label is set here,
+  // before the first paint, in the nav and in the entry the router reads for the page title.
+  (function () {
+    var NAME = 'لماذا تتكرر؟';
+    if (typeof VIEWS !== 'undefined') VIEWS.forEach(function (v) { if (v[0] === 'causes') v[1] = NAME; });
+    var s = nav && nav.querySelector('a[data-v="causes"] span');
+    if (s) s.textContent = NAME;
+    var t = document.getElementById('title');
+    if (t && location.hash === '#causes') t.textContent = NAME;
+    // The router placed the nav pill before the Rased entry was inserted and the label changed: place it again.
+    if (typeof pill === 'function') { pill(); requestAnimationFrame(pill); }
+  })();
+
+  /** A module import that retries a dropped connection up to 3 times (a fresh URL each time). */
+  function importRetry(url, tries) {
+    tries = tries == null ? 3 : tries;
+    return import(url).catch(function (e) {
+      if (tries <= 0) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 400 * (4 - tries)); })
+        .then(function () { return importRetry(url.split('?')[0] + '?retry=' + (4 - tries), tries - 1); });
+    });
+  }
 
   // Used by the twin drawer on the risk map (js/twin-map.js) to open the Rased section.
   window.__rasedOpenTwin = openTwin;
@@ -167,9 +200,9 @@
     var v = document.getElementById('v-map');
     if (twinLoading || typeof SEGS === 'undefined' || !v || !v.classList.contains('on')) return;
     twinLoading = true;
-    import(new URL('js/twin-map.js', ROOT).href).then(function (m) { return m.mount(LM); })
+    importRetry(new URL('js/twin-map.js', ROOT).href).then(function (m) { return m.mount(LM); })
       .then(function (api) { twinMap = api; })
-      .catch(function (e) { console.warn('twin layer unavailable', e); });
+      .catch(function (e) { twinLoading = false; console.warn('twin layer unavailable', e); });
   }
 
   function read(key, fallback) {
@@ -183,12 +216,20 @@
     });
   }
   function hasCard(id) { var m = read(CARDS, {}); return !!(m && m[id]); }
-  function approve(id) {
-    var a = read(KEY, []);
-    if (!Array.isArray(a)) return;
-    a.forEach(function (r) { if (r && r.id === id) { r.approval = 'approved'; r.approved_at = new Date().toISOString(); } });
-    try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { /* storage unavailable */ }
-    lastSig = ''; sync();
+  // Approval names the approver and is sealed into the case's audit trail (js/audit.js) before the report changes.
+  function approve(id, name) {
+    var at = new Date().toISOString();
+    return importRetry(new URL('js/audit.js', ROOT).href).then(function (audit) {
+      audit.setInspectorName(name);
+      return audit.record(id, { step: 'approve', at: at, by: name, detail_ar: 'اعتمد البلاغ من خريطة المخاطر في صاهود' });
+    }).catch(function () { return null; }).then(function (chain) {
+      var a = read(KEY, []);
+      if (!Array.isArray(a)) return chain;
+      a.forEach(function (r) { if (r && r.id === id) { r.approval = 'approved'; r.approved_at = at; r.approved_by = name; } });
+      try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { /* storage unavailable */ }
+      lastSig = ''; sync();
+      return chain;
+    });
   }
   function el(tag, text, attrs) {
     var n = document.createElement(tag);
@@ -222,12 +263,24 @@
       });
       row.appendChild(tl);
     }
-    if (!ok) {
-      var b = el('button', 'اعتماد', { type: 'button', style: 'font:inherit;padding:2px 12px;border-radius:6px;border:1px solid #7A6F60;background:#F1E8D7;cursor:pointer' });
-      b.addEventListener('click', function () { approve(r.id); });
-      row.appendChild(b);
-    }
     box.appendChild(row);
+    if (ok && r.approved_by) box.appendChild(el('div', 'اعتمده: ' + r.approved_by, { style: 'color:#6B655C' }));
+    if (!ok) {
+      // The approver's name goes into the audit trail; no name, no approval.
+      var f = el('div', null, { style: 'display:flex;gap:6px;align-items:center;margin-top:6px' });
+      var nameIn = el('input', null, { type: 'text', 'aria-label': 'اسم المعتمِد', placeholder: 'اسم المعتمِد', maxlength: '80', autocomplete: 'name',
+        style: 'font:inherit;min-width:0;flex:1;padding:2px 8px;border-radius:6px;border:1px solid #7A6F60' });
+      try { nameIn.value = (localStorage.getItem('rased.inspector.v1') || '').trim(); } catch (e) { /* storage unavailable */ }
+      var b = el('button', 'اعتماد', { type: 'button', style: 'font:inherit;padding:2px 12px;border-radius:6px;border:1px solid #7A6F60;background:#F1E8D7;cursor:pointer' });
+      var msg = el('div', null, { style: 'color:#B42318', 'aria-live': 'polite' });
+      b.addEventListener('click', function () {
+        var n = nameIn.value.trim();
+        if (!n) { msg.textContent = 'اكتب اسم المعتمِد؛ يُسجَّل في سجل التدقيق.'; nameIn.focus(); return; }
+        b.disabled = true; approve(r.id, n);
+      });
+      f.appendChild(nameIn); f.appendChild(b);
+      box.appendChild(f); box.appendChild(msg);
+    }
     return box;
   }
   function pin(r) {
@@ -254,7 +307,7 @@
   setInterval(sync, 1500);
   // Real data across the page (js/real-page.js): replaces what the platform's locked code would show from
   // simulated inputs, right after the page's own scripts. Small; runs on every section.
-  import(new URL('js/real-page.js', ROOT).href).catch(function (e) { console.warn('real data module unavailable', e); });
+  importRetry(new URL('js/real-page.js', ROOT).href).catch(function (e) { console.warn('real data module unavailable', e); });
   // Opening the risk map: mount the twin right after the platform's own switch (route() fades for ~180 ms).
   addEventListener('hashchange', function () { if (location.hash === '#map') setTimeout(sync, 400); });
   window.addEventListener('storage', function (e) { if (e.key === KEY) { lastSig = ''; sync(); } });

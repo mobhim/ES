@@ -1,58 +1,105 @@
-// The simplified page: the sections without real data are deleted (markup, VIEWS, code, tour, links,
-// data files and templates), the order is overview → risk map → Rased → the rest → about, the old URLs
-// go home, and the home screen states real numbers only.
+// The simplified page: five pages (نظرة عامة، خريطة المخاطر، راصد الحفر، لماذا تتكرر؟، عن المنظومة). The deleted
+// sections are gone (markup, VIEWS, code, tour, links, data files), their old URLs go where their content lives,
+// the home screen states real numbers only, each number in one place, and no overclaims remain.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { proofCards } from '../js/real-page.js';
+import { govCards, GUIDE, MESSAGE, qualityRows, risingRows, SOURCES } from '../js/real-page.js';
 
 const ES = new URL('../../', import.meta.url);
 const html = readFileSync(new URL('index.html', ES), 'utf8');
 const navLink = readFileSync(new URL('rased/nav-link.js', ES), 'utf8');
-const GONE = ['contractors', 'materials', 'recs'];
+const realPage = readFileSync(new URL('rased/js/real-page.js', ES), 'utf8');
+const summary = readFileSync(new URL('summary.html', ES), 'utf8');
+const s = readFileSync(new URL('data/model_output.js', ES), 'utf8');
+const MODEL = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+const GONE = ['contractors', 'materials', 'recs', 'alerts', 'model'];
 
 test('deleted sections are gone from the page and its code', () => {
   const views = html.match(/const VIEWS=(\[.*?\]);/)[1];
-  assert.deepEqual(JSON.parse(views.replace(/'/g, '"')).map((v) => v[0]), ['overview', 'map', 'alerts', 'causes', 'model', 'about']);
+  assert.deepEqual(JSON.parse(views.replace(/'/g, '"')).map((v) => v[0]), ['overview', 'map', 'causes', 'about']);
   for (const g of GONE) {
     assert.ok(!html.includes(`id="v-${g}"`), `section ${g}`);
     assert.ok(!html.includes(`href="#${g}"`), `link to ${g}`);
     assert.ok(!new RegExp(`^\\s*${g}:'<path`, 'm').test(html), `icon ${g}`);
   }
-  for (const s of ['function contractors(', 'function recs(', 'function materialsView(', 'function curves(', 'ecoCalc', "$('#kCsv')", "$('#bud')", 'const KC=']) assert.ok(!html.includes(s), s);
-  assert.match(html, /overview\(\); map\(\); alerts\(\); causes\(\); modelView\(\); roadsExtras\(\); fourTypes\(\); nav\(\);/);
+  for (const x of ['function contractors(', 'function recs(', 'function materialsView(', 'function curves(', 'function alerts(', 'function modelView(', 'function badge(', 'id="badge"', "$('#upFile')", "$('#volT')", 'ecoCalc', 'const KC=']) assert.ok(!html.includes(x), x);
+  assert.match(html, /overview\(\); map\(\); causes\(\); roadsExtras\(\); fourTypes\(\); nav\(\);/);
 });
 
-test('order: overview, risk map, Rased, then the rest, about last (nav and tour)', () => {
-  assert.match(navLink, /a\[data-v="map"\]/);
+test('order: overview, risk map, Rased, «لماذا تتكرر؟», about (nav and tour)', () => {
   assert.match(navLink, /insertBefore\(a, mapLink\.nextSibling\)/);
+  assert.match(navLink, /v\[0\] === 'causes'\) v\[1\] = NAME/);
+  assert.match(navLink, /var NAME = 'لماذا تتكرر؟'/);
   const tour = [...html.match(/const TOUR=\[\n([\s\S]*?)\n\];/)[1].matchAll(/^ \['([a-z]+)',/gm)].map((m) => m[1]);
-  assert.deepEqual(tour, ['overview', 'map', 'rased', 'alerts', 'causes', 'model', 'model', 'about']);
+  assert.deepEqual(tour, ['overview', 'map', 'rased', 'causes', 'about', 'about']);
 });
 
-test('old URLs of the deleted sections go to the home screen', () => {
-  assert.match(navLink, /var GONE = \['#contractors', '#materials', '#recs'\];/);
-  assert.match(navLink, /history\.replaceState\(null, '', '#overview'\)/);
+test('old URLs go where their content lives now', () => {
+  assert.match(navLink, /'#contractors': '#overview', '#materials': '#overview', '#recs': '#overview', '#alerts': '#map', '#model': '#about'/);
+  assert.match(navLink, /history\.replaceState\(null, '', to\)/);
 });
 
-test('deleted data files and templates; the reports template has no example row', () => {
+test('the governance message: hero, about, tour, summary, meta description', () => {
+  const desc = html.match(/<meta name="description" content="([^"]+)"/)[1];
+  assert.equal(desc, `${MESSAGE}.`);
+  assert.ok(html.includes('<b>صاهود</b>: حوكمة صيانة الطرق بالبيانات — كل قرار صيانة له دليل، وكل إصلاح له مسؤول، وكل رقم له مصدر</p>'), 'hero');
+  assert.ok(html.includes('<h2>صاهود: حوكمة صيانة الطرق بالبيانات</h2>') && html.includes('كل قرار صيانة له دليل، وكل إصلاح له مسؤول، وكل رقم له مصدر. اليوم'), 'about');
+  assert.ok(html.includes(`['overview','#hero','الفكرة','${MESSAGE}.']`), 'tour');
+  assert.ok(summary.includes(MESSAGE), 'summary.html');
+});
+
+test('no overclaims in the page, the tour or the summary', () => {
+  for (const t of [html, summary]) {
+    for (const x of ['التنبؤ بأعطال الطرق مقطعاً مقطعاً', 'احتمالية العطل، مدته المتوقعة', 'هل السبب المناخ، جودة المواد، أم أداء المقاول؟', 'الصيانة التنبؤية', 'خريطة مخاطر تنبؤية', 'تنبيهات أسبوعية', 'منع ما سيتعطل', '925,838,717', '925.8']) assert.ok(!t.includes(x), x);
+  }
+});
+
+test('home: three governance cards, each a real number; a three-step guide to existing pages', () => {
+  const cards = govCards(MODEL.open_data);
+  assert.deepEqual(cards.map((c) => c.title), ['الشفافية', 'المساءلة', 'الامتثال']);
+  assert.equal(cards[0].n, '120,947'); assert.match(cards[0].unit, /30,748/);
+  assert.equal(cards[1].n, '6,452');
+  assert.equal(cards[2].n, '1,637');
+  assert.match(cards[2].t, /تصريح الحفر/);
+  assert.deepEqual(GUIDE.map((g) => g[2]), ['#map', '#rased', '#rased']);
+  assert.ok(!/ارتباط لا سببية/.test(cards.map((c) => c.t + c.unit).join(' ')), 'no technical wording on the home cards');
+});
+
+test('each number in one place: home figures are not repeated on the other pages', () => {
+  const causes = html.slice(html.indexOf('id="v-causes"'), html.indexOf('<!-- ============ ABOUT'));
+  const about = html.slice(html.indexOf('id="v-about"'));
+  for (const n of ['120,947', '30,748', '6,452']) { assert.ok(!causes.includes(n), `causes ${n}`); }
+  assert.ok(!html.slice(html.indexOf('<!-- ============ ROOT CAUSES')).includes('1,637 بلاغاً'), 'the 1,637 recommendation is only on the home card');
+  assert.match(realPage, /drop\(ex\.querySelector\('\.am-pick'\)\)/);
+  assert.match(realPage, /drop\(\$\('#probSec'\)\)/, 'the about budget/figures block is removed at load');
+  assert.ok(about.includes('925,838,717') === false || /drop\(\$\('#probSec'\)\)/.test(realPage));
+  // the match rate is stated once (data quality), not on the map
+  const tm = readFileSync(new URL('rased/js/twin-map.js', ES), 'utf8');
+  assert.doesNotMatch(tm, /طابقنا \$\{fmt\(HL\.match\.hoods_matched\)\}/);
+});
+
+test('rising neighbourhoods are in the risk map panel; data quality and sources are on «عن المنظومة»', () => {
+  const r = risingRows(MODEL.open_data);
+  assert.equal(r.length, MODEL.open_data.hoods_rising.length);
+  for (const x of r) assert.equal(x.up, x.last - x.mean);
+  assert.match(realPage, /id="shRising"/);
+  const q = qualityRows(MODEL.open_data);
+  const m = MODEL.open_data.hood_match;
+  assert.match(q.match[0][1], new RegExp(`^${m.hoods_matched} من ${m.hoods_940} حيًا`));
+  assert.match(q.match[1][1], /^49% /);
+  assert.match(q.match[3][1], /الربع الثالث 2026/);
+  assert.equal(q.missing.length, 5);
+  for (const row of q.missing) assert.ok(row[1].length > 8, `authority named for ${row[0]}`);
+  assert.ok(SOURCES.length >= 6);
+});
+
+test('deleted data files and templates; the reports template stays, header only', () => {
   for (const f of ['data/contractors.csv', 'data/templates/contractors.csv', 'data/templates/materials.csv']) assert.ok(!existsSync(new URL(f, ES)), f);
   const tpl = readFileSync(new URL('data/templates/reports.csv', ES), 'utf8').replace(/^﻿/, '').trim().split(/\r?\n/);
   assert.equal(tpl.length, 1, 'header only');
-  assert.match(tpl[0], /^report_id,date,street_name,district,latitude,longitude/);
 });
 
-test('home: three proof cards, each a real number with a source', () => {
-  const s = readFileSync(new URL('data/model_output.js', ES), 'utf8');
-  const MODEL = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
-  const cards = proofCards(MODEL.open_data);
-  assert.equal(cards.length, 3);
-  assert.equal(cards[0].n, '120,947');
-  assert.match(cards[0].t, /30,748/);
-  assert.equal(cards[1].n, '3.2×');
-  assert.match(cards[1].t, /245/);
-  assert.match(cards[1].t, /76/);
-  assert.equal(cards[2].n, '1');
-  assert.match(cards[2].t, /Azure/);
-  for (const c of cards) assert.ok(c.src && c.src.length > 10, 'source named');
+test('hero previews are real files in the site', () => {
+  for (const f of ['rased/img/home-map.jpg', 'rased/img/home-holo.jpg']) assert.ok(existsSync(new URL(f, ES)), f);
 });

@@ -368,3 +368,35 @@
   --font: var(--sh-font-ui); --stable: var(--sh-text-muted);
 }
 :root[data-theme="light"] #v-rased{ --yellow: #AD7A05; --orange: #C8600F; --red: #C8373C; --green: #1E7F55; }
+
+/* ---------- PDF report (js/report-pdf.js): hidden on screen; while html.rased-printing it is the only child of
+   <body> that prints. Same approach and identity as the twin's evidence report (css/twin.css): Dark Qasr Brown. */
+.rs-print{display: none;}
+@media print {
+  html.rased-printing body > :not(.rs-print){display: none !important;}
+  html.rased-printing body{background: #2A1F17 !important; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact;}
+  html.rased-printing .rs-print{display: block; padding: 14mm 15mm; direction: rtl; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background: #2A1F17; color: #F1E8D7; font: 400 10.5pt/1.65 "IBM Plex Sans Arabic", Inter, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;}
+  html.rased-printing .rs-print h1{font-size: 20pt; color: #DFC7A2; margin: 2pt 0 4pt;}
+  html.rased-printing .rs-print h2{font-size: 12.5pt; color: #DFC7A2; margin: 12pt 0 4pt; border-bottom: 1px solid #524032; padding-bottom: 2pt; break-after: avoid;}
+  html.rased-printing .rs-print p{margin: 2pt 0;}
+  html.rased-printing .rs-print .rs-brand{letter-spacing: .02em; color: #BDB1A1; margin: 0;}
+  html.rased-printing .rs-print .ev{color: #BDB1A1; font-size: 9pt;}
+  html.rased-printing .rs-print .figs{display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; align-items: start; break-inside: avoid;}
+  html.rased-printing .rs-print figure{margin: 0;}
+  html.rased-printing .rs-print figure:only-child{grid-column: 1 / -1;}
+  html.rased-printing .rs-print img{display: block; inline-size: 100%; max-block-size: 78mm; object-fit: contain; border: 1px solid #524032; border-radius: 3pt; background: #1E1610;}
+  html.rased-printing .rs-print figcaption{color: #BDB1A1; font-size: 8.5pt; margin-top: 2pt;}
+  html.rased-printing .rs-print table{border-collapse: collapse; inline-size: 100%; break-inside: avoid;}
+  html.rased-printing .rs-print th, html.rased-printing .rs-print td{border: 0; border-bottom: 1px solid #524032; padding: 2.5pt 4pt; text-align: start; font-weight: 400; block-size: auto;}
+  html.rased-printing .rs-print th{color: #BDB1A1; inline-size: 35%;}
+  html.rased-printing .rs-print td{font-family: Inter, "IBM Plex Sans Arabic", sans-serif; font-variant-numeric: tabular-nums;}
+  html.rased-printing .rs-print ol.audit{margin: 0; padding-inline-start: 14pt;}
+  html.rased-printing .rs-print ol.audit li{margin-bottom: 4pt; break-inside: avoid;}
+  html.rased-printing .rs-print .hash{font: 400 7.5pt/1.4 "IBM Plex Mono", monospace; color: #BDB1A1; text-align: left; overflow-wrap: anywhere;}
+  html.rased-printing .rs-print .sign{break-inside: avoid;}
+  html.rased-printing .rs-print .sign p{display: flex; gap: 8pt; align-items: end; margin: 9pt 0;}
+  html.rased-printing .rs-print .sign .line{flex: 1; border-bottom: 1px solid #DFC7A2; block-size: 1.2em;}
+  html.rased-printing .rs-print footer{margin-top: 14pt; color: #BDB1A1; font-size: 8.5pt;}
+}

@@ -16,6 +16,7 @@
 // Lines use a canvas renderer with Leaflet's per-zoom simplification; taps are hit-tested.
 import * as T from './twin.js';
 import * as C from './twin-map-core.js';
+import * as audit from './audit.js';
 
 const ROOT = new URL('../', import.meta.url); // …/rased/
 const BASE_KEY = 'sahood.twin.basemap.v2'; // v2: satellite is the default (a remembered choice is kept)
@@ -36,9 +37,17 @@ function el(tag, attrs = {}, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return n;
 }
-const css = (href, key) => {
+// A dropped connection (reset) on a layer file is retried up to 3 times before the layer gives up.
+const RETRIES = 3;
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const css = (href, key, tries = RETRIES) => {
   if (document.head.querySelector(`link[data-${key}]`)) return Promise.resolve();
-  return new Promise((ok) => { const l = el('link', { rel: 'stylesheet', href, [`data-${key}`]: '' }); l.onload = l.onerror = ok; document.head.append(l); });
+  return new Promise((ok) => {
+    const l = el('link', { rel: 'stylesheet', href, [`data-${key}`]: '' });
+    l.onload = ok;
+    l.onerror = () => { l.remove(); if (tries > 0) wait(300 * (RETRIES - tries + 1)).then(() => css(href, key, tries - 1)).then(ok); else ok(); };
+    document.head.append(l);
+  });
 };
 const NF = new Intl.NumberFormat('en-US');
 const fmt = (v) => (v == null ? '—' : NF.format(Math.round(v)));
@@ -70,7 +79,7 @@ export async function mount(LM) {
   M = LM;
   await Promise.all([css(new URL('css/twin.css', ROOT).href, 'twin-css'), css(new URL('css/twin-map.css', ROOT).href, 'twin-map-css')]);
   D = await T.load();
-  const get = async (f) => { const r = await fetch(new URL(`twin/v1/${D.base}${f}`, ROOT), { cache: 'no-cache' }); if (!r.ok) throw new Error(`${f} ${r.status}`); return r.json(); };
+  const get = async (f) => { const r = await T.fetchRetry(new URL(`twin/v1/${D.base}${f}`, ROOT), { cache: 'no-cache' }); if (!r.ok) throw new Error(`${f} ${r.status}`); return r.json(); };
   [LY, HL] = await Promise.all([get('map-layer.json'), get('hoods-940.json')]);
   S.quarter = HL.quarters.indexOf(HL.partial) > 0 ? HL.quarters.indexOf(HL.partial) - 1 : HL.quarters.length - 1;
   S.base = store.get(BASE_KEY) === 'light' ? 'light' : 'imagery';
@@ -428,7 +437,8 @@ function control() {
         leg.replaceChildren(...C.legend(S.mode).filter((c) => !(hoodMode && c === C.NONE)).map((c) => el('li', {},
           el('span', { class: `twm-sw${c === C.NONE ? ' none' : ''}${c.key === 'h0' ? ' zero' : ''}`, style: `--c:${c.color}` }), el('span', { text: c.ar }))));
         note.textContent = C.MODES[S.mode].note_ar + (hoodMode && HL.quarters[S.quarter] === HL.partial ? ' هذا الربع منشور ناقصًا.' : '');
-        src.textContent = `${HL.source_ar}. طابقنا ${fmt(HL.match.hoods_matched)} حيًا من ${fmt(HL.match.hoods_940)} بحدود أو مواقع OpenStreetMap، فيها ${Math.round(HL.match.rate_reports * 100)}% من بلاغات الطرق المسجّلة بحي.`;
+        // One source line on the map; the match rate is stated once, in «جودة البيانات» on «عن المنظومة».
+        src.textContent = `${HL.source_ar}. نسبة مطابقة الأحياء في «جودة البيانات» على صفحة «عن المنظومة».`;
         src.hidden = false;
       };
       this.sync();
@@ -636,9 +646,14 @@ export function openReport(rep, cardUrl) {
   const go = seg ? el('button', { type: 'button', class: 'btn small', text: 'افتح المقطع في التوأم', onclick: () => openAsset(D.ids.findIndex((x) => x[0] === seg.id)) }) : null;
   const toRased = el('a', { href: '#rased', class: 'btn ghost small', text: 'افتح التقرير في راصد' });
   toRased.addEventListener('click', (e) => { e.preventDefault(); window.__rasedOpenCard?.(rep.id); });
+  // The case's audit trail on this device (js/audit.js), checked hash by hash.
+  const chain = audit.load(rep.id), trail = el('div', { class: 'twm-audit' });
+  if (chain.length) audit.verify(chain).then((v) => trail.replaceChildren(audit.timelineEl(chain, v)));
+  else trail.append(el('p', { class: 'muted small', text: 'لا سجل تدقيق لهذا البلاغ على هذا الجهاز.' }));
   const d = openDrawer('بلاغ من راصد', rep.title_ar || 'بلاغ',
     cardUrl ? el('img', { class: 'twm-cardimg', src: cardUrl, alt: 'بطاقة تقرير الحفرة' }) : el('p', { class: 'muted', text: 'لا بطاقة محفوظة لهذا البلاغ على هذا الجهاز.' }),
     el('p', { class: 'muted small', text: real ? (seg ? 'الموقع حقيقي (GPS) ويقع على مقطع في التوأم.' : 'الموقع حقيقي لكنه لا يطابق مقطعًا في التوأم ضمن 40 م.') : 'الموقع تجريبي، فلا يُربط بمقطع في التوأم.' }),
+    trail,
     el('div', { class: 'row' }, go, toRased));
   d.dataset.kind = 'report';
   if (Number.isFinite(rep.lat) && Number.isFinite(rep.lon)) keepInView([rep.lat, rep.lon]);

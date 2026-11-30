@@ -253,7 +253,8 @@
     <p class="h3" id="cardDlgTitle">بطاقة البلاغ</p>
     <img id="cardDlgImg" alt="بطاقة تقرير الفحص" hidden>
     <p class="muted" id="cardDlgNone" hidden>لا بطاقة محفوظة لهذا البلاغ على هذا الجهاز.</p>
-    <div class="row"><button type="button" class="btn primary" id="cardDlgClose">إغلاق</button></div>
+    <div id="cardDlgAudit"></div>
+    <div class="row"><button type="button" class="btn" id="cardDlgPdf" hidden>تقرير PDF</button><button type="button" class="btn primary" id="cardDlgClose">إغلاق</button></div>
   </dialog>
 
   <dialog class="code-dlg" id="consentDlg" aria-labelledby="consentTitle" aria-describedby="consentBody">
@@ -311,6 +312,12 @@
     <div id="cardSlot"></div>
     <figcaption id="cardStatus" aria-live="polite"></figcaption>
   </figure>
+  <div id="auditSlot" aria-live="polite"></div>
+
+  <div class="field insp">
+    <label for="inspName">اسم المفتّش (يُسجَّل في سجل التدقيق)</label>
+    <input id="inspName" type="text" autocomplete="name" maxlength="80">
+  </div>
 
   <div class="loc">
     <button type="button" class="btn" id="locBtn">
@@ -324,6 +331,7 @@
     <button type="button" class="btn primary" id="shareBtn" hidden>
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v8h14v-8"/></svg><span>مشاركة</span>
     </button>
+    <button type="button" class="btn" id="dlPdf">تقرير PDF</button>
     <button type="button" class="btn" id="dlCard">بطاقة التقرير PNG</button>
     <button type="button" class="btn" id="dlJson">ملف التقرير JSON</button>
     <button type="button" class="btn" id="dlOverlay">الصورة المحلّلة PNG</button>
@@ -347,6 +355,8 @@
   </div>
 </section>
 </main>
+<!-- the PDF report (js/report-pdf.js): hidden on screen, printed alone -->
+<div class="rs-print" id="rsPrint" aria-hidden="true"></div>
 
 <section class="rview" id="mapView" aria-labelledby="h-map" hidden>
   <h1 class="h2" id="h-map" tabindex="-1">البلاغات على خريطة الأحساء</h1>
@@ -398,6 +408,10 @@
       <label for="coMix">كمية الخلطة المستعملة (كغ، اختياري)</label>
       <input id="coMix" type="number" inputmode="decimal" min="0" max="20000" step="1" dir="ltr">
     </div>
+  </div>
+  <div class="field">
+    <label for="coName">اسم من يسجّل الإغلاق (يُسجَّل في سجل التدقيق)</label>
+    <input id="coName" type="text" autocomplete="name" maxlength="80">
   </div>
   <div class="row"><button type="button" class="btn primary" id="coSubmit">أغلق البلاغ وقارن</button></div>
   <p class="error" id="coErr" role="alert" hidden></p>

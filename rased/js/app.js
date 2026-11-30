@@ -10,7 +10,8 @@ import { classifyRange, SEVERITY_AR, TREATMENT } from './rules.js';
 import { loadCosts, estimateCost } from './cost.js';
 import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } from './scale.js';
 import { ALAHSA_CREDIT, ALAHSA_DEMOS, DEMOS, loadLocalDemos, loadVppDemos, VPP_CREDIT, demoSource } from './demo.js';
-import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor } from './report.js';
+import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor, reportTexts } from './report.js';
+import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR } from './plausibility.js';
 import { groundFactors } from './rectify.js';
@@ -44,8 +45,36 @@ const state = {
   depthFor: null, depth: null, metric: null, metricFor: null,
   result: null, severity: null, scale: null, estimate: null, metrics: null, gps: null,
   reportId: null, createdAt: null, cardBlob: null, viewer: null, busy: false,
+  // Audit trail (js/audit.js): steps as they happen; sealed with SHA-256 for display/export, stored on save.
+  auditEvents: [], auditChain: [], savedChain: null,
   timings: {},
 };
+
+// ---------------------------------------------------------------- audit trail
+const timesAr = (n) => (n === 2 ? 'مرتين' : n <= 10 ? `${n} مرات` : `${n} مرة`);
+function auditNote(step, detail_ar, data = null) {
+  state.auditEvents.push({ step, at: new Date().toISOString(), detail_ar, data });
+  refreshAudit();
+}
+/** An inspector edit; repeated edits of the same kind in a row are one step with a count and the last time. */
+function auditEdit(kind, base) {
+  const ev = state.auditEvents, last = ev[ev.length - 1], at = new Date().toISOString();
+  if (last?.step === 'edit' && last.data?.kind === kind) {
+    last.at = at; last.data.times += 1; last.detail_ar = `${base} (${timesAr(last.data.times)})`;
+  } else ev.push({ step: 'edit', at, detail_ar: base, data: { kind, times: 1 } });
+  refreshAudit();
+}
+let auditSeq = 0;
+async function refreshAudit() {
+  const seq = ++auditSeq;
+  if (!state.reportId) return;
+  const by = audit.inspectorName() || null;
+  const chain = state.savedChain || await audit.seal(state.reportId, state.auditEvents.map((e) => ({ ...e, by })));
+  if (seq !== auditSeq) return;
+  state.auditChain = chain;
+  const slot = $('#auditSlot');
+  if (slot && state.step === 'send') slot.replaceChildren(audit.timelineEl(chain, await audit.verify(chain), { pending: !state.savedChain }));
+}
 
 // ---------------------------------------------------------------- timing
 // Wall-clock per stage, in ms. Durations only: no image content ever goes into this.
@@ -99,6 +128,9 @@ async function takePhoto(file, demo = null, sensor = null) {
       depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
       privacy: null, privacyPromise: null, blurBoxes: [], publicCanvas: null,
       timings: { photo_decode: Math.round(now() - t0) },
+      reportId: null, createdAt: null, auditChain: [], savedChain: null, saved: null,
+      auditEvents: [{ step: 'capture', at: new Date().toISOString(), data: { photo_sha256: p.sha256 || null },
+        detail_ar: demo ? `صورة مثال منشورة · ${demoSource(demo).ar}` : 'صورة أُدخلت على هذا الجهاز' }],
     });
     $('#demoFlag').hidden = !demo;
     if (demo) $('#demoFlagText').textContent = `عرض تجريبي · ${demoSource(demo).ar}`;
@@ -413,7 +445,7 @@ function onPointerUp() {
   if (tool === 'blur') {
     const d = state.blurDraft;
     state.blurDraft = null;
-    if (d && d.w >= 12 && d.h >= 12) { state.blurBoxes.push(d); state.publicCanvas = null; renderPrivacyNote(); }
+    if (d && d.w >= 12 && d.h >= 12) { state.blurBoxes.push(d); state.publicCanvas = null; renderPrivacyNote(); auditEdit('blur', 'أضاف المفتّش منطقة طمس للخصوصية'); }
     drawStage();
     return;
   }
@@ -422,6 +454,10 @@ function onPointerUp() {
     Object.assign(state, { box: prev.box, boxSource: prev.src, boxScore: prev.score });
   }
   if (tool === 'ref' && state.ref && Math.hypot(state.ref.x2 - state.ref.x1, state.ref.y2 - state.ref.y1) < 8) state.ref = null;
+  if (tool === 'box' && state.box && state.box !== prev.box) {
+    auditEdit('box', state.boxSource === 'auto_adjusted' ? 'عدّل المفتّش الإطار المقترح تلقائيًا' : prev.box ? 'عدّل المفتّش إطار الحفرة' : 'حدّد المفتّش إطار الحفرة');
+  }
+  if (tool === 'ref' && state.ref) auditEdit('ref', 'رسم المفتّش مرجع القياس');
   if (CALIB && tool === 'box' && state.box && !state.ref) setTool('ref');
   else if (tool === 'box') setTool('box');
   drawStage();
@@ -621,6 +657,11 @@ async function runAnalysis() {
     await markStage('mesh', 0.95);
     setStep('review', false);
     await renderReview();
+    {
+      const T = reportTexts(reportState()), md = state.metrics?.max_depth_cm;
+      auditNote('measure', `قياس على الجهاز: ${T.title} · أقصى عمق ${T.cells[0][1]}${T.cells[0][1] === 'غير مقيس' || T.cells[0][1] === '—' ? '' : ' سم'}`,
+        { box_source: state.boxSource || null, max_depth_cm: md ? [md.lo, md.mid, md.hi].map((v) => Math.round(v * 10) / 10) : null, lower_bound: !!md?.lowerBound, hidden: state.gate?.hidden || [] });
+    }
     await markStage('mesh', 1, 'اكتمل التحليل');
     state.timings.analysis_total = Math.round(now() - tStart);
     renderTimings();
@@ -694,6 +735,8 @@ async function onSurfaceToggle(key, on) {
   state.surface = { ...state.surface, [key]: on, [`${key}ByUser`]: true };
   applySurfaceState();
   await renderReview();
+  const what = key === 'inPatch' ? 'داخل ترقيع سابق' : 'تجويف تحت السطح';
+  auditNote('edit', on ? `علّم المفتّش: ${what}` : `أزال المفتّش علامة: ${what}`, { kind: `surface_${key}`, on });
 }
 
 function prefixed(p, o) { const out = {}; for (const [k, v] of Object.entries(o || {})) out[p + k] = Math.round(v); return out; }
@@ -1073,6 +1116,7 @@ async function replayAgent() {
   $('#agentText').textContent = a.narrative_ar;
   $('#agentMeta').textContent = `عرض تجريبي: جولة الوكيل مسجّلة مسبقًا (${golden.meta.recorded}) وتُعاد بلا خادم · ${a.steps.length} أدوات`
     + (gated ? ' · خطوة القياس معروضة بقاعدة المعقولية الحالية' : '');
+  auditNote('agent', a.decision_ar || 'تقرير الوكيل', { source_ar: $('#agentMeta').textContent, recorded: true });
   renderTrail();
   $('#tlSource').textContent = 'بواسطة الوكيل الذكي (تسجيل محفوظ في العرض التجريبي)';
   btn.disabled = false;
@@ -1117,6 +1161,7 @@ async function runAgent() {
     const src = a.narrative_source === 'llm' ? 'صياغة النموذج، وكل رقم فيها تحقّق الخادم أنه من نتائج الأدوات'
       : 'صياغة ثابتة من نتائج الأدوات' + (a.flags.includes('narrative_replaced') ? ' (رُفضت صياغة النموذج لأنها لم تطابق الأدوات)' : '');
     $('#agentMeta').textContent = `${src} · ${providerAr(a)} · ${a.steps.length} أدوات · ${fmt(state.timings.agent_roundtrip / 1000, 1)} ث`;
+    auditNote('agent', a.decision_ar || 'تقرير الوكيل', { source_ar: $('#agentMeta').textContent, job_id: a.job_id || null });
     if (a.decision === 'retake' && a.retake_ar?.length) {
       const items = a.retake_ar.map((t) => { const li = document.createElement('li'); li.append(icon('alert'), document.createTextNode(t)); return li; });
       $('#retake').replaceChildren(...items);
@@ -1189,6 +1234,40 @@ async function prepareSend() {
   $('#cardSlot').replaceChildren(img);
   $('#cardStatus').textContent = '';
   $('#shareBtn').hidden = !(navigator.canShare && navigator.canShare({ files: [new File([state.cardBlob], 'r.png', { type: 'image/png' })] }));
+  $('#inspName').value = audit.inspectorName();
+  refreshAudit();
+}
+
+// ---------------------------------------------------------------- PDF report (js/report-pdf.js)
+/** A canvas as a JPEG object URL, at most `max` px on its long side (drawn first, so a WebGL frame is kept). */
+function canvasUrl(src, max) {
+  const k = Math.min(1, max / Math.max(src.width, src.height));
+  const c = document.createElement('canvas'); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob((b) => ok(b ? URL.createObjectURL(b) : null), 'image/jpeg', 0.88));
+}
+/** The agent's own text and the source line shown under it, when the agent ran for this report. */
+const agentForPdf = () => (state.agent ? { decision_ar: state.agent.decision_ar, narrative_ar: state.agent.narrative_ar, source_ar: $('#agentMeta').textContent } : null);
+/** The compact words of the report, kept with a saved report so its PDF can be printed later from the card. */
+function pdfTexts() {
+  const T = reportTexts(reportState());
+  return { ...T, cells: T.cells.map((c) => [...c]) };
+}
+async function exportPdf() {
+  if (!state.result) return;
+  const btn = $('#dlPdf'); btn.disabled = true;
+  try {
+    const { pdfModel, printCase } = await import('./report-pdf.js');
+    const photo = await canvasUrl(await publicPhoto(), 1400);
+    let holo = null;
+    const v = state.viewer;
+    if (v?.holo) { const prev = v.mode; v.setMode('holo'); holo = await canvasUrl(v.snapshot(), 1000); v.setMode(prev); }
+    await refreshAudit();
+    const chain = state.auditChain;
+    const M = pdfModel({ id: state.reportId, createdAt: state.createdAt, texts: pdfTexts(), gps: state.gps, agent: agentForPdf(),
+      chain, verdict: await audit.verify(chain), images: { photo, holo }, saved: !!state.savedChain });
+    await printCase($('#rsPrint'), M);
+  } finally { btn.disabled = false; }
 }
 
 function reportState() {
@@ -1212,7 +1291,8 @@ function download(blob, name) {
 }
 
 function reportJSON() {
-  return new Blob([JSON.stringify(buildReport(reportState()), null, 2)], { type: 'application/json' });
+  // The audit trail goes with the report: every step sealed with SHA-256 over the previous one (js/audit.js).
+  return new Blob([JSON.stringify({ ...buildReport(reportState()), audit_trail: state.auditChain || [] }, null, 2)], { type: 'application/json' });
 }
 
 async function share() {
@@ -1380,6 +1460,7 @@ function init() {
   new ResizeObserver(() => drawStage()).observe(stage.canvas);
   $('#clearMarks').addEventListener('click', () => {
     if (state.tool === 'blur') { state.blurBoxes = []; state.publicCanvas = null; renderPrivacyNote(); drawStage(); return; }
+    if (state.box || state.ref) auditEdit('clear', 'مسح المفتّش التحديد');
     state.box = null; state.ref = null; setTool('box'); drawStage(); updateRunState();
   });
   $('#runBtn').addEventListener('click', runAnalysis);
@@ -1397,6 +1478,8 @@ function init() {
   $('#resetView').addEventListener('click', () => state.viewer?.resetView());
   $('#dlCard').addEventListener('click', () => state.cardBlob && download(state.cardBlob, `rased-${state.reportId.slice(0, 8)}-card.png`));
   $('#dlJson').addEventListener('click', () => download(reportJSON(), `rased-${state.reportId.slice(0, 8)}.json`));
+  $('#dlPdf').addEventListener('click', exportPdf);
+  $('#inspName').addEventListener('input', (e) => { audit.setInspectorName(e.target.value); if (!state.savedChain) refreshAudit(); });
   $('#dlPly').addEventListener('click', () => { const b = state.viewer?.toPLY(); if (b) download(b, `rased-${state.reportId.slice(0, 8)}.ply`); });
   $('#dlGlb').addEventListener('click', async () => { const b = await state.viewer?.toGLB(); if (b) download(b, `rased-${state.reportId.slice(0, 8)}.glb`); });
   $('#dlOverlay').addEventListener('click', () => $('#overlay').toBlob((b) => b && download(b, `rased-${state.reportId.slice(0, 8)}-overlay.png`), 'image/png'));
@@ -1462,6 +1545,19 @@ async function openCard(id) {
   } else {
     $('#cardDlgImg').hidden = true; $('#cardDlgNone').hidden = false;
   }
+  // The case's audit trail on this device, checked hash by hash.
+  const chain = audit.load(id), box = $('#cardDlgAudit');
+  if (chain.length) box.replaceChildren(audit.timelineEl(chain, await audit.verify(chain)));
+  else { const p = document.createElement('p'); p.className = 'muted small'; p.textContent = 'لا سجل تدقيق لهذا البلاغ على هذا الجهاز.'; box.replaceChildren(p); }
+  const pdf = $('#cardDlgPdf');
+  pdf.hidden = !rep?.texts;
+  pdf.onclick = async () => {
+    const { pdfModel, printCase } = await import('./report-pdf.js');
+    const c = audit.load(id);
+    const M = pdfModel({ id, createdAt: rep.created_at, texts: rep.texts, gps: { lat: rep.lat, lon: rep.lon, accuracy_m: rep.accuracy_m }, agent: rep.agent_pdf,
+      chain: c, verdict: await audit.verify(c), images: { card: $('#cardDlgImg').hidden ? null : $('#cardDlgImg').src }, saved: true });
+    await printCase($('#rsPrint'), M);
+  };
   if (!dlg.open) dlg.showModal();
 }
 
@@ -1501,6 +1597,11 @@ async function saveReport() {
   if (state.demo) { out.textContent = 'هذه صورة مثال، فلا تُحفظ بلاغًا على الخريطة. صوّر حفرة حقيقية بالجوال مع موقعك لحفظ بلاغ.'; return; }
   const loc = state.gps;
   if (!loc) { out.textContent = 'أضف موقعك أولًا (الزر أعلاه)، فالبلاغ يُحفظ على الخريطة بموقعه.'; $('#locBtn').focus(); return; }
+  // Governance: every saved case names who captured it (js/audit.js); the name is written into each step.
+  const name = $('#inspName').value.trim();
+  if (!name) { out.textContent = 'اكتب اسم المفتّش أولًا؛ يُسجَّل مع كل خطوة في سجل التدقيق.'; $('#inspName').focus(); return; }
+  if (state.savedChain) { out.textContent = 'حُفظ هذا البلاغ مسبقًا، وسجل تدقيقه مختوم.'; return; }
+  audit.setInspectorName(name);
   const m = state.metrics, sev = state.severity;
   const top = sev.top || sev.severity || null;
   const rep = {
@@ -1512,6 +1613,9 @@ async function saveReport() {
     // Only a real GPS fix may enter the digital twin; the demo spot never does.
     location_source: loc.demo ? 'demo' : 'gps', demo_location: !!loc.demo,
     approval: 'pending', // «بانتظار الاعتماد» until an inspector marks it «معتمد» on the SAHOOD risk map
+    inspector: name, accuracy_m: loc.accuracy_m ?? null,
+    // What the PDF prints later from the saved card (js/report-pdf.js): the same words as the card, nothing new.
+    texts: pdfTexts(), agent_pdf: agentForPdf(),
     estimate: {
       ...(m?.max_depth_cm ? { max_depth_cm: [m.max_depth_cm.lo, m.max_depth_cm.mid, m.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) } : {}),
       ...(state.cost ? { mix_kg: [Math.round(state.cost.mass_kg.lo), Math.round(state.cost.mass_kg.hi)] } : {}),
@@ -1519,6 +1623,12 @@ async function saveReport() {
   };
   const { saveMyReport, saveCard } = await import('./device-store.js');
   if (!saveMyReport(rep)) { out.textContent = 'تعذّر الحفظ على هذا الجهاز (التخزين غير متاح). نزّل ملف التقرير بدلًا من ذلك.'; return; }
+  const chain = await audit.seal(rep.id, [...state.auditEvents,
+    { step: 'submit', at: new Date().toISOString(), detail_ar: `حُفظ البلاغ على هذا الجهاز بموقع GPS${loc.accuracy_m ? ` (دقة نحو ${loc.accuracy_m} م)` : ''}`, data: { lat: loc.lat, lon: loc.lon } }]
+    .map((e) => ({ ...e, by: name })));
+  audit.store(rep.id, chain);
+  state.savedChain = chain; state.auditChain = chain;
+  refreshAudit();
   // The card (already cropped and blurred) as a small JPEG, for the link on the SAHOOD risk map.
   if (state.cardBlob) {
     try {

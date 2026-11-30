@@ -48,8 +48,19 @@ function empty(missing, steps) {
 }
 
 // ---------------------------------------------------------------- data
+/** fetch that retries a dropped connection (reset) or a 5xx up to `tries` times before giving up. */
+export async function fetchRetry(url, opts, tries = 3, fetchFn = fetch) {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetchFn(url, opts);
+      if (r.ok || i >= tries || r.status < 500) return r;
+    } catch (e) { if (i >= tries) throw e; }
+    await new Promise((ok) => setTimeout(ok, 300 * (i + 1)));
+  }
+}
+
 async function getJSON(rel) {
-  const r = await fetch(new URL(rel, BASE), { cache: 'no-cache' });
+  const r = await fetchRetry(new URL(rel, BASE), { cache: 'no-cache' });
   if (!r.ok) throw new Error(`${rel} ${r.status}`);
   return r.json();
 }
