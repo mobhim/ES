@@ -1,6 +1,7 @@
 /* Real data across the SAHOOD page (js/real-page.js): the quarterly chart, municipality panel beside the
    risk map, empty states. SAHOOD tokens (--sh-*) with fallbacks. */
-.sh-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* visually hidden; on a wrapper, because a table ignores the 1px size and would widen the page on phones */
+.sh-sr { position: absolute; inset-inline-start: 0; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #arc1.sh-done { display: block; }
 .sh-qchart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; block-size: 190px; padding-top: 6px; }
 .sh-q { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; block-size: 100%; gap: 6px; min-inline-size: 0; }
@@ -40,3 +41,28 @@
 .sh-more { margin-top: 10px; font-size: 14px; }
 .sh-more summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--ink-2, #5B5141); }
 .sh-plain { margin: 6px 0 0; padding-inline-start: 18px; display: grid; gap: 2px; }
+
+/* ---------- home: why SAHOOD (three proof cards), three strengths, three-step guide */
+.sh-home { display: grid; gap: 18px; margin: 18px 0; }
+.sh-home .sec > h2 { margin-bottom: 14px; }
+.sh-proof { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sh-card { border: 1px solid var(--line, #CDBB9B); border-radius: var(--r, 8px); padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.sh-card p { margin: 0; font-size: 14.5px; line-height: 1.75; }
+.sh-num { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.sh-num b { font-size: clamp(30px, 3vw, 40px); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sh-num span { color: var(--ink-2, #5B5141); font-size: 14px; }
+.sh-card .sh-src { font-size: 12.5px; color: var(--ink-2, #5B5141); }
+.sh-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: s; }
+.sh-list li { counter-increment: s; display: grid; gap: 6px; padding-inline-start: 34px; position: relative; font-size: 14.5px; line-height: 1.75; }
+.sh-list li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: 2px; inline-size: 24px; block-size: 24px; border-radius: 50%;
+  display: grid; place-items: center; font: 600 13px/1 Inter, system-ui, sans-serif; background: var(--sh-data-actual, #2A1F17); color: var(--surface, #F1E8D7); }
+.sh-list b, .sh-steps b { font-size: 15.5px; font-weight: 600; }
+.sh-list span { color: var(--ink-2, #5B5141); }
+.sh-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sh-steps li { display: grid; gap: 6px; align-content: start; border: 1px solid var(--line, #CDBB9B); border-radius: var(--r, 8px); padding: 14px 16px; font-size: 14.5px; line-height: 1.7; }
+.sh-steps li > span:not(.sh-i) { color: var(--ink-2, #5B5141); }
+.sh-steps .more { justify-self: start; min-block-size: 32px; display: inline-flex; align-items: center; }
+.sh-i { inline-size: 28px; block-size: 28px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--sh-data-actual, #2A1F17);
+  font: 600 14px/1 Inter, system-ui, sans-serif; }
+.cols.sh-one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 860px) { .sh-proof, .sh-list, .sh-steps { grid-template-columns: minmax(0, 1fr); } }

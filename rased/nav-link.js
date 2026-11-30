@@ -31,7 +31,9 @@
     label.textContent = 'راصد الحفر';
     a.appendChild(svg);
     a.appendChild(label);
-    nav.appendChild(a);
+    // Order: نظرة عامة، خريطة المخاطر، راصد الحفر، then the other sections (same in the phone menu).
+    var mapLink = nav.querySelector('a[data-v="map"]');
+    if (mapLink && mapLink.nextSibling) nav.insertBefore(a, mapLink.nextSibling); else nav.appendChild(a);
   }
 
   // ---------------------------------------------------------------- the Rased section (#rased)
@@ -47,7 +49,7 @@
   }
   // Must equal the 'sha256-…' importmap hash in ../index.html's Content-Security-Policy.
   var IMPORTMAP = '{"imports":{"three":"./rased/vendor/three/three.module.js"}}';
-  var loading = null, loaded = false, mapped = false, pendingCard = null, pendingTwin = null, timer = 0;
+  var loading = null, loaded = false, mapped = false, pendingCard = null, pendingTwin = null, pendingSub = null, timer = 0;
 
   function load() {
     if (loading) return loading;
@@ -77,6 +79,7 @@
       sec.removeAttribute('aria-busy');
       if (pendingCard) { dispatchEvent(new CustomEvent('rased:card', { detail: pendingCard })); pendingCard = null; }
       if (pendingTwin) { dispatchEvent(new CustomEvent('rased:twin', { detail: pendingTwin })); pendingTwin = null; }
+      if (pendingSub) { dispatchEvent(new CustomEvent('rased:sub', { detail: pendingSub })); pendingSub = null; }
     }).catch(function (e) {
       loading = null;
       sec.removeAttribute('aria-busy');
@@ -134,6 +137,20 @@
     else pendingTwin = d;
     if (location.hash !== '#rased') location.hash = 'rased';
   }
+  // A Rased sub-view (e.g. 'closeout') from the home screen's guide (js/real-page.js).
+  function openSub(s) {
+    if (loaded) dispatchEvent(new CustomEvent('rased:sub', { detail: s }));
+    else pendingSub = s;
+    if (location.hash !== '#rased') location.hash = 'rased';
+  }
+  window.__rasedOpenSub = openSub;
+
+  // Removed sections (أداء المقاولين، المواد المستخدمة، التوصيات الاستباقية): their old URLs go to the home screen.
+  var GONE = ['#contractors', '#materials', '#recs'];
+  function goneHome() { if (GONE.indexOf(location.hash) >= 0) history.replaceState(null, '', '#overview'); }
+  goneHome();
+  addEventListener('hashchange', goneHome);
+
   // Used by the twin drawer on the risk map (js/twin-map.js) to open the Rased section.
   window.__rasedOpenTwin = openTwin;
   window.__rasedOpenCard = openCard;

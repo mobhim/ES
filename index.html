@@ -7,12 +7,12 @@
      WebAssembly and a module worker for the on-device models, and the Rased agent on Azure.
      The hashes are the inline scripts below, the onclick="print()" handler and the Rased import map
      (rased/nav-link.js); change one and its hash must change here too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-F2KcS6ASPM2Uuo8lyx5dD0+7Hr/AGlKLrsI9/g6KbUo=' 'sha256-AwsN0gP/JBi8nKYPfNz0uLQXX+ytrve6/ERoXyX0arU=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-EN9GEsK7mUsHBv1bmj4YKr+eOS8ofdONwVc307LVRvw=' 'sha256-/T/6uT2ONYsLHbFhG2E9M7zuV4ewtw1Hle9+plyuDEg=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!-- Rased (راصد الحفر) section: installable from the home screen, opens on #rased. -->
 <link rel="manifest" href="rased/manifest.webmanifest">
 <!-- Real data only: rased/js/real-page.js fills these from real open data (or «لا تتوفر بيانات بعد»);
      until it has, they stay hidden, so nothing from the platform's former simulated inputs ever shows. -->
-<style>:is(#figs,#arc1,#topAlerts,#topDist,#dp,#mapChips,#arc2,#aBody,#volT,#cBars,#cPat,#cChips,#kBody,#rBody,#mFigs,#mCmp,#mLift,#mImp,#mCm,#mFour,#mSrc,#mSup):not(.sh-done){visibility:hidden}.top .demo[hidden]{display:none}</style>
+<style>:is(#figs,#arc1,#topAlerts,#topDist,#dp,#mapChips,#arc2,#aBody,#volT,#cBars,#cPat,#cChips,#mFigs,#mCmp,#mLift,#mImp,#mCm,#mFour,#mSrc,#mSup):not(.sh-done){visibility:hidden}.top .demo[hidden]{display:none}</style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -115,7 +115,7 @@ input[type=search]{min-width:200px}
 @keyframes navin{from{opacity:0;transform:translateX(14px)}}
 @keyframes bump{40%{transform:scale(1.35)}}
 
-/* load: logo draws itself, nav settles in */
+/* load: logo draws itself,nav settles in */
 .brand path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s var(--ease) .15s forwards}
 .brand path+path{animation-delay:.75s;animation-duration:.8s}
 .brand circle{animation:pop .5s var(--ease) 1.4s both;transform-box:fill-box;transform-origin:center}
@@ -124,7 +124,7 @@ input[type=search]{min-width:200px}
 .pill{position:absolute;top:0;left:0;background:var(--sh-fill-selected);border-radius:8px;z-index:0;box-shadow:none;transition:transform .6s var(--ease),width .6s var(--ease),height .3s var(--ease);animation:fade .5s .55s both}
 .nav .n.bump{animation:bump .5s var(--ease)}
 
-/* view enter: sections settle in order, then each screen plays its own moment */
+/* view enter: sections settle in order,then each screen plays its own moment */
 .js .pre{opacity:0}
 .play{animation:up .95s var(--ease) both}
 .cols.play>:nth-child(2){animation:up .95s var(--ease) .16s both}
@@ -144,16 +144,12 @@ input[type=search]{min-width:200px}
 .play .chip{animation:up .5s var(--ease) both}
 .play .chip:nth-child(2){animation-delay:.06s}.play .chip:nth-child(3){animation-delay:.12s}.play .chip:nth-child(4){animation-delay:.18s}
 
-/* map: roads draw, districts pop, the selected one breathes */
+/* map: roads draw,districts pop,the selected one breathes */
 .play .map .road{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s var(--ease) .15s forwards}
 .play .map .road2{animation:fade .6s .9s both}
 .map g.d{transform-box:fill-box;transform-origin:center}
 .play .map g.d{animation:pop .65s var(--ease) both;animation-delay:calc(var(--i)*60ms + .3s)}
 .map .ring{fill:none;stroke:var(--rail);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:ring 2.4s ease-out infinite;pointer-events:none}
-
-/* budget rows change state in place */
-#rBody td{transition:color .45s var(--ease)}
-.fund{transition:background .45s var(--ease),color .45s var(--ease)}
 
 /* about: the shift from reactive to predictive plays out row by row */
 .pitch.play h2{animation:wipe .95s var(--ease) .1s both}
@@ -295,14 +291,8 @@ tr.x td{background:var(--xbg);padding:16px 18px 20px}
 .sim label{font-size:13.5px;color:var(--ink-2)}
 .sim output{font-size:26px;font-weight:600;display:block;line-height:1.3}
 input[type=range]{width:100%;accent-color:var(--rail);height:36px;direction:rtl}
-.simout{display:grid;grid-template-columns:repeat(3,auto);gap:28px}
-.simout div{font-size:12.5px;color:var(--ink-2)}
-.simout b{display:block;font-size:22px;font-weight:600;color:var(--ink)}
-.simout .g b{color:var(--sh-forecast-ink)}
 tr.off td{color:var(--off)}
 tr.off .roi{color:var(--off)}
-.fund{display:inline-block;font-size:var(--sh-caption-size);font-weight:500;line-height:24px;border-radius:var(--sh-radius-badge);padding:0 var(--sh-badge-padding-x);background:var(--low-soft);color:var(--low);white-space:nowrap}
-tr.off .fund{background:var(--sunk);color:var(--ink-2)}
 
 /* about */
 .pitch{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;align-items:center;background:var(--rail);color:var(--rail-ink);border-radius:var(--r);padding:40px 38px}
@@ -405,7 +395,7 @@ tbody tr.r:hover td:first-child b{transform:translateX(-6px)}
 .play .fig dd{animation:up .9s var(--ease) both}
 .play .fig:nth-child(2) dd{animation-delay:.12s}.play .fig:nth-child(3) dd{animation-delay:.24s}.play .fig:nth-child(4) dd{animation-delay:.36s}
 .play .hist i{animation:growY .9s var(--spring) both}
-.play .pbar i::after,.play #topDist .fb i::after,.play #mLift .fb i::after,.play #mImp .fb i::after,.play #pciBars .fb i::after,.play #matMix .fb i::after,.play #matBase .fb i::after{animation:growX 1.3s var(--ease) .4s both}
+.play .pbar i::after,.play #topDist .fb i::after,.play #mLift .fb i::after,.play #mImp .fb i::after,.play #pciBars .fb i::after{animation:growX 1.3s var(--ease) .4s both}
 .play .map g.d{animation:pop .85s var(--spring) both;animation-delay:calc(var(--i)*75ms + .4s)}
 .play .map .road{animation-duration:1.4s}
 .pitch.play h2{animation:wipe 1.1s var(--ease) .15s both}
@@ -444,19 +434,11 @@ th button{min-height:32px}
 .curve .grid{stroke:var(--sh-data-grid);stroke-width:1}
 .curve path{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .play .curve path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s var(--ease) .3s forwards}
-.clegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 16px;margin-top:12px;font-size:13px}
-.clegend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-inline-end:7px;vertical-align:3px}
-.clegend span{color:var(--ink-2)}
-.synth{display:flex;gap:12px;align-items:flex-start;background:var(--med-soft);color:var(--med);border:1px solid var(--sh-border-strong);border-radius:var(--r);padding:14px 18px;margin-bottom:18px;font-size:14.5px}
-.synth b{font-weight:600;display:block}
-.synth svg{margin-top:3px}
 .srcline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;font-size:12.5px;color:var(--ink-2)}
 .srcline .s{border-radius:99px;padding:2px 11px;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .srcline .s i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:6px}
 .srcline .s i{box-sizing:border-box;border:1.5px solid var(--sh-border-strong)}.srcline .real i{background:var(--sh-text);border-color:var(--sh-text)}
-.stackbar{display:flex;height:14px;border-radius:7px;overflow:hidden;min-width:160px;direction:rtl}
-.stackbar i{display:block}
-/* ===== SAHOOD identity: marks, metrics, static qasr elements. No motion declarations in this block. ===== */
+/* ===== SAHOOD identity: marks,metrics,static qasr elements. No motion declarations in this block. ===== */
 .rail{border-inline-end:1px solid var(--line)}
 .brand{flex-wrap:wrap;row-gap:18px}
 /* Thuluth wordmark: extracted artwork (360x175 PNG shown at 96x47, so >=3.7x density), one file per theme, static.
@@ -505,12 +487,12 @@ thead tr{background:var(--sh-cren-image) repeat-x right bottom/12px 8px}
 .arch::before{content:"";position:absolute;bottom:8px;inset-inline:0;margin-inline:auto;z-index:1;width:16px;height:16px;border-radius:50%;background:var(--sh-surface) center/9px no-repeat;box-shadow:0 0 0 1px var(--sh-border)}
 .arch[style*="--crit-f"]::before{background-image:var(--sh-shape-critical)}.arch[style*="--high-f"]::before{background-image:var(--sh-shape-high)}.arch[style*="--low-f"]::before{background-image:var(--sh-shape-stable)}
 .leaflet-bar a.leaflet-control-zoom-in,.leaflet-bar a.leaflet-control-zoom-out{font-family:var(--sh-font-latin);font-weight:400}
-/* data states that reuse the severity classes are not risk levels: neutral pill, filled dot = real / done */
+/* data states that reuse the severity classes are not risk levels: neutral pill,filled dot = real / done */
 #v-model .sev{border-color:var(--sh-border-strong)}
 #v-model .sev::before{width:8px;height:8px;box-sizing:border-box;border:1.5px solid var(--sh-border-strong);border-radius:50%;background:none}
 #v-model .s-low::before{background:var(--sh-text);border-color:var(--sh-text)}
 /* observed values are neutral */
-#mLift .fb i::after,#matMix .fb i::after,#matBase .fb i::after,#kBody .pbar i::after,#matS .pbar i::after,#pciBars .fb i::after{background:var(--sh-data-actual)}
+#mLift .fb i::after,#pciBars .fb i::after{background:var(--sh-data-actual)}
 .curve path:nth-of-type(1){stroke:var(--sh-series-1)}.curve path:nth-of-type(2){stroke:var(--sh-series-2)}.curve path:nth-of-type(3){stroke:var(--sh-series-3)}.curve path:nth-of-type(4){stroke:var(--sh-series-4)}.curve path:nth-of-type(5){stroke:var(--sh-series-5)}.curve path:nth-of-type(6){stroke:var(--sh-series-6)}
 .clegend div:nth-child(1) i{background:var(--sh-series-1)!important}.clegend div:nth-child(2) i{background:var(--sh-series-2)!important}.clegend div:nth-child(3) i{background:var(--sh-series-3)!important}.clegend div:nth-child(4) i{background:var(--sh-series-4)!important}.clegend div:nth-child(5) i{background:var(--sh-series-5)!important}.clegend div:nth-child(6) i{background:var(--sh-series-6)!important}
 /* predicted values are the only green */
@@ -565,7 +547,6 @@ svg.ic{stroke-width:calc(var(--sh-icon-stroke) * 24 / 20)}
   .view{padding:18px 16px 48px}
   .sec{padding:16px}.tw{margin-inline:-16px;padding-inline:16px}
   .xg,.caps,.sim{grid-template-columns:minmax(0,1fr)}
-  .simout{gap:14px}.simout b{font-size:18px}
   .pitch{padding:26px 20px}
   .fb{grid-template-columns:minmax(0,1fr) 48px}.fb span{grid-column:1/-1}
   .fig{padding:14px 16px}.fig dd{font-size:25px}
@@ -600,16 +581,11 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
 :root[data-theme="dark"] .map .leaflet-tile-pane{filter:grayscale(1) sepia(.45) brightness(.62) contrast(1.05)}
 .map .leaflet-amReal-pane{z-index:410}
 .map .leaflet-pane svg{width:auto;height:auto}
-#v-contractors th button{min-height:44px}
 .am-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 4px}
 .am-flow>div{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:13.5px;background:var(--surface)}
 .am-flow b{display:block;font-weight:600;font-size:14px;margin-bottom:2px}
 .am-flow span{color:var(--ink-2)}
 .am-flow i{display:block;font-style:normal;font-size:12px;color:var(--ink-2);margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
-.am-range{font-size:13px;color:var(--ink-2);margin:10px 0 0}
-.am-range b{color:var(--ink);font-weight:600}
-.am-sens{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;margin:14px 0 4px;font-size:14px}
-.am-sens input{grid-column:1/-1;width:100%}
 @media (max-width:1180px){.am-flow{grid-template-columns:1fr 1fr}}
 @media (max-width:820px){.am-hero{flex-direction:column;align-items:stretch;padding:16px}.am-hero-t{font-size:17px}.am-flow{grid-template-columns:1fr}}
 .am-qr{display:flex;align-items:center;gap:14px;margin-top:22px}
@@ -658,8 +634,8 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
     <section class="view" id="v-overview">
       <div class="am-hero" id="hero">
         <div>
-          <p class="am-hero-t"><b>صاهود</b> يجمع بيانات طرق الأحساء الحقيقية في مكان واحد: الشبكة، وبلاغات 940، وتصاريح الحفريات، والطقس، وقياس الحفرة من صورة الجوال. ويُكمل التنبؤ مقطعاً مقطعاً حين تصل البلاغات بإحداثياتها.</p>
-          <p class="am-hero-d">ما لا تفعله الأنظمة المستوردة: يقرأ أرض الأحساء ومناخها، مثل تجمّع الأمطار في المقاطع المنخفضة والحرارة، ويقيّم المقاول بصمود إصلاحه لا بإغلاق البلاغ، ويتعلّم من تحقق المتطوعين في الميدان.</p>
+          <p class="am-hero-t"><b>صاهود</b> منصة صيانة طرق الأحساء: تجمع بلاغات 940 وتصاريح الحفريات وشبكة الطرق الحقيقية، لتقول أين تبدأ الصيانة.</p>
+          <p class="am-hero-d"><b>راصد الحفر</b> جزء من صاهود: يصوّر المفتّش الحفرة بالجوال، فيقيسها راصد ويكتب التقرير، ويظهر البلاغ على خريطة صاهود.</p>
           <ul class="am-hero-n" id="heroN"></ul>
           <p class="am-hero-l"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>
         </div>
@@ -755,73 +731,6 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
       </div>
     </section>
 
-    <!-- ============ CONTRACTORS ============ -->
-    <section class="view" id="v-contractors">
-      <p class="lede">تقييم المقاول بصمود إصلاحه في الميدان، لا بإغلاق البلاغ. يحتاج سجلات الإصلاح من الأمانة.</p>
-      <div class="sec">
-        <div class="tw"><table><thead><tr id="kHead"></tr></thead><tbody id="kBody"></tbody></table></div>
-        <p style="font-size:12.5px;color:var(--ink-2);margin-top:12px">التقييم العام = 35% جودة المعالجة + 25% عدم تكرار المشكلات + 20% عدم عودة العطل + 20% سرعة الاستجابة. يُحسب من سجلات الصيانة، وأسماء المقاولين مرمّزة.</p>
-      </div>
-      <div class="cols" id="survSec" hidden>
-        <div class="sec"><h2>كم يصمد الإصلاح؟ حسب نوع المعالجة</h2><p class="sub">نسبة الإصلاحات التي لم يعد عطلها، شهراً بعد شهر (تحليل البقاء Kaplan-Meier).</p><div id="survType"></div></div>
-        <div class="sec"><h2>كم يصمد الإصلاح؟ حسب المقاول</h2><p class="sub">المنحنى الأعلى يعني إصلاحاً يصمد أطول.</p><div id="survK"></div></div>
-      </div>
-      <div class="sec" style="margin-top:18px">
-        <h2>بطاقة جودة المقاول</h2><p class="sub">تحوّل اتفاقية الأمانة مع الهيئة السعودية للمقاولين إلى مؤشرات تُقاس من الميدان لكل مقاول.</p>
-        <details class="am-more"><summary>أهداف الاتفاقية ومؤشراتها</summary>
-        <div class="tw"><table style="min-width:360px"><thead><tr><th>هدف الاتفاقية</th><th>المؤشر في صاهود</th></tr></thead><tbody>
-          <tr><td>رفع الجودة في تنفيذ مشاريع الطرق</td><td>جودة المعالجة، وكم يصمد الإصلاح شهراً بعد شهر</td></tr>
-          <tr><td>رفع معايير الجودة لدى متعهدي الصيانة</td><td>عودة العطل بعد الصيانة، وتكرار المشكلات في الموقع نفسه</td></tr>
-          <tr><td>خدمات عالية التأثير والإنتاجية</td><td>سرعة الاستجابة بالساعات، وعدد الأعمال المنفذة</td></tr>
-        </tbody></table></div>
-        </details>
-        <p style="margin:14px 0 0"><button class="btn" id="kCsv" type="button">تنزيل بطاقات الجودة (CSV)</button></p>
-        <p class="am-cite">المصدر: اتفاقية التعاون مع الهيئة السعودية للمقاولين، التقرير السنوي 2022.</p>
-      </div>
-    </section>
-
-    <!-- ============ MATERIALS ============ -->
-    <section class="view" id="v-materials">
-      <div class="synth" role="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v5M12 17.500v.500"/></svg><div><b>لا تتوفر بيانات بعد</b>تظهر هنا تحليلات المواد عند توفر سجلات المواد من البلدية والمقاولين.</div></div>
-      <div class="cols" style="margin-top:0">
-        <div class="sec"><h2>أي مادة إصلاح تصمد أطول؟</h2><p class="sub">نسبة الإصلاحات التي لم يعد عطلها، حسب المادة المستخدمة في الإصلاح.</p><div id="matSurv"></div></div>
-        <div class="sec"><h2>معدل الأعطال حسب خلطة الرصف الأصلية</h2><p class="sub">عدد الأعطال لكل 100 كم في السنة. الأقل أفضل.</p><div class="fbars" id="matMix"></div>
-          <h2 style="margin-top:22px;font-size:15px">حسب طبقة الأساس</h2><div class="fbars" id="matBase" style="margin-top:10px"></div></div>
-      </div>
-      <div class="cols">
-        <div class="sec"><h2>ماذا يستخدم كل مقاول في الإصلاح؟</h2><p class="sub">توزيع مواد الإصلاح في أعمال كل مقاول.</p>
-          <div class="tw"><table style="min-width:460px"><thead><tr><th>المقاول</th><th>التوزيع</th><th>ترقيع بارد</th><th>خلطة ساخنة</th><th>معدّلة بالبوليمر</th></tr></thead><tbody id="matK"></tbody></table></div>
-          <div class="legend"><span><i style="background:var(--gold)"></i>ترقيع بارد</span><span><i style="background:var(--teal)"></i>خلطة ساخنة</span><span><i style="background:var(--sh-data-3)"></i>معدّلة بالبوليمر</span></div>
-        </div>
-        <div class="sec"><h2>جودة التوريد حسب المورّد</h2><p class="sub">متوسط نتيجة فحص المواد عند الاستلام، ومعدل الأعطال على ما ورّده.</p>
-          <div class="tw"><table style="min-width:420px"><thead><tr><th>المورّد</th><th>نتيجة الفحص</th><th>أعطال لكل 100 كم/سنة</th><th>الطول المورَّد</th></tr></thead><tbody id="matS"></tbody></table></div>
-        </div>
-      </div>
-      <div class="sec" style="margin-top:18px"><h2>ما البيانات الحقيقية المطلوبة لهذه الشاشة؟</h2><p class="sub" style="margin-bottom:0">لكل مشروع رصف أو إصلاح: نوع الخلطة، مادة طبقة الأساس، المورّد، نتائج فحص المختبر عند الاستلام، وتاريخ التنفيذ. القالب جاهز في <span dir="ltr">data/templates/materials.csv</span>.</p></div>
-    </section>
-
-    <!-- ============ RECOMMENDATIONS ============ -->
-    <section class="view" id="v-recs">
-      <p class="lede">ماذا نفعل، وبأي ترتيب؟ ترتيب الإجراءات بالعائد يحتاج أسعار عقود الأمانة وبلاغات بإحداثيات.</p>
-      <div class="sec">
-        <div class="sim">
-          <div><label for="bud">ميزانية الصيانة الوقائية لهذا الربع</label><output id="budOut"></output><input type="range" id="bud" min="0" max="1200000" step="50000" value="600000"></div>
-          <div class="simout"><div>إجراءات ممولة<b id="sN"></b></div><div>أعطال يُتوقع منعها<b id="sF"></b></div><div class="g">وفر صافٍ متوقع<b id="sS" data-suf=" ر.س"></b></div></div>
-        </div>
-      </div>
-      <div class="sec" style="margin-top:18px">
-        <h2>الإجراءات مرتبة حسب العائد</h2><p class="sub">كل سطر أمر عمل يجمع المقاطع المتجاورة على الطريق نفسه. العائد = تكلفة الإصلاح المتجنَّبة خلال 12 شهراً مقابل كل ريال وقاية. التكاليف افتراضات تُستبدل بأسعار عقود الأمانة.</p><p class="sub" id="optNote" style="margin-top:-8px"></p>
-        <div class="tw"><table><thead><tr><th>الإجراء الوقائي</th><th>المنطقة</th><th>التكلفة</th><th>أعطال تُمنع</th><th>تكلفة متجنَّبة</th><th>العائد</th><th>التمويل</th></tr></thead><tbody id="rBody"></tbody></table></div>
-      </div>
-      <div class="sec" style="margin-top:18px">
-        <h2>العائد الاقتصادي المباشر المتوقع</h2><p class="sub">بالصيغة التي تقيس بها الأمانة عائد مبادراتها بالريال. يتغير مع الميزانية أعلاه.</p>
-        <div class="am-sens"><label for="capR">كم يتحقق من توقعات النموذج على أرض الواقع؟</label><output id="capOut"></output><input type="range" id="capR" min="25" max="100" step="5" value="75"></div>
-        <div class="simout"><div class="g">العائد المباشر خلال 12 شهراً<b id="eR"></b></div><div class="g">صافي العائد بعد تكلفة الوقاية<b id="eN"></b></div><div>كل ريال وقاية يعيد<b id="eX"></b></div></div>
-        <p class="am-range" id="ecoRange"></p>
-        <p class="am-cite">العائد المباشر = تكلفة الإصلاح بعد العطل التي تتجنبها الأمانة خلال 12 شهراً بالإجراءات الممولة، مضروبة في نسبة تحقق التوقعات. للمقارنة: قدّرت الأمانة العائد الاقتصادي المباشر لجهود التطوع في 2025 بـ 42,195,085 ريالاً (التقرير السنوي 2025).</p>
-      </div>
-    </section>
-
     <!-- ============ MODEL ============ -->
     <section class="view" id="v-model">
       <p class="lede">ما الذي يعمل فعلاً خلف المنصة؟ اختبارات على بيانات الأمانة الحقيقية على مستوى المنطقة والحي. النموذج لكل مقطع ينتظر بلاغات بإحداثياتها.</p>
@@ -890,7 +799,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
           <tr><td><b style="font-weight:500">تصاريح الحفريات</b></td><td>أمانة الأحساء، <a class="more" href="https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a></td><td>يناير 2025 إلى يونيو 2026: 11,818 تصريحاً</td><td><a class="more" href="#map">الخريطة</a>، واختبار النموذج أعلاه، و<a class="more" href="#about">حجم المشكلة</a></td></tr>
           <tr><td><b style="font-weight:500">خريطة الأحساء: حدود البلديات والأحياء ومحاور الشوارع</b></td><td>أمانة الأحساء، <a class="more" href="https://gis-2026.alhasa.gov.sa/portal/apps/webappviewer/index.html?id=56d562327701419887f54d61407b1f31" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>، وهو مدرج في <a class="more" href="https://open.data.gov.sa/ar/datasets/view/cee23c23-d465-492d-b2b7-4fc2b2ac59f8" target="_blank" rel="noopener">المنصة الوطنية</a></td><td>تحديث آني</td><td>خلفية <a class="more" href="#map">خريطة المخاطر</a>، ومطابقة المقاطع أعلاه</td></tr>
           <tr><td><b style="font-weight:500">ميزانية الأمانة</b></td><td>أمانة الأحساء، <a class="more" href="https://www.alhasa.gov.sa/Pages/OpenData.aspx#library" target="_blank" rel="noopener">البيانات المفتوحة في موقع الأمانة</a></td><td>2024 و2025</td><td><a class="more" href="#about">حجم المشكلة</a></td></tr>
-          <tr><td><b style="font-weight:500">التقارير السنوية</b></td><td>أمانة الأحساء، الإدارة العامة للشراكات والمسؤولية المجتمعية</td><td>2022 إلى 2025</td><td>أهداف الأمانة في <a class="more" href="#about">عن المنظومة</a>، والعائد التطوعي في <a class="more" href="#recs">التوصيات</a></td></tr>
+          <tr><td><b style="font-weight:500">التقارير السنوية</b></td><td>أمانة الأحساء، الإدارة العامة للشراكات والمسؤولية المجتمعية</td><td>2022 إلى 2025</td><td>أهداف الأمانة في <a class="more" href="#about">عن المنظومة</a></td></tr>
         </tbody></table></div>
         <p class="am-cite">البلاغات وتصاريح الحفريات منشورة مجمّعة بالبلدية والحي دون إحداثيات، فاستُخدمت لاختبار ترتيب المناطق، ولم يُدرَّب عليها النموذج بعد.</p>
         </details>
@@ -1003,11 +912,11 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
       <div class="sec" style="margin-top:18px">
         <h2>كيف تعمل المنظومة</h2><p class="sub">قاعدة بيانات مركزية ومترابطة تغذّي نماذج تعلم الآلة، والنتيجة قرارات جاهزة للتنفيذ.</p>
         <div class="flow">
-          <div class="col"><h3>البيانات (Centralized Database)</h3><ul><li>البلاغات السابقة</li><li>سجلات الصيانة (Maintenance History)</li><li>أداء شركات المقاولات (Contractor Performance)</li><li>البيانات الجغرافية والمناخية</li></ul></div>
+          <div class="col"><h3>البيانات (Centralized Database)</h3><ul><li>بلاغات 940 وتصاريح الحفريات</li><li>بلاغات راصد بموقعها وقياسها</li><li>شبكة الطرق من OpenStreetMap</li><li>البيانات الجغرافية والمناخية</li></ul></div>
           <div class="arr"><svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
           <div class="col mid"><h3>الذكاء الاصطناعي وتعلم الآلة</h3><ul><li>اكتشاف الأنماط المتكررة</li><li>التنبؤ بالأعطال (Predictive Analytics)</li><li>تحليل الأسباب الجذرية</li></ul></div>
           <div class="arr"><svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
-          <div class="col"><h3>المخرجات (Data-Driven Decisions)</h3><ul><li>تنبيهات مبكرة بالأصول المعرضة للتلف</li><li>إجراءات وقائية مقترحة</li><li>تقييم مستمر للمقاولين</li><li>توصيات استباقية (Prescriptive Analytics)</li></ul></div>
+          <div class="col"><h3>المخرجات (Data-Driven Decisions)</h3><ul><li>أولويات الأحياء من بلاغات حقيقية</li><li>قياس الحفرة وتقريرها من راصد</li><li>محاسبة المقاول بالضرر داخل ترقيع سابق</li><li>خريطة المخاطر بالطرق والأحياء</li></ul></div>
         </div>
       </div>
 
@@ -1020,9 +929,9 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
         <h2>يخدم أهداف أمانة الأحساء الستة</h2><p class="sub">أهداف الأمانة كما وردت في تقاريرها السنوية، وما يقدّمه صاهود لكل هدف.</p>
         <div class="tw"><table><thead><tr><th>هدف الأمانة</th><th>ما يقدّمه صاهود</th><th>الشاشة</th></tr></thead><tbody>
           <tr><td><b style="font-weight:500">الأول: جودة الحياة</b><span class="am-hint">زيادة الجاذبية البصرية، والمرافق العامة والخدمية</span></td><td>يعالج المقطع قبل أن يصير حفرة أو هبوطاً، فيقل التشوه البصري على الطريق وتقل البلاغات.</td><td><a class="more" href="#map">خريطة المخاطر</a></td></tr>
-          <tr><td><b style="font-weight:500">الثاني: الريادة في الخدمات البلدية</b><span class="am-hint">كفاءة تسليم المشاريع، وجودة مخرجات مشاريع البنية التحتية والتشغيلية</span></td><td>يقيس جودة كل إصلاح بنتيجته في الميدان: هل عاد العطل، ومتى.</td><td><a class="more" href="#contractors">أداء المقاولين</a></td></tr>
+          <tr><td><b style="font-weight:500">الثاني: الريادة في الخدمات البلدية</b><span class="am-hint">كفاءة تسليم المشاريع، وجودة مخرجات مشاريع البنية التحتية والتشغيلية</span></td><td>راصد الحفر يعلّم الضرر «داخل ترقيع سابق» ويسجّل إغلاق كل إصلاح بقياسه الفعلي، فيُحاسَب المقاول بنتيجة عمله.</td><td><a class="more" href="#rased">راصد الحفر</a></td></tr>
           <tr><td><b style="font-weight:500">الثالث: التخطيط المكاني والمشهد الحضري</b><span class="am-hint">تعزيز التنمية المكانية والاستدامة</span></td><td>يرصد المقاطع المنخفضة عن محيطها التي تتجمع فيها مياه الأمطار، لتدخل في مواصفة المشاريع الجديدة.</td><td><a class="more" href="#model">النموذج والبيانات</a></td></tr>
-          <tr><td><b style="font-weight:500">الرابع: قدرات واستدامة مالية فعالة</b><span class="am-hint">التخطيط الأمثل للميزانية</span></td><td>يرتب الإجراءات الوقائية حسب العائد، ويحسب العائد الاقتصادي المباشر بالريال.</td><td><a class="more" href="#recs">التوصيات الاستباقية</a></td></tr>
+          <tr><td><b style="font-weight:500">الرابع: قدرات واستدامة مالية فعالة</b><span class="am-hint">التخطيط الأمثل للميزانية</span></td><td>يرتب الأحياء والبلديات حسب بلاغات الطرق الحقيقية، فتُوجَّه ميزانية الصيانة إلى حيث تتكرر البلاغات.</td><td><a class="more" href="#map">خريطة المخاطر</a></td></tr>
           <tr><td><b style="font-weight:500">الخامس: التواصل المؤسسي والابتكار</b><span class="am-hint">تعزيز العلاقات مع شركاء الأعمال، والمشاركة مع المجتمع</span></td><td>تجربة تُنفَّذ بالشراكة، ومتطوعون يتحققون من التنبيهات في الميدان.</td><td><a class="more" href="#alerts">التنبيهات المبكرة</a></td></tr>
           <tr><td><b style="font-weight:500">السادس: التحول الرقمي والتطوير المؤسسي</b><span class="am-hint">تطوير بنية رقمية ذكية للمدينة</span></td><td>قاعدة بيانات مركزية لكل مقطع، ونموذج تعلم آلة مُقيَّم ومحكوم.</td><td><a class="more" href="#model">النموذج والبيانات</a></td></tr>
         </tbody></table></div>
@@ -1041,7 +950,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
         <div class="am-flow" role="list">
           <div role="listitem"><b>1. بلدي و940</b><span>البلاغات بموقعها ونوعها</span><i>تصدير CSV أسبوعياً</i></div>
           <div role="listitem"><b>2. GIS الأمانة</b><span>طبقة الطرق والأحياء</span><i>GeoJSON عند كل تحديث</i></div>
-          <div role="listitem"><b>3. قوالب الاستلام</b><span>reports.csv وcontractors.csv</span><i>تحقق آلي من الأعمدة</i></div>
+          <div role="listitem"><b>3. قوالب الاستلام</b><span>reports.csv</span><i>تحقق آلي من الأعمدة</i></div>
           <div role="listitem"><b>4. <span dir="ltr">ingest_reports.py</span></b><span>ربط كل بلاغ بمقطعه وإعادة التدريب</span><i>أسبوعياً، وتدريب كامل شهرياً</i></div>
           <div role="listitem"><b>5. أمر العمل</b><span>تنبيهات لمشرف الصيانة</span><i>يومياً</i></div>
         </div>
@@ -1092,14 +1001,11 @@ const IC={
   map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   alerts:'<path d="M12 4 2.500 20h19L12 4zM12 10v5M12 17.500v.500"/>',
   causes:'<path d="M6 3v12M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 9c0 5-12 2-12 6"/>',
-  contractors:'<path d="M7 3h8l4 4v14H7V3zM15 3v4h4M10 14l2 2 4-4"/>',
-  recs:'<path d="M3 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0zM9 12h11M20 10v4"/>',
-  materials:'<path d="M12 4 3 9l9 5 9-5-9-5zM3 14l9 5 9-5"/>',
   model:'<path d="M3 17l5-5 4 3 5.500-6.500"/>',
   about:'<path d="M10 5h4l1 9h4.500v5h-15v-5H9l1-9z"/>'
 };
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const VIEWS=[['overview','نظرة عامة'],['map','خريطة المخاطر'],['alerts','التنبيهات المبكرة'],['causes','الأسباب الجذرية'],['contractors','أداء المقاولين'],['materials','المواد المستخدمة'],['recs','التوصيات الاستباقية'],['model','النموذج والبيانات'],['about','عن المنظومة']];
+const VIEWS=[['overview','نظرة عامة'],['map','خريطة المخاطر'],['alerts','التنبيهات المبكرة'],['causes','الأسباب الجذرية'],['model','النموذج والبيانات'],['about','عن المنظومة']];
 
 /* ---------- inputs (filled from data/model_output.js; real data only) ---------- */
 const WEEKS=[];
@@ -1123,10 +1029,6 @@ const col={crit:'var(--crit-f)',high:'var(--high-f)',med:'var(--med-f)',low:'var
 const riskLv=r=>r>=75?'crit':r>=60?'high':r>=45?'med':'low';
 
 const CAUSES={'طرق':{f:[['',0]],pat:[]},'إنارة':{f:[['',0]],pat:[]},'أرصفة':{f:[['',0]],pat:[]}};
-const K=[];
-K.forEach(k=>k.s=Math.round(.35*k.q+.25*(100-k.rep*2)+.2*(100-k.ret*2.5)+.2*Math.max(0,100-k.resp*1.5)));
-const KC=[['n','المقاول'],['s','التقييم العام'],['q','جودة المعالجة'],['rep','تكرار المشكلات'],['resp','سرعة الاستجابة'],['ret','عودة العطل بعد الصيانة'],['pr','أعمال منفذة']];
-const R=[];
 
 /* ---------- model output replaces the demo data when present ---------- */
 const MD=window.MODEL||null;
@@ -1135,14 +1037,12 @@ if(MD){
   MD.districts.forEach(m=>{const d=D.find(x=>x.n===m.n); if(d) Object.assign(d,m)});
   A.length=0; MD.alerts.forEach(a=>A.push({...a,w:Math.min(12,Math.ceil(a.days/7)),done:false}));
   Object.keys(CAUSES).forEach(k=>{ if(MD.causes[k]) CAUSES[k]=MD.causes[k] });
-  K.length=0; K.push(...MD.contractors);
-  R.length=0; R.push(...MD.recs); R.sort((a,b)=>b.s/b.c-a.s/a.c);
 }
 if(MD&&MD.roads) D.splice(0,D.length,...D.filter(d=>MD.districts.some(m=>m.n===d.n)));
-const ROADS=!!(MD&&MD.roads), SEV_T=MD?(MD.sev||[50,35,20]):[80,65,45], K_T=MD?[70,55,45]:[80,65,50];
+const ROADS=!!(MD&&MD.roads), SEV_T=MD?(MD.sev||[50,35,20]):[80,65,45];
 
 /* ---------- state ---------- */
-let figSaved=0, dpLast='', wk=null, mapType='', dSel='الهفوف', cType='طرق', kSort=['s',-1], kOpen=null, aOpen=null;
+let figSaved=0, dpLast='', wk=null, mapType='', dSel='الهفوف', cType='طرق', aOpen=null;
 
 /* ---------- shell + motion helpers ---------- */
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches, EASE='cubic-bezier(.16,1,.3,1)';
@@ -1314,7 +1214,7 @@ function alerts(){
   $('#aCnt').textContent=`${L.length} من ${A.length} تنبيهاً`;
   $('#aBody').innerHTML=L.length?L.map(a=>{const [s,l]=sevOf(a.p), o=aOpen===a.id;
    return `<tr class="r" data-id="${a.id}" tabindex="0" aria-expanded="${o}"><td><b style="font-weight:500">${a.t}</b><br><span class="id">${a.id}</span> <span style="font-size:13px;color:var(--ink-2)">· ${a.h||a.d} · ${a.issue}</span></td><td>${a.pci!=null?`<b>${a.pci}</b> <span style="font-size:12.5px;color:var(--ink-2)">من 100</span>`:a.ty}</td><td><div class="pbar" style="--w:${a.p}%;--c:${col[s]}"><b>${a.p}%</b><i></i></div></td><td>${a.days>=90?'بعد نحو 90 يوماً':'خلال '+a.days+' يوماً'}</td><td><span class="sev s-${s}">${l}</span></td><td>${a.done?'<span class="ok">تمت الجدولة</span>':'<span style="color:var(--ink-2);font-size:13px">بانتظار قرار</span>'}</td></tr>`+
-   (o?`<tr class="x"><td colspan="6"><div class="xg"><div><h3>السبب الجذري</h3><p>${a.cause}</p></div><div><h3>الإجراء الوقائي المقترح</h3><p>${a.act}</p></div><div><h3>المقاول المنفّذ سابقاً</h3><p>المقاول ${a.k} <a class="more" href="#contractors" style="margin-inline-start:6px">عرض أدائه</a></p></div>${a.pci!=null?`<div><h3>توقع حالة الرصف دون تدخل</h3><p>الآن <b>${a.pci}</b>، بعد 6 أشهر <b>${a.pci6}</b>، بعد 12 شهراً <b>${a.pci12}</b>. طول المقطع ${a.len} م، ${a.cls}.${a.elev!=null?` الارتفاع ${a.elev} م${a.rel<=-2?'، منخفض عن محيطه '+Math.abs(a.rel)+' م':''}.`:''}</p></div>`:''}</div>
+   (o?`<tr class="x"><td colspan="6"><div class="xg"><div><h3>السبب الجذري</h3><p>${a.cause}</p></div><div><h3>الإجراء الوقائي المقترح</h3><p>${a.act}</p></div>${a.pci!=null?`<div><h3>توقع حالة الرصف دون تدخل</h3><p>الآن <b>${a.pci}</b>، بعد 6 أشهر <b>${a.pci6}</b>، بعد 12 شهراً <b>${a.pci12}</b>. طول المقطع ${a.len} م، ${a.cls}.${a.elev!=null?` الارتفاع ${a.elev} م${a.rel<=-2?'، منخفض عن محيطه '+Math.abs(a.rel)+' م':''}.`:''}</p></div>`:''}</div>
      <div class="xact"><span class="save">الوقاية ${SAR(a.pc)} مقابل ${SAR(a.rc)} للإصلاح بعد العطل. <b>وفر ${SAR(a.rc-a.pc)}</b></span><button class="btn pri" data-go="${a.id}" ${a.done?'disabled':''}>${a.done?'صدر أمر العمل':'إصدار أمر عمل وقائي'}</button></div></td></tr>`:'');
   }).join(''):`<tr><td colspan="6" class="empty"><b>لا تنبيهات مطابقة</b>غيّر التصفية أو أزل الأسبوع المحدد.</td></tr>`;
 }
@@ -1338,34 +1238,7 @@ function causes(){
   $('#cPat').innerHTML=c.pat.map(([p,s])=>`<li><p>${p}</p><span>${s}</span></li>`).join('');
 }
 
-/* ---------- contractors ---------- */
-function contractors(){
-  const [key,dir]=kSort;
-  $('#kHead').innerHTML=KC.map(([k,l])=>`<th ${k===key?`aria-sort="${dir<0?'descending':'ascending'}"`:''}><button data-k="${k}">${l}</button></th>`).join('');
-  const L=[...K].sort((a,b)=>key==='n'?dir*a.n.localeCompare(b.n,'ar'):dir*(a[key]-b[key]));
-  const g=s=>s>=K_T[0]?'low':s>=K_T[1]?'med':s>=K_T[2]?'high':'crit';
-  $('#kBody').innerHTML=L.map(k=>{const o=kOpen===k.n, s=g(k.s), rel=A.filter(a=>'المقاول '+a.k===k.n);
-   return `<tr class="r" data-n="${k.n}" tabindex="0" aria-expanded="${o}"><td><b style="font-weight:500">${k.n}</b></td><td><div class="pbar" style="--w:${k.s}%;--c:${col[s]}"><b>${k.s}</b><i></i></div></td><td>${k.q}%</td><td>${k.rep}%</td><td>${k.resp} ساعة</td><td>${k.ret}%</td><td>${k.pr}</td></tr>`+
-   (o?`<tr class="x"><td colspan="7"><div class="xg"><div><h3>قراءة النموذج</h3><p>${k.s>=K_T[0]?'أداء مستقر. أعطاله قليلة العودة بعد الصيانة، ويُرشَّح للأعمال الحرجة.':k.s>=K_T[1]?'أداء مقبول مع ملاحظات على سرعة الاستجابة. يُتابع ربع سنوياً.':'نسبة عودة الأعطال مرتفعة، ما يشير إلى معالجات سطحية. يُوصى بخطة تصحيح ومراجعة العقد.'}</p></div><div><h3>تنبيهات مرتبطة بأعماله السابقة</h3><p>${rel.length?rel.map(a=>a.t).join('، '):'لا يوجد'}</p></div><div><h3>التوصية</h3><p>${k.s>=K_T[0]?'أولوية في ترسية الأعمال الوقائية.':k.s>=K_T[1]?'اشتراط زمن استجابة أقصى في التمديد القادم.':'ربط المستخلصات بنسبة عودة العطل خلال 90 يوماً.'}</p></div></div></td></tr>`:'');
-  }).join('');
-}
-$('#v-contractors').addEventListener('click',e=>{
-  const b=e.target.closest('th button'); if(b){const k=b.dataset.k;kSort=kSort[0]===k?[k,-kSort[1]]:[k,k==='n'?1:-1];return contractors()}
-  const r=e.target.closest('tr.r'); if(r){kOpen=kOpen===r.dataset.n?null:r.dataset.n;contractors();openAnim('#kBody')}
-});
-$('#kBody').addEventListener('keydown',e=>{const r=e.target.closest('tr.r');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const n=r.dataset.n;kOpen=kOpen===n?null:n;contractors();$(`#kBody tr[data-n="${n}"]`).focus()}});
 
-/* ---------- recommendations ---------- */
-$('#rBody').innerHTML=R.map(r=>`<tr><td><b style="font-weight:500">${r.t}</b>${r.km?`<br><span style="font-size:13px;color:var(--ink-2)">${r.n} ${r.n>2?'مقاطع':'مقطع'}، ${r.km} كم</span>`:''}</td><td>${r.d}</td><td>${SAR(r.c)}</td><td>${r.f}</td><td>${SAR(r.s)}</td><td class="roi" style="font-weight:600">${(r.s/r.c).toFixed(1)}x</td><td><span class="fund"></span></td></tr>`).join('');
-function recs(){
-  let b=+$('#bud').value, n=0,f=0,s=0; const rows=$('#rBody').rows;
-  $('#budOut').textContent=SAR(b);
-  R.forEach((r,i)=>{const on=r.c<=b; if(on){b-=r.c;n++;f+=r.f;s+=r.s-r.c}
-    rows[i].classList.toggle('off',!on); rows[i].querySelector('.fund').textContent=on?'ممول':'خارج الميزانية'});
-  $('#sN').textContent=n+' من '+R.length; tween($('#sF'),f,500); tween($('#sS'),s,500);
-}
-{const tot=R.reduce((a,r)=>a+r.c,0), st=tot>600000?50000:10000, b=$('#bud'); b.step=st; b.max=Math.ceil(tot/st)*st; b.value=Math.round(tot*.5/st)*st}
-$('#bud').addEventListener('input',recs);
 
 /* ---------- model ---------- */
 function modelView(){
@@ -1402,8 +1275,6 @@ function modelView(){
    ['طقس الأحساء الحقيقي',ok,`${N(mt.weather_days)} يوماً من الحرارة والأمطار تدخل في التنبؤ.`],
    ['نموذج التنبؤ ومقارنته بخط الأساس',sim,`يلتقط ${P(x.model.rec)}% من الأعطال ضمن أعلى 5% خطورة، مقابل ${P(x.baseline.rec)}% للقاعدة البسيطة.`],
    ['مؤشر حالة الرصف PCI (معيار ASTM D6433)',sim,`توزيع الشبكة على فئات المؤشر في <a class="more" href="#overview">النظرة العامة</a>، وإسقاط 6 و12 شهراً لكل تنبيه.`],
-   ['تحليل البقاء: صمود الإصلاح',sim,`منحنيات Kaplan-Meier حسب نوع المعالجة والمقاول في <a class="more" href="#contractors">أداء المقاولين</a>.`],
-   ['أمثلية أوامر العمل',sim,`ترشيح ${N(op.candidates)} مقطعاً عائد وقايتها موجب، وتجميعها في ${N(op.orders)} أمر عمل. التجميع يرفع العائد من ${op.roi_single}x إلى ${op.roi_grouped}x.`],
    ['تفسير كل تنبيه',sim,'أبرز العوامل لكل مقطع بحجب كل عامل وقياس أثره على الاحتمالية.'],
    ['رؤية حاسوبية لكشف عيوب الطريق',plan,'قراءة PCI آلياً من كاميرات مركبات البلدية بدل انتظار البلاغ. بيانات تدريب مفتوحة متاحة (RDD2022).'],
    ['قياس هبوط الأرض بالأقمار الصناعية',plan,'صور Sentinel-1 الرادارية المجانية لرصد الهبوط المرتبط بالمياه الجوفية.'],
@@ -1411,58 +1282,34 @@ function modelView(){
   ]:[]).map(r=>`<tr><td><b style="font-weight:500">${r[0]}</b></td><td style="white-space:nowrap">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 }
 
-/* ---------- roads extras: PCI, survival, optimisation ---------- */
-function curves(el,series,pal){
-  const Wd=520,H=250,l=34,r=10,t=10,b=26,n=series[0].s.length-1, X=i=>l+i/n*(Wd-l-r), Y=v=>t+(1-v)*(H-t-b);
-  const col=pal||['#2A1F17','#6F4E33','#A99A6E','#5B5141','#8B8070','#9A7450'];
-  $(el).className='curve';
-  $(el).innerHTML=`<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="منحنيات صمود الإصلاح">
-   ${[0,.25,.5,.75,1].map(v=>`<line class="grid" x1="${l}" x2="${Wd-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`).join('')}
-   ${[0,3,6,9,12,15,18].filter(m=>m<=n).map(m=>`<text x="${X(m)}" y="${H-8}" text-anchor="middle">${m}</text>`).join('')}
-   ${series.map((c,i)=>`<path pathLength="1" stroke="${col[i%6]}" d="${c.s.map((v,j)=>(j?'L':'M')+X(j).toFixed(1)+' '+Y(v).toFixed(1)).join('')}"/>`).join('')}
-  </svg><div class="clegend">${series.map((c,i)=>`<div><i style="background:${col[i%6]}"></i><b style="font-weight:500">${c.n}</b> <span>${c.s12}% يصمد سنة${c.med?'، نصفه يعود خلال '+c.med+' أشهر':''}</span></div>`).join('')}</div>
-  <p style="font-size:12px;color:var(--ink-2);margin-top:8px">المحور الأفقي: أشهر بعد الإصلاح.</p>`;
-}
+/* ---------- roads extras: PCI ---------- */
 function roadsExtras(){
   if(!ROADS) return;
   const nw=MD.network, mx=Math.max(...nw.pci_bands.map(b=>b[1])), bc=['var(--low-f)','var(--teal)','var(--med-f)','var(--high-f)','var(--crit-f)'];
   $('#pciSec').hidden=false;
   $('#pciSub').textContent=`متوسط المؤشر ${nw.pci_avg} من 100 على ${N(nw.km)} كم. دون تدخل، ${N(nw.below55_in_12m_km)} كم إضافية ستنزل تحت 55 خلال 12 شهراً، وهو الحد الذي تتضاعف بعده كلفة الإصلاح.`;
   $('#pciBars').innerHTML=nw.pci_bands.map(([n,k],i)=>`<div class="fb" style="--w:${k/mx*100}%;--c:${bc[i]}"><span>${n}</span><i></i><b style="white-space:nowrap">${N(Math.round(k))} كم</b></div>`).join('');
-  $('#survSec').hidden=false; curves('#survType',MD.surv.type); curves('#survK',MD.surv.contractor);
-  const op=MD.optim; $('#optNote').textContent=`رشّح النموذج ${N(op.candidates)} مقطعاً عائد وقايتها موجب وجمعها في ${N(op.orders)} أمر عمل. التجميع يرفع العائد الإجمالي من ${op.roi_single}x إلى ${op.roi_grouped}x بتوفير تكلفة تحريك المعدات (${SAR(op.mob)} لكل أمر).`;
   $('#fType').hidden=true;
 }
 
-/* ---------- materials + data-source chips ---------- */
-function materialsView(){
-  const mt=MD&&MD.materials; if(!mt){ $('#v-materials').innerHTML='<div class="sec empty"><b>لا تتوفر بيانات بعد</b>تحليل المواد يحتاج لكل مشروع رصف أو إصلاح: نوع الخلطة، ومادة الأساس، والمورّد، ونتائج فحص المختبر عند الاستلام، وتاريخ التنفيذ. القالب في data/templates/materials.csv.</div>'; return }
-  curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);
-  const bars=(el,rows)=>{const mx=Math.max(...rows.map(r=>r.rate)); $(el).innerHTML=rows.map((r,i)=>`<div class="fb" style="--w:${r.rate/mx*100}%;--c:${i===rows.length-1?'var(--crit-f)':i?'var(--high-f)':'var(--low-f)'}"><span>${r.n} <span style="color:var(--ink-2);font-size:12.5px">${r.share}% من الشبكة</span></span><i></i><b>${r.rate}</b></div>`).join('')};
-  bars('#matMix',mt.mix); bars('#matBase',mt.base);
-  const KM=['ترقيع بارد','خلطة ساخنة','خلطة معدّلة بالبوليمر'], C=['var(--gold)','var(--teal)','#A99A6E'];
-  $('#matK').innerHTML=mt.contractor.map(c=>`<tr><td><b style="font-weight:500">${c.n}</b></td><td><div class="stackbar" role="img" aria-label="توزيع مواد الإصلاح">${KM.map((k,i)=>`<i style="width:${c[k]}%;background:${C[i]}"></i>`).join('')}</div></td>${KM.map(k=>`<td>${c[k]}%</td>`).join('')}</tr>`).join('');
-  $('#matS').innerHTML=[...mt.supplier].sort((a,b)=>b.test-a.test).map(r=>`<tr><td><b style="font-weight:500">${r.n}</b></td><td><div class="pbar" style="--w:${r.test}%;--c:${r.test>=65?'var(--low-f)':'var(--crit-f)'}"><b>${r.test}%</b><i></i></div></td><td>${r.rate}</td><td>${N(r.km)} كم</td></tr>`).join('');
-}
+/* ---------- data-source chips ---------- */
 function fourTypes(){
   if(!MD||!MD.roads) return;
   const real='<span class="sev s-low">حقيقية</span>', wait='<span class="sev s-high">بانتظار الاستلام</span>', fake='<span class="sev s-med">نموذج افتراضي</span>', nw=MD.network;
   $('#mFour').innerHTML=[
    ['1. الجغرافية: الشوارع والأحياء','أمانة الأحساء: مستكشف الأحساء الجغرافي',real+` الخريطة وحدود البلديات والأحياء ومحاور الشوارع من خريطة الأمانة. مقاطع النموذج من شبكة OpenStreetMap (${N(nw.segments)} مقطعاً)، و90% منها تقع على شارع رسمي للأمانة.`,'طبقة محاور الشوارع كاملة من الأمانة لتحل محل مقاطع OpenStreetMap.'],
    ['2. البلاغات على الشوارع','أمانة الأحساء: بلاغات 940 في المنصة الوطنية للبيانات المفتوحة',real+' <span class="sev s-med">جزئي</span> 7 أرباع منشورة (120,947 بلاغاً، منها 30,748 للطرق) استُخدمت لاختبار ترتيب المناطق. تدريب النموذج ما زال على محاكاة لأن الملفات بلا إحداثيات.','البلاغات بإحداثياتها حسب القالب <span dir="ltr">data/templates/reports.csv</span>، لتدريب النموذج مقطعاً مقطعاً.'],
-   ['3. شركات المقاولات ومشاريعها','البلدية',wait+' الأسماء مرمّزة والأعمال محاكاة.','ملف المشاريع والمقاولين حسب القالب <span dir="ltr">data/templates/contractors.csv</span>.'],
-   ['4. المواد المستخدمة','نموذج افتراضي',fake+' غير حقيقية، وموسومة بذلك في شاشتها.','تبقى افتراضية في العرض، وقالبها <span dir="ltr">data/templates/materials.csv</span> لما بعد.']
   ].map(r=>`<tr><td><b style="font-weight:500">${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
-  const T={geo:['real','الجغرافية: حقيقية (خريطة الأمانة وOpenStreetMap)'],rep:['wait','البلاغات: محاكاة، والاختبار على بلاغات 940 الحقيقية'],con:['wait','المقاولون: محاكاة بانتظار بيانات البلدية'],mat:['fake','المواد: نموذج افتراضي']};
-  const V={overview:['geo','rep'],map:['geo','rep'],alerts:['geo','rep','con'],causes:['rep','mat'],contractors:['con','rep'],materials:['mat','con'],recs:['geo','rep']};
+  const T={geo:['real','الجغرافية: حقيقية (خريطة الأمانة وOpenStreetMap)'],rep:['wait','البلاغات: الاختبار على بلاغات 940 الحقيقية'],mat:['fake','المواد: لا تتوفر بيانات بعد']};
+  const V={overview:['geo','rep'],map:['geo','rep'],alerts:['geo','rep','con'],causes:['rep','mat']};
   Object.entries(V).forEach(([v,ks])=>{const d=document.createElement('div'); d.className='srcline'; d.innerHTML='<span>مصدر بيانات هذه الشاشة:</span>'+ks.map(k=>`<span class="s ${T[k][0]}"><i></i>${T[k][1]}</span>`).join(''); $('#v-'+v).prepend(d)});
 }
 
 /* ---------- about ---------- */
-$('#caps').innerHTML=[['map','خريطة مخاطر تنبؤية','الأصول الأكثر عرضة للتلف في كل منطقة قبل وقوع العطل.'],['alerts','تنبيهات مبكرة','احتمالية العطل، مدته المتوقعة، والإجراء الوقائي المقترح.'],['causes','تحليل الأسباب الجذرية','هل السبب المناخ، جودة المواد، أم أداء المقاول؟'],['materials','تحليل المواد المستخدمة','أي خلطة وأي مادة إصلاح تصمد أطول (بانتظار البيانات).'],['contractors','تحليل أداء المقاولين','تكرار المشكلات، جودة المعالجة، سرعة الاستجابة، وعودة الأعطال.'],['recs','توصيات استباقية','تحديد الأولويات وتوزيع الموارد حسب العائد.'],['model','نموذج مُقيَّم وشفاف','أداء النموذج على بيانات لم يرها، ومصادر البيانات.']].map(([k,t,s])=>`<a href="#${k}">${ic(k)}<b>${t}</b><span>${s}</span></a>`).join('');
+$('#caps').innerHTML=[['map','خريطة مخاطر تنبؤية','الأصول الأكثر عرضة للتلف في كل منطقة قبل وقوع العطل.'],['alerts','تنبيهات مبكرة','احتمالية العطل، مدته المتوقعة، والإجراء الوقائي المقترح.'],['causes','تحليل الأسباب الجذرية','هل السبب المناخ، جودة المواد، أم أداء المقاول؟'],['model','نموذج مُقيَّم وشفاف','أداء النموذج على بيانات لم يرها، ومصادر البيانات.']].map(([k,t,s])=>`<a href="#${k}">${ic(k)}<b>${t}</b><span>${s}</span></a>`).join('');
 
 document.querySelectorAll('.shift div').forEach((d,i)=>d.style.setProperty('--i',i));
-overview(); map(); alerts(); causes(); contractors(); recs(); modelView(); roadsExtras(); materialsView(); fourTypes(); nav();
+overview(); map(); alerts(); causes(); modelView(); roadsExtras(); fourTypes(); nav();
 new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}}),{threshold:.3}).observe($('.flow'));
 document.fonts&&document.fonts.ready.then(pill);
 const SUN='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19', MOON='M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z';
@@ -1484,8 +1331,6 @@ $('.pitch').addEventListener('pointermove',e=>{const r=e.currentTarget.getBoundi
 </script>
 <script>
 /* ---------- Amanah alignment: requirements drawn from the Amanah annual reports 2022-2025 (no motion) ---------- */
-/* impact as a range: scenarios scale the model's avoided cost by how much of it materialises */
-const SCN=[['متحفظ',.5],['أساسي',.75],['متفائل',1]];
 /* each segment popup links to the same spot in the Amanah GIS explorer */
 const GIS='https://gis-2026.alhasa.gov.sa/portal/apps/webappviewer/index.html?id=56d562327701419887f54d61407b1f31';
 const gisLink=e=>{
@@ -1534,23 +1379,6 @@ if($('#realT')) $('#realT').onclick=()=>{
   on?g.addTo(LM):LM.removeLayer(g); b.setAttribute('aria-pressed',on);
   b.textContent=on?'إخفاء بلاغات الطرق الحقيقية':'إظهار بلاغات الطرق الحقيقية حسب المنطقة';
 };
-const ecoCalc=()=>{
-  let b=+$('#bud').value, s=0, c=0; const f=+$('#capR').value/100;
-  R.forEach(r=>{ if(r.c<=b){ b-=r.c; s+=r.s; c+=r.c } });
-  $('#capOut').textContent=Math.round(f*100)+'%';
-  $('#eR').textContent=SAR(Math.round(s*f)); $('#eN').textContent=SAR(Math.round(s*f-c)); $('#eX').textContent=c?(s*f/c).toFixed(1)+' ر.س':'—';
-  $('#ecoRange').innerHTML='صافي العائد حسب السيناريو: '+SCN.map(([n,k])=>`${n} (${k*100}%) <b>${SAR(Math.round(s*k-c))}</b>`).join(' · ');
-};
-ecoCalc(); $('#bud').oninput=ecoCalc; $('#capR').oninput=ecoCalc;
-
-$('#kCsv').onclick=()=>{
-  const rows=[['المقاول','التقييم العام','جودة المعالجة %','تكرار المشكلات %','سرعة الاستجابة بالساعات','عودة العطل بعد الصيانة %','أعمال منفذة'],...[...K].sort((a,b)=>b.s-a.s).map(k=>[k.n,k.s,k.q,k.rep,k.resp,k.ret,k.pr])];
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));
-  a.download='sahood-contractor-scorecards.csv'; document.body.append(a); a.click(); a.remove();
-  toast('نُزّلت بطاقات جودة المقاولين.');
-};
-
 $('#volT').innerHTML=[...A].sort((a,b)=>b.p-a.p).slice(0,5).map(a=>{const [s,l]=sevOf(a.p);
   return `<li><span class="t">${a.t}</span><span class="m"><span class="sev s-${s}">${l}</span> ${a.h||a.d} · تصوير المقطع وتأكيد: ${a.issue}</span><span class="v">${a.p}%<small>احتمالية</small></span></li>`}).join('');
 
@@ -1579,11 +1407,11 @@ $('#v-overview').prepend($('#hero'));
 const TOUR=[
  ['overview','#hero','الفكرة','نجمع بيانات طرق الأحساء الحقيقية في مكان واحد ونقيس الحفرة من صورة الجوال، ليصل التنبؤ إلى المقطع حين تصل البلاغات بإحداثياتها.'],
  ['map','#map','على خريطة الأمانة',`${window.SEGS?N(SEGS.rows.length)+' مقطعاً':'مقاطع'} بأهمية كل منها، وبلاغات 940 الحقيقية لكل حي حسب الربع.`],
+ ['rased','#v-rased','راصد الحفر','صوّر الحفرة بالجوال: يقيسها راصد على الجهاز بنطاق صادق، ويكتب الوكيل التقرير، ويعلّم الضرر إن كان داخل ترقيع سابق.'],
+ ['alerts','#v-alerts .lede','تنبيهات حقيقية','أحياء ارتفعت بلاغات طرقها في آخر ربع، من بيانات 940. التنبيه لكل مقطع ينتظر بلاغات بإحداثيات.'],
+ ['causes','#excSec','الحفريات','الأحياء الأكثر حفراً فيها 3.2 ضعف بلاغات الطرق. التوصية: فحص سطح الطريق قبل إغلاق تصريح الحفر.'],
  ['model','#realSec','اختُبر على بلاغات حقيقية','30,748 بلاغ طرق من الأمانة في 7 أرباع: الجفر والهفوف والمبرز الأعلى لكل 100 كم من الشبكة.'],
  ['model','#hoodSec','حسب الحي، بصراحة','على 244 حياً حقيقياً لم يتفوق تعلّم الآلة بعد على متوسط البلاغات السابقة، وقائمة أولويات الربع القادم جاهزة.'],
- ['causes','#excSec','الحفريات','الأحياء الأكثر حفراً فيها 3.2 ضعف بلاغات الطرق. التوصية: فحص سطح الطريق قبل إغلاق تصريح الحفر.'],
- ['alerts','#v-alerts .lede','تنبيهات حقيقية','أحياء ارتفعت بلاغات طرقها في آخر ربع، من بيانات 940. التنبيه لكل مقطع ينتظر بلاغات بإحداثيات.'],
- ['recs','#v-recs .lede','أين تُصرف الميزانية','ترتيب الإجراءات بالعائد ينتظر أسعار عقود الأمانة، فلا تُعرض أرقام عائد قبلها.'],
  ['about','#pilotHood','كيف نبدأ','تجربة 3 أشهر في حي واحد مع الكلية التقنية ومتطوعي الأمانة، بتكلفة تشغيل تقديرية نحو 1,500 ر.س.']
 ];
 let tI=-1, tMark=null;
