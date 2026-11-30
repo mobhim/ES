@@ -44,3 +44,27 @@ test('CSP: no CDN for scripts or styles; no page loads code from unpkg or anothe
     assert.doesNotMatch(readFileSync(new URL(page, ES), 'utf8'), /<script[^>]+src="https?:|unpkg\.com|cdn\.jsdelivr|cdnjs\./, page);
   }
 });
+
+test('fonts: self-hosted under OFL, checksummed, no Google Fonts origin anywhere', () => {
+  const F = new URL('vendor/fonts/', ES);
+  const lines = readFileSync(new URL('SHA256SUMS', F), 'utf8').trim().split('\n');
+  for (const l of lines) { const [h, f] = l.split(/\s+/); assert.equal(sha(new URL(f, F)), h, f); }
+  for (const fam of ['ibm-plex-sans-arabic', 'ibm-plex-mono', 'inter']) {
+    assert.match(readFileSync(new URL(`${fam}/OFL.txt`, F), 'utf8'), /SIL Open Font License/i, fam);
+    assert.ok(lines.some((l) => l.endsWith('.woff2') && l.includes(`${fam}/`)), fam);
+  }
+  for (const l of lines.filter((x) => x.endsWith('.woff2'))) assert.equal(readFileSync(new URL(l.split(/\s+/)[1], F)).subarray(0, 4).toString('latin1'), 'wOF2');
+  const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.match(csp, /font-src 'self';/);
+  assert.doesNotMatch(csp, /fonts\.(googleapis|gstatic)/);
+  // index.html: the same @font-face rules inline; every font URL is a checksummed local file
+  const urls = [...html.matchAll(/url\((vendor\/fonts\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
+  assert.ok(urls.length >= 15);
+  for (const u of urls) assert.ok(lines.some((l) => l.endsWith(u.replace('vendor/fonts/', ''))), u);
+  // summary.html links fonts.css with SRI
+  const summary = readFileSync(new URL('summary.html', ES), 'utf8');
+  const m = summary.match(/<link rel="stylesheet" href="vendor\/fonts\/fonts\.css" integrity="(sha256-[^"]+)">/);
+  assert.ok(m, 'summary.html: local fonts.css with SRI');
+  assert.equal(m[1], `sha256-${sha(new URL('fonts.css', F), 'sha256', 'base64')}`);
+  for (const page of ['index.html', 'summary.html']) assert.doesNotMatch(readFileSync(new URL(page, ES), 'utf8'), /fonts\.(googleapis|gstatic)\.com/, page);
+});
