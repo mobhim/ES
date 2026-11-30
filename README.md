@@ -12,7 +12,7 @@
 | `ml/real_hood_model.py` | نموذج على مستوى الحي يتدرب ويُختبر على بلاغات 940 وتصاريح الحفريات الحقيقية (المنصة الوطنية للبيانات المفتوحة)، ويقارن بقاعدتين بسيطتين، ويكتب `data/real/hood_results.json`. يحتاج الملفات الخام محلياً في `data/real/open-data/` |
 | `ml/ingest_reports.py` | يستبدل البلاغات المحاكاة ببلاغات البلدية ويعيد التدريب بأمر واحد |
 | `data/roads_raw.json` | شبكة الطرق كما سُحبت من OpenStreetMap |
-| `data/*.csv` | ناتج المحاكاة (`ml/generate_data.py`) للتطوير فقط؛ لا تقرؤه المنصة. `weather.csv` و`elevation.csv` حقيقيان |
+| `data/*.csv` | حقيقية فقط: `assets.csv` (مقاطع OpenStreetMap)، `weather.csv`، `elevation.csv`. حُذفت ملفات المحاكاة |
 | `data/model_output.js`, `data/segments.js` | ما تقرؤه المنصة: أرقام حقيقية فقط، يبنيها `scripts/real940/build_real.py` في مستودع راصد (انظر أدناه) |
 | `data/real/area_open_data.json` | بلاغات الطرق وتصاريح الحفريات الحقيقية مجمّعة حسب المنطقة ولكل ربع، تعرضها خريطة المخاطر وقسم الاختبار. المصدر: بيانات من المنصة الوطنية للبيانات المفتوحة (أمانة الأحساء) |
 
@@ -28,6 +28,8 @@ py -3.11 C:\Projects\ES-rased\scripts\real940\build_real.py --es C:\Projects\ES
 ```
 
 تنبيه: `ml/train_model.py` و`ml/ingest_reports.py` يكتبان فوق `data/model_output.js` مخرجات مدرَّبة على المحاكاة، فلا تُشغَّل للمنصة. أعد بعدها `build_real.py`.
+
+حُذفت ملفات المحاكاة من المستودع (ديسمبر 2026): `data/reports.csv` و`maintenance.csv` و`state_now.csv` و`panel.csv` و`pci_monthly.csv`، وأُزيلت الأعمدة المحاكاة من `data/assets.csv` (العمر، المياه الجوفية، الحمل المروري، الفحوص، المقاول، الخلطة، الأساس، المورّد). ما بقي فيه أعمدة حقيقية من OpenStreetMap والارتفاعات. خط المحاكاة في `ml/` (`generate_data.py` و`train_model.py` و`ingest_reports.py`) لم يعد يعمل بلا هذه الملفات، وهي في `.gitignore` فلا تُرفع إن أُعيد توليدها.
 
 ## التشغيل (خط المحاكاة للتطوير فقط)
 

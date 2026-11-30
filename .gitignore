@@ -15,3 +15,11 @@ data/real/SOURCES.md
 
 # Local-only demo photos (third-party copyright: never commit)
 rased/demo_local/
+
+# simulated outputs of ml/generate_data.py: removed from the site (real data only); never commit them again
+data/reports.csv
+data/maintenance.csv
+data/state_now.csv
+data/panel.csv
+data/pci_monthly.csv
+data/sim_backup/
