@@ -25,7 +25,7 @@ const drop = (el) => el?.remove();
 const img = (rel) => (typeof import.meta !== 'undefined' ? new URL(rel, import.meta.url).href : rel);
 /** Arabic count noun: 1 بلاغ، 2 بلاغان، 3–10 بلاغات، 11+ بلاغًا. */
 export const reportsAr = (n) => (n === 1 ? 'بلاغ' : n === 2 ? 'بلاغان' : n >= 3 && n <= 10 ? 'بلاغات' : 'بلاغًا');
-export const MESSAGE = 'صاهود: حوكمة صيانة الطرق بالبيانات — كل قرار صيانة له دليل، وكل إصلاح له مسؤول، وكل رقم له مصدر';
+export const MESSAGE = 'صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل';
 
 const Q = O ? O.quarters : [], QA = O ? O.quarters_ar : [];
 const LF = O ? Q.indexOf(O.last_full_quarter) : -1;              // last complete quarter (2026-q2)
@@ -55,17 +55,18 @@ function srcline(view, html) {
 const S_940 = `<a class="more" href="${ODURL}" target="_blank" rel="noopener">بلاغات 940 وتصاريح الحفريات، ${SRC}</a>`;
 
 // ---------------------------------------------------------------- home
-/** The three governance cards: a title, its real number, one line. Each number appears only here. */
+/** The three cards, titled by the smart-government track's categories: a title, its real number, one line.
+ *  Each number appears only here. No time-saved figure: none has been measured. */
 export function govCards(o) {
   const all = sum(o.reports_by_quarter), road = sum(o.road_by_quarter);
   const st = o.road_subtypes_2026, exc = sum(EXCAVATION.map((k) => st[k] || 0));
   return [
-    { k: 'transparency', title: 'الشفافية', n: fmt(all), unit: `بلاغ (${fmt(road)} طرق)`,
-      t: 'أولويات الصيانة من بيانات حكومية مفتوحة، لكل رقم مصدره، وما لم يتوفر مكتوب بوضوح.' },
-    { k: 'accountability', title: 'المساءلة', n: fmt(st[POTHOLES] || 0), unit: 'بلاغ حفر ومطبات في 2026',
-      t: 'كل إصلاح يُغلق بقياسه في راصد، والضرر العائد «داخل ترقيع سابق» يُنسب إلى المقاول.' },
-    { k: 'compliance', title: 'الامتثال', n: fmt(exc), unit: 'بلاغ حفريات مباشر في 2026',
-      t: 'التوصية: لا يُغلق تصريح الحفر إلا بعد فحص سطح الطريق بعد الردم.' },
+    { k: 'resources', title: 'توجيه الموارد بالبيانات', n: fmt(all), unit: `بلاغ (${fmt(road)} طرق)`,
+      t: 'أولويات الصيانة حيًا حيًا من بلاغات 940 الحقيقية، لتذهب الفرق حيث يتكرر الضرر.' },
+    { k: 'triage', title: 'تصنيف وتوجيه آلي', n: '1', unit: 'صورة جوال لكل حالة',
+      t: 'يصنّف راصد نوع الضرر وخطورته ومعالجته من صورة واحدة دون زيارة فرز مسبقة، ويدمج البلاغات المكررة في حالة واحدة، ويعتمدها المفتّش.' },
+    { k: 'evidence', title: 'قرار مبني على الدليل', n: fmt(exc), unit: 'بلاغ حفريات مباشر في 2026',
+      t: 'التوصية: لا يُغلق تصريح الحفر إلا بعد فحص سطح الطريق بعد الردم، مع سجل تدقيق لكل حالة ومساءلة المقاول.' },
   ];
 }
 export const GUIDE = [
@@ -188,10 +189,10 @@ function causes() {
   drop($('#cPat')?.closest('.sec')); // factor weights and patterns: no real data
   $('#cTitle').textContent = 'أنواع بلاغات الطرق في 2026';
   const sub = $('#cTitle').nextElementSibling; if (sub) sub.textContent = 'بلاغات 940 «الطرق والأرصفة» في 2026 حسب التصنيف التخصصي (الربع الثالث منشور ناقصًا). ما يقوله المبلّغ، لا السبب الجذري.';
-  const st = Object.entries(O.road_subtypes_2026).filter(([k]) => k !== POTHOLES && !EXCAVATION.includes(k)); // those two counts are on the home cards
+  const st = Object.entries(O.road_subtypes_2026).filter(([k]) => !EXCAVATION.includes(k)); // their total is on a home card
   const top = st.slice(0, 8), rest = st.slice(8).reduce((s, [, n]) => s + n, 0);
   const rows = rest ? [...top, ['أنواع أخرى', rest]] : top, mx = Math.max(...rows.map(([, n]) => n));
-  $('#cBars').innerHTML = `<p class="sh-dim">إصلاح الحفر والمطبات وبلاغات الحفريات المباشرة في بطاقتَي «المساءلة» و«الامتثال» على النظرة العامة.</p>`
+  $('#cBars').innerHTML = `<p class="sh-dim">بلاغات الحفريات المباشرة الأربعة مجموعة في بطاقة «قرار مبني على الدليل» على النظرة العامة.</p>`
     + rows.map(([k, n]) => `<div class="fb sh-fb" style="--w:${(n / mx) * 100}%;--c:var(--sh-data-actual, var(--rail))"><span>${esc(k)}</span><i></i><b>${fmt(n)}</b></div>`).join('');
   done($('#cBars'));
   const cols = $('#cBars')?.closest('.cols'); if (cols) cols.classList.add('sh-one');
@@ -225,6 +226,13 @@ export function qualityRows(o) {
     ],
   };
 }
+/** SAHOOD against the smart-government track's four categories: what works today, and what comes next. */
+export const TRACK = [
+  ['أتمتة الإجراءات', 'تقرير الحالة من صورة الجوال آليًا: القياس والبطاقة وملف PDF، وسجل تدقيق يُختم لكل خطوة، ومقارنة الإغلاق بالتقدير.', 'تصدير الحالات المعتمدة إلى نظام أوامر العمل في الأمانة.'],
+  ['التصنيف والتوجيه الآلي للطلبات', 'يصنّف راصد نوع الضرر وخطورته ومعالجته من صورة واحدة، ويدمج البلاغات المكررة ضمن 8 م في حالة واحدة بأولوية محسوبة على الخريطة.', 'توجيه الحالة إلى فريق البلدية المختص حسب نوعها وموقعها.'],
+  ['النماذج التنبؤية لتوزيع الموارد', 'ترتيب الأحياء للربع التالي بمتوسط أرباعها السابقة، وهو ما ثبت في الاختبار على بلاغات حقيقية؛ تعلّم الآلة لم يتفوق عليه بعد.', 'التنبؤ مقطعًا مقطعًا حين تصل البلاغات بإحداثياتها.'],
+  ['دعم القرار المبني على البيانات', 'خريطة المخاطر ببلاغات 940، وعلاقة الحفريات بالبلاغات، وجودة البيانات معلنة، ومصدر لكل رقم.', 'ربط سجلات الصيانة والعقود لقياس أثر كل قرار.'],
+];
 export const SOURCES = [
   ['بلاغات 940', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى سبتمبر 2026، 7 أرباع على مستوى الحي', 'النظرة العامة، خريطة المخاطر، لماذا تتكرر؟'],
   ['تصاريح الحفريات', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى يونيو 2026', 'خريطة المخاطر، لماذا تتكرر؟'],
@@ -261,6 +269,8 @@ function about() {
         <li>أوزان الأسباب الجذرية: تحتاج سجلات الصيانة.</li>
       </ul></div>
     </div>`);
+  const track = mk('shTrack', `<h2>صاهود في مسار حلول الحكومة الذكية</h2><p class="sub">ما يقدّمه اليوم في كل فئة من فئات المسار، وما بعده. لا أرقام لوقت موفَّر قبل قياسه.</p>
+    <div class="tw"><table><thead><tr><th>فئة المسار</th><th>في صاهود اليوم</th><th>الخطوة التالية</th></tr></thead><tbody>${TRACK.map(([a, b, c]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>`);
   const gov = mk('shGovern', `<h2>حوكمة البيانات والقرار</h2><p class="sub">ما يُطبَّق اليوم في المنصة.</p>
     <div class="tw"><table><thead><tr><th>المبدأ</th><th>كيف يُطبَّق</th></tr></thead><tbody>
       <tr><td><b style="font-weight:500">الإنسان يقرر</b></td><td>المنصة ترتّب وتقيس، والمفتّش وحده يعتمد الحالة ويغلقها، باسمه.</td></tr>
@@ -277,7 +287,8 @@ function about() {
   const sources = mk('shSources', `<h2>المصادر</h2><p class="sub">كل مصدر في المنصة، والجهة، والفترة، وأين يظهر.</p>
     <div class="tw"><table><thead><tr><th>البيانات</th><th>الجهة والمصدر</th><th>الفترة</th><th>أين تظهر</th></tr></thead><tbody>${SOURCES.map(([a, b, c, d]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div>
     <p class="am-cite"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>`);
-  (flowSec || v.lastElementChild).after(today);
+  (flowSec || v.lastElementChild).after(track);
+  track.after(today);
   (goalsSec || today).after(gov);
   (pilotSec || gov).after(quality);
   quality.after(sources);
