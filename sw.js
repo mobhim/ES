@@ -5,16 +5,17 @@
 // the platform's other pages pass straight through):
 //   the page, its data scripts, rased/ shell files    network first, cache fallback, so an update
 //                                                      shows at once online;
-//   rased/vendor/ (pinned, checksummed runtimes)       cache first;
+//   rased/vendor/, vendor/ (pinned, checksummed)       cache first (vendor/leaflet: the map library, SRI-checked);
 //   rased/models/                                     not cached here: rased/js/model-loader.js keeps
 //                                                      SHA-256-verified model files in its own cache;
 //   rased/api/, rased/demo_local/                     never cached.
-const VERSION = 'sahood-rased-2026-12-01-r1';
+const VERSION = 'sahood-rased-2026-12-01-v1';
 const SHELL = `sahood-shell-${VERSION}`, PINNED = 'sahood-pinned-v1';
 
 const R = (p) => `rased/${p}`;
 const SHELL_FILES = [
   './', 'index.html', 'data/model_output.js', 'data/segments.js', 'brand/sahood-tokens.min.css',
+  'vendor/leaflet/1.9.4/leaflet.js', 'vendor/leaflet/1.9.4/leaflet.css',
   R('nav-link.js'), R('view.html'), R('manifest.webmanifest'), R('css/rased.css'), R('config/costs.json'),
   ...['app', 'agent-client', 'autobox', 'camera', 'capture', 'cases', 'config', 'contours', 'cost', 'demo', 'depth-core',
     'depth-worker', 'detector', 'device-store', 'fast-depth', 'geometry', 'golden', 'hologram', 'map', 'mapview',
@@ -53,10 +54,10 @@ self.addEventListener('fetch', (e) => {
   if (!path.startsWith(base)) return;
   const rel = path.slice(base.length);
   const page = rel === '' || rel === 'index.html';
-  const mine = page || rel.startsWith('rased/') || rel.startsWith('data/') || rel.startsWith('brand/');
+  const mine = page || rel.startsWith('rased/') || rel.startsWith('data/') || rel.startsWith('brand/') || rel.startsWith('vendor/');
   if (!mine) return; // the platform's other pages and files: untouched
   if (/^rased\/(api|demo_local|models)\//.test(rel)) return;
-  if (rel.startsWith('rased/vendor/')) { e.respondWith(cacheFirst(req)); return; }
+  if (rel.startsWith('rased/vendor/') || rel.startsWith('vendor/')) { e.respondWith(cacheFirst(req)); return; }
   e.respondWith(networkFirst(req, page));
 });
 

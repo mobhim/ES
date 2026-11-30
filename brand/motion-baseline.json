@@ -2468,12 +2468,12 @@
   },
   "html": {
    "external_scripts": [
-    "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+    "vendor/leaflet/1.9.4/leaflet.js",
     "data/model_output.js",
     "data/segments.js"
    ],
    "external_stylesheets": [
-    "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    "vendor/leaflet/1.9.4/leaflet.css"
    ],
    "hook_class_counts_in_static_html": {
     "am-cite": 18,
@@ -3569,5 +3569,5 @@
    ]
   }
  },
- "strict_sha256": "7413d1ea26552028f3e58f5d05d3ade74a3f7648e41c79a06011e55b54a3259a"
+ "strict_sha256": "2beec47bbf0a41d79abb4acb13dd371637f8c472a5bf4c9338ab783818e8d6d8"
 }
