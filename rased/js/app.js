@@ -1044,7 +1044,21 @@ function providerAr(a) {
 
 /** Demo-safe mode: replay the recorded agent run phase by phase (no server). */
 async function replayAgent() {
-  const a = golden.meta.agent, btn = $('#agentRun');
+  // The recording predates the plausibility rule (js/plausibility.js): a measuring step that
+  // states centimetres this photo cannot support is shown with the rule's message instead.
+  const rec = golden.meta.agent;
+  const gated = depthHidden() || lateralHidden();
+  const a = !gated ? rec : {
+    ...rec,
+    steps: rec.steps.map((st) => (st.tool === 'measure_geometry'
+      ? { ...st, summary_ar: depthHidden() && lateralHidden() ? 'العمق والأبعاد غير قابلة للقياس من هذه الصورة'
+        : depthHidden() ? 'العمق غير قابل للقياس من هذه الصورة' : 'الطول والعرض غير قابلين للقياس من هذه الصورة' }
+      : st)),
+    report: rec.report ? { ...rec.report, defects: (rec.report.defects || []).map((d) => ({
+      ...d, measurement_ranges: Object.fromEntries(Object.entries(d.measurement_ranges || {}).filter(([k]) => !state.gate.hidden.includes(k))),
+    })) } : rec.report,
+  };
+  const btn = $('#agentRun');
   btn.disabled = true;
   const shown = [];
   for (const ph of agentPhases(a)) {
@@ -1057,7 +1071,8 @@ async function replayAgent() {
   $('#agentOut').dataset.decision = a.decision;
   $('#agentDecision').textContent = a.decision_ar;
   $('#agentText').textContent = a.narrative_ar;
-  $('#agentMeta').textContent = `عرض تجريبي: جولة الوكيل مسجّلة مسبقًا (${golden.meta.recorded}) وتُعاد بلا خادم · ${a.steps.length} أدوات`;
+  $('#agentMeta').textContent = `عرض تجريبي: جولة الوكيل مسجّلة مسبقًا (${golden.meta.recorded}) وتُعاد بلا خادم · ${a.steps.length} أدوات`
+    + (gated ? ' · خطوة القياس معروضة بقاعدة المعقولية الحالية' : '');
   renderTrail();
   $('#tlSource').textContent = 'بواسطة الوكيل الذكي (تسجيل محفوظ في العرض التجريبي)';
   btn.disabled = false;
@@ -1087,13 +1102,18 @@ async function runAgent() {
   try {
     let image = null;
     if ($('#agentImg').checked && !$('#agentImgRow').hidden) image = await privateCopy();
-    const bundle = agentApi.buildBundle(state, { waterSuspect: waterHint(state.photo, state.box).suspect, image, consentExternal });
+    const twin = await import('./twin.js').then((m) => m.twinLinkFor(state)).catch(() => null);
+    const bundle = agentApi.buildBundle(state, { waterSuspect: waterHint(state.photo, state.box).suspect, image, consentExternal, twin });
     state.agent = await agentApi.analyzeWithAgent(bundle);
     state.timings.agent_roundtrip = Math.round(now() - t0);
     const a = state.agent;
     $('#agentOut').dataset.decision = a.decision;
     $('#agentDecision').textContent = a.decision_ar;
     $('#agentText').textContent = a.narrative_ar;
+    // The twin's fixed-words paragraph, unless the narrative already carries it (the fixed policy does).
+    const twinLine = a.twin_ar && !(a.narrative_ar || '').includes(a.twin_ar) ? a.twin_ar : '';
+    $('#agentTwin').hidden = !twinLine;
+    $('#agentTwin').textContent = twinLine;
     const src = a.narrative_source === 'llm' ? 'صياغة النموذج، وكل رقم فيها تحقّق الخادم أنه من نتائج الأدوات'
       : 'صياغة ثابتة من نتائج الأدوات' + (a.flags.includes('narrative_replaced') ? ' (رُفضت صياغة النموذج لأنها لم تطابق الأدوات)' : '');
     $('#agentMeta').textContent = `${src} · ${providerAr(a)} · ${a.steps.length} أدوات · ${fmt(state.timings.agent_roundtrip / 1000, 1)} ث`;
@@ -1412,6 +1432,11 @@ function init() {
   // SAHOOD page's router (#rased). A report card opens from ?card=<id> or from a map pin.
   document.querySelectorAll('[data-sub]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goSub(a.dataset.sub); }));
   addEventListener('rased:card', (e) => openCard(cleanId(e.detail)));
+  // From a pin on the SAHOOD risk map (rased/nav-link.js): open the twin at that real location.
+  addEventListener('rased:twin', (e) => {
+    const d = e.detail || {};
+    goSub('twin', Number.isFinite(d.lat) && Number.isFinite(d.lon) ? { lat: d.lat, lon: d.lon } : {});
+  });
   route();
   if (QS.get('card')) openCard(cleanId(QS.get('card')));
   setStep('capture', false);
@@ -1441,18 +1466,24 @@ async function openCard(id) {
 const cleanId = (s) => String(s || '').replace(/[^\w-]/g, '').slice(0, 64);
 let sub = ''; // '' (the inspection), 'map', 'closeout', 'specs'
 
-function goSub(s) {
-  sub = ['map', 'closeout', 'specs'].includes(s) ? s : '';
+let twinOpts = {};
+function goSub(s, opts = {}) {
+  sub = ['map', 'closeout', 'specs', 'twin'].includes(s) ? s : '';
+  twinOpts = opts;
   route();
   if (sub === 'specs') $('#specs').scrollIntoView({ block: 'start' });
 }
 
 function route() {
-  const view = sub === 'map' ? 'mapView' : sub === 'closeout' ? 'closeoutView' : null;
+  const view = sub === 'map' ? 'mapView' : sub === 'closeout' ? 'closeoutView' : sub === 'twin' ? 'twinView' : null;
   $('#main').hidden = !!view;
   document.querySelector('.stepnav').hidden = !!view;
   $('#mapView').hidden = view !== 'mapView';
   $('#closeoutView').hidden = view !== 'closeoutView';
+  $('#twinView').hidden = view !== 'twinView';
+  // The specs block belongs to the inspection view; the twin has its own sources section.
+  $('#specs').hidden = view === 'twinView';
+  if (view === 'twinView') import('./twin.js').then((m) => m.openTwin(twinOpts)).then(() => $('#h-twin').focus({ preventScroll: true }));
   document.querySelectorAll('.toplink').forEach((a) => {
     if (a.dataset.sub === sub) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
@@ -1480,6 +1511,8 @@ async function saveReport() {
     title_ar: state.demo ? 'بلاغ تجريبي من هذا الجهاز' : 'بلاغ من هذا الجهاز',
     damage_class: isVoid() ? VOID.code : 'pothole',
     failed_repair: !!state.surface?.inPatch,
+    // Only a real GPS fix may enter the digital twin; the demo spot never does.
+    location_source: loc.demo ? 'demo' : 'gps', demo_location: !!loc.demo,
     approval: 'pending', // «بانتظار الاعتماد» until an inspector marks it «معتمد» on the SAHOOD risk map
     estimate: {
       ...(m?.max_depth_cm ? { max_depth_cm: [m.max_depth_cm.lo, m.max_depth_cm.mid, m.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) } : {}),
@@ -1518,7 +1551,7 @@ async function saveReport() {
 async function queueSend(rep) {
   const { enqueue } = await import('./outbox.js');
   const body = { id: rep.id, lat: rep.lat, lon: rep.lon, severity: rep.severity, demo: rep.demo, estimate: rep.estimate,
-    damage_class: rep.damage_class, failed_repair: rep.failed_repair };
+    damage_class: rep.damage_class, failed_repair: rep.failed_repair, location_source: rep.location_source };
   try { await enqueue('report', rep.id, body); } catch { return; }
   flushOutbox(false);
 }

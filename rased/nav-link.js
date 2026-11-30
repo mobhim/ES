@@ -47,7 +47,7 @@
   }
   // Must equal the 'sha256-…' importmap hash in ../index.html's Content-Security-Policy.
   var IMPORTMAP = '{"imports":{"three":"./rased/vendor/three/three.module.js"}}';
-  var loading = null, loaded = false, mapped = false, pendingCard = null, timer = 0;
+  var loading = null, loaded = false, mapped = false, pendingCard = null, pendingTwin = null, timer = 0;
 
   function load() {
     if (loading) return loading;
@@ -76,6 +76,7 @@
       loaded = true;
       sec.removeAttribute('aria-busy');
       if (pendingCard) { dispatchEvent(new CustomEvent('rased:card', { detail: pendingCard })); pendingCard = null; }
+      if (pendingTwin) { dispatchEvent(new CustomEvent('rased:twin', { detail: pendingTwin })); pendingTwin = null; }
     }).catch(function (e) {
       loading = null;
       sec.removeAttribute('aria-busy');
@@ -126,6 +127,14 @@
     if (location.hash !== '#rased') location.hash = 'rased';
   }
 
+  // The digital twin at a report's real location (js/twin.js); demo locations never get the link.
+  function openTwin(lat, lon) {
+    var d = { lat: lat, lon: lon };
+    if (loaded) dispatchEvent(new CustomEvent('rased:twin', { detail: d }));
+    else pendingTwin = d;
+    if (location.hash !== '#rased') location.hash = 'rased';
+  }
+
   // ---------------------------------------------------------------- Rased reports on the risk map
   var KEY = 'rased.reports.v1', CARDS = 'rased.cards.v1';
   var COLOR = { high: '#E5484D', medium: '#C8600F', low: '#AD7A05' };
@@ -169,6 +178,11 @@
       var cl = el('a', 'بطاقة التقرير', { href: '?card=' + encodeURIComponent(r.id) + '#rased' });
       cl.addEventListener('click', function (e) { e.preventDefault(); openCard(r.id); });
       row.appendChild(cl);
+    }
+    if (r.location_source === 'gps' && !r.demo_location) {
+      var tl = el('a', 'التوأم الرقمي للمقطع', { href: '#rased' });
+      tl.addEventListener('click', function (e) { e.preventDefault(); openTwin(r.lat, r.lon); });
+      row.appendChild(tl);
     }
     if (!ok) {
       var b = el('button', 'اعتماد', { type: 'button', style: 'font:inherit;padding:2px 12px;border-radius:6px;border:1px solid #7A6F60;background:#F1E8D7;cursor:pointer' });

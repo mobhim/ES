@@ -1,0 +1,115 @@
+/* «التوأم الرقمي» panel inside the Rased section: SAHOOD light theme tokens (--sh-*), scoped to
+   #v-rased. Loaded by js/twin.js when the panel first opens. The evidence report prints in the
+   SAHOOD Dark Qasr Brown palette. */
+#v-rased .twin{--tw-actual: var(--sh-data-actual, #2A1F17); --tw-fc: var(--sh-data-forecast, #19C37D);
+  --tw-grid: var(--sh-data-grid, #CDBB9B); --tw-axis: var(--sh-data-axis-text, #5B5141); --tw-track: var(--sh-bar-track, #B9A783);
+  --tw-partial: var(--sh-data-5, #8F8273);}
+
+#v-rased .twin .small{font-size: 13px;}
+#v-rased .twin .sr-only{position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;}
+#v-rased .twin .tw-label{font-size: 14px; color: var(--text-2);}
+
+/* controls */
+#v-rased .tw-ctl{display: flex; flex-wrap: wrap; gap: var(--s2); align-items: end; margin: var(--s2) 0;}
+#v-rased .tw-ctl .field{min-inline-size: 0; flex: 1 1 180px;}
+#v-rased .tw-ctl .field:has(.seg){flex: 0 1 auto;}
+#v-rased .tw-ctl select, #v-rased .tw-ctl input[type=search], #v-rased .tw-ctl input[type=number],
+#v-rased .tw-ctl input[type=date], #v-rased .tw-ctl input:not([type]){min-block-size: 44px; inline-size: 100%;
+  padding: 0 var(--s1); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--text); font: 400 15px var(--font);}
+#v-rased .tw-range-row{display: flex; gap: var(--s1); align-items: center;}
+#v-rased .tw-range-row input[type=range]{flex: 1; accent-color: var(--text);}
+#v-rased .tw-range-row output{min-inline-size: 5.5em; font-size: 14px;}
+#v-rased .twin .check{display: inline-flex; gap: var(--s1); align-items: center; min-block-size: 44px; font-size: 15px;}
+
+/* empty state: the one honest answer when real data is missing */
+#v-rased .tw-empty{border: 1px dashed var(--line); border-radius: var(--r); padding: var(--s2); background: var(--sh-surface-sunken, transparent);}
+#v-rased .tw-empty-h{margin: 0 0 4px; font-weight: 600; color: var(--text);}
+#v-rased .tw-empty .muted{margin: 0;}
+#v-rased .tw-steps{margin: var(--s1) 0 0; padding-inline-start: 1.4em; font-size: 14px; color: var(--text-2);}
+#v-rased .tw-steps li + li{margin-top: 4px;}
+
+/* area (municipality) */
+#v-rased .tw-area{margin: var(--s4) 0 var(--s3);}
+#v-rased .tw-area-head .h3{margin-top: 0;}
+#v-rased .tw-facts{display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--s2) var(--s3); margin: var(--s2) 0;}
+#v-rased .tw-facts dt{font-size: 13px; color: var(--text-2);}
+#v-rased .tw-facts dd{margin: 2px 0 0; font-size: 26px; font-weight: 600; line-height: 1.2;}
+#v-rased .tw-facts dd.muted{font-size: 13px; font-weight: 400;}
+#v-rased .tw-fig{margin: var(--s2) 0 0;}
+#v-rased .tw-fig figcaption{margin-top: 4px;}
+#v-rased .tw-chart{display: block; inline-size: 100%; max-inline-size: 620px; block-size: auto;}
+#v-rased .tw-chart .tw-axis{stroke: var(--tw-grid); stroke-width: 1;}
+#v-rased .tw-chart .tw-bar{fill: var(--tw-actual);}
+#v-rased .tw-chart .tw-bar.partial{fill: var(--tw-partial); opacity: .55;}
+#v-rased .tw-chart .tw-bar:hover{fill: var(--beige); stroke: var(--tw-actual); stroke-width: 1;}
+#v-rased .tw-chart .tw-range{fill: color-mix(in srgb, var(--tw-fc) 22%, transparent); stroke: var(--tw-fc); stroke-width: 2; stroke-dasharray: var(--sh-chart-dash, 7px 5px);}
+#v-rased .tw-chart .tw-mean{stroke: var(--tw-fc); stroke-width: 3; stroke-linecap: round;}
+#v-rased .tw-chart .tw-tick{fill: var(--tw-axis); font: 400 11px var(--font); text-anchor: middle; font-variant-numeric: tabular-nums; direction: rtl;}
+#v-rased .tw-table{margin-top: var(--s1); font-size: 14px;}
+#v-rased .tw-table summary, #v-rased .twin details > summary{cursor: pointer; color: var(--text-2); min-block-size: 36px; display: flex; align-items: center;}
+
+/* ranked list */
+#v-rased .tw-rank td:first-child{color: var(--text-2); inline-size: 2.5em;}
+#v-rased .twin .linkish{background: none; border: 0; padding: 4px 0; color: var(--text); font: 500 15px var(--font); text-align: start;
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer;}
+#v-rased .twin .linkish:hover{text-decoration-color: var(--text);}
+
+/* one asset */
+#v-rased .tw-asset{margin: var(--s5) 0 var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line);}
+#v-rased .tw-asset-head .h3{margin: 0;}
+#v-rased .tw-asset-head .h3:focus{outline: none;}
+#v-rased .tw-map{block-size: 260px; margin: var(--s2) 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);}
+#v-rased .tw-grid{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s4) var(--s4);}
+#v-rased .tw-block{min-inline-size: 0;}
+#v-rased .tw-h{font-size: 16px; font-weight: 600; margin: 0 0 var(--s1); color: var(--text);}
+#v-rased .tw-big{font-size: 28px; font-weight: 600; margin: 0 0 4px; line-height: 1.2;}
+#v-rased .tw-parts{list-style: none; margin: var(--s1) 0; padding: 0; display: grid; gap: 6px; font-size: 14px;}
+#v-rased .tw-parts li{display: grid; grid-template-columns: 1fr 80px 3em; gap: var(--s1); align-items: center;}
+#v-rased .tw-meter{block-size: 6px; border-radius: 3px; background: linear-gradient(to left, var(--tw-actual) calc(var(--v) * 100%), var(--tw-track) 0);}
+#v-rased .tw-parts .num{text-align: end; color: var(--text-2);}
+#v-rased .tw-plain{list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); font-size: 15px;}
+#v-rased .tw-ev{list-style: none; margin: 2px 0 0; padding: 0;}
+#v-rased .tw-timeline{list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px;}
+#v-rased .tw-timeline time{font-variant-numeric: tabular-nums; color: var(--text-2);}
+#v-rased .tw-flag{display: inline-block; margin-inline-start: 6px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 22px;
+  border: 1px solid var(--line); color: var(--text);}
+#v-rased .tw-flag.f-recurring_failure{border-color: var(--sev-high); color: var(--sev-high);}
+#v-rased .tw-flag.f-growth{border-color: var(--sev-medium);}
+#v-rased .tw-kv{display: grid; grid-template-columns: minmax(9em, auto) 1fr; gap: 6px var(--s2); margin: var(--s1) 0; font-size: 14px;}
+#v-rased .tw-kv dt{color: var(--text-2);}
+#v-rased .tw-kv dd{margin: 0;}
+#v-rased .tw-form{margin-top: var(--s2);}
+#v-rased .tw-scen-out{margin-top: var(--s1);}
+
+/* sections below */
+#v-rased .tw-sec{margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line);}
+#v-rased .tw-sec .h3{margin-top: 0;}
+#v-rased .tw-rule{max-inline-size: var(--measure); font-size: 15px;}
+#v-rased .tw-status{display: inline-block; margin-inline-start: var(--s1); padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 22px; border: 1px solid var(--line);}
+#v-rased .tw-status.s-needs_training_data{border-style: dashed; color: var(--text-2);}
+
+@media (max-width: 560px) {
+  #v-rased .tw-kv{grid-template-columns: 1fr;}
+  #v-rased .tw-kv dd{margin-bottom: 6px;}
+  #v-rased .tw-parts li{grid-template-columns: 1fr 56px 2.5em;}
+  #v-rased .tw-facts dd{font-size: 22px;}
+}
+
+/* evidence report: hidden on screen, the only thing printed while html.twin-printing */
+#v-rased .tw-print{display: none;}
+@media print {
+  html.twin-printing body *{visibility: hidden !important;}
+  html.twin-printing #v-rased .tw-print, html.twin-printing #v-rased .tw-print *{visibility: visible !important;}
+  html.twin-printing #v-rased .tw-print{display: block; position: absolute; inset: 0 0 auto 0; padding: 18mm 16mm;
+    background: #2A1F17; color: #F1E8D7; font: 400 11pt/1.7 "IBM Plex Sans Arabic", Inter, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;}
+  html.twin-printing #v-rased .tw-print h1{font-size: 20pt; color: #DFC7A2; margin: 4pt 0 6pt;}
+  html.twin-printing #v-rased .tw-print h2{font-size: 13pt; color: #DFC7A2; margin: 14pt 0 4pt; border-bottom: 1px solid #524032; padding-bottom: 2pt;}
+  html.twin-printing #v-rased .tw-print .brand{letter-spacing: .02em; color: #BDB1A1; margin: 0;}
+  html.twin-printing #v-rased .tw-print .ev{color: #BDB1A1; font-size: 9.5pt; margin: 2pt 0;}
+  html.twin-printing #v-rased .tw-print section{break-inside: avoid;}
+  html.twin-printing #v-rased .tw-print .sign p{display: flex; gap: 8pt; align-items: end; margin: 10pt 0;}
+  html.twin-printing #v-rased .tw-print .sign .line{flex: 1; border-bottom: 1px solid #DFC7A2; block-size: 1.2em;}
+  html.twin-printing #v-rased .tw-print footer{margin-top: 16pt; color: #BDB1A1; font-size: 9pt;}
+  html.twin-printing body{background: #2A1F17 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;}
+}

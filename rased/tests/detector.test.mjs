@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeDetections, validManifest, hasDetector, detectPotholes } from '../js/detector.js';
+import { decodeDetections, decodeAssets, validManifest, hasDetector, detectPotholes, detectAssets, detectorClasses, VPP_CLASSES } from '../js/detector.js';
 
 // A manifest as notebooks/finetune_rfdetr_vpp.ipynb writes it (column 0 = no-object slot).
 const M = {
@@ -66,6 +66,22 @@ test('without installed weights the hook is off and returns [] without any reque
   try {
     assert.equal(await hasDetector(), false);
     assert.deepEqual(await detectPotholes({ width: 10, height: 10 }), []);
+    assert.deepEqual(await detectAssets({ width: 10, height: 10 }), []);
+    assert.deepEqual(await detectorClasses(), []);
     assert.equal(calls, 0);
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('decodeAssets labels each box with its best VPP class and its twin asset type', () => {
+  const o = outputs([
+    { box: [0.5, 0.5, 0.2, 0.2], logits: { 1: 1.0, 2: 3.0 } },  // excavation barrier
+    { box: [0.3, 0.3, 0.2, 0.2], logits: { 3: 4.0 } },          // dilapidated sidewalk
+    { box: [0.7, 0.7, 0.2, 0.2], logits: { 1: 2.0 } },          // pothole
+    { box: [0.1, 0.9, 0.1, 0.1], logits: { 2: -2 } },           // below threshold
+  ]);
+  const d = decodeAssets(o.boxes, o.logits, o.n, C, M, 1000, 1000);
+  assert.deepEqual(d.map((x) => [x.label, x.asset_type]), [['dilapidated_sidewalk', 'sidewalk'], ['excavation_barrier', 'excavation_barrier'], ['pothole', 'pavement']]);
+  // a manifest naming a class outside VPP is ignored, never guessed
+  assert.deepEqual(decodeAssets(o.boxes, o.logits, o.n, C, { ...M, logit_classes: { 1: 'graffiti' } }, 1000, 1000), []);
+  assert.equal(VPP_CLASSES.excavation_barrier.asset_type, 'excavation_barrier');
 });
