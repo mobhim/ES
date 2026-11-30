@@ -570,14 +570,13 @@ export async function openAsset(key) {
   const line = a.geom || window.SEGS.rows[a.i][0];
   highlight([line]);
   const card = el('div', { class: 'twm-card' });
-  const budget = el('div', { class: 'tw-sec' });
   const toPanel = el('a', { href: '#rased', class: 'btn ghost small', text: 'افتح في لوحة التوأم في راصد' });
   toPanel.addEventListener('click', (e) => { e.preventDefault(); window.__rasedOpenTwin?.(a.mid[0], a.mid[1]); });
-  const d = openDrawer(a.type === 'sidewalk' ? 'رصيف' : 'مقطع طريق', T.displayName(a), card, budget, el('div', { class: 'row' }, toPanel));
+  // The budget allocator (T.renderBudgetInto) stays in the code but is not shown (owner, 2026-12-01).
+  const d = openDrawer(a.type === 'sidewalk' ? 'رصيف' : 'مقطع طريق', T.displayName(a), card, el('div', { class: 'row' }, toPanel));
   d.dataset.kind = 'asset';
   T.renderAssetCard(card, a, { prefix: 'twm', withMap: false, printBox: d.querySelector('.tw-print') });
   card.querySelector('.tw-asset-head h2')?.remove(); // the drawer title already names it
-  T.renderBudgetInto(budget, a.muni, 'twm');
   keepInView(line[Math.floor(line.length / 2)]);
 }
 
