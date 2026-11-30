@@ -55,7 +55,8 @@ test('window.SEGS: geometry and names only; no simulated risk, probability or PC
 });
 
 test('index.html: the demo constants are empty; no demo chip text; the real-data module fills the rest', () => {
-  for (const re of [/const WEEKS=\[\];/, /const A=\[\];/, /const K=\[\];/, /const R=\[\];/]) assert.match(html, re);
+  for (const re of [/const WEEKS=\[\];/, /const A=\[\];/]) assert.match(html, re);
+  for (const re of [/const K=/, /const R=\[/]) assert.doesNotMatch(html, re, 'contractor and recommendation data removed with their sections');
   assert.doesNotMatch(html, /risk:\d/, 'no simulated risk in the district constants');
   assert.doesNotMatch(html, /"risk": ?\d/, 'no simulated risk in window.REAL');
   assert.doesNotMatch(html, /بيانات تجريبية/);

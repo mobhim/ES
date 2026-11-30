@@ -1432,6 +1432,8 @@ function init() {
   // SAHOOD page's router (#rased). A report card opens from ?card=<id> or from a map pin.
   document.querySelectorAll('[data-sub]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goSub(a.dataset.sub); }));
   addEventListener('rased:card', (e) => openCard(cleanId(e.detail)));
+  // From the SAHOOD home screen's guide (rased/nav-link.js openSub): a sub-view such as the close-out.
+  addEventListener('rased:sub', (e) => goSub(String(e.detail || '')));
   // From a pin on the SAHOOD risk map (rased/nav-link.js): open the twin at that real location.
   addEventListener('rased:twin', (e) => {
     const d = e.detail || {};
