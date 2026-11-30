@@ -268,6 +268,50 @@ export function buildReport(s) {
 
 function round(v, d = 1) { return Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null; }
 
+/**
+ * The words and numbers of a report, shared by the card PNG and the PDF so they never disagree. The
+ * depth-honesty rule lives here: a value the plausibility gate hid reads «غير مقيس» (never a number), a depth
+ * whose floor is hidden reads «≥ X», a void has no depth at all, and a weak depth signal gives no centimetres.
+ */
+export function reportTexts(s) {
+  const top = s.severity?.top || s.severity?.severity || null;
+  const isVoid = s.surfaceInfo?.cls === VOID.code;
+  const weak = !!s.result?.weakSignal && !isVoid;
+  const m = s.metrics || {};
+  const reason = s.severity?.reason;
+  const depthHidden = !isVoid && !!s.gate && !s.gate.depth.shown;
+  const title = isVoid ? VOID.ar : weak ? 'عمق غير واضح، أعد التصوير'
+    : reason === 'area_only' ? `الخطورة ${s.bandAr} (${AREA_ONLY_AR})`
+    : reason === 'not_measurable' ? 'الخطورة غير مصنّفة: القياس غير ممكن من هذه الصورة'
+    : s.bandAr ? `الخطورة ${s.bandAr} (تقديري)` : 'الخطورة بانتظار القياس';
+  const sub0 = isVoid ? 'العمق مخفي تحت الأسفلت، فلا يُقدَّر من صورة: الخطورة عالية حتى الفحص الميداني.'
+    : depthHidden && !s.gate.lateral.shown ? BOTH_HIDDEN_AR
+    : depthHidden ? DEPTH_HIDDEN_AR
+    : s.gate && !s.gate.lateral.shown ? LATERAL_HIDDEN_AR
+    : m.max_depth_cm?.lowerBound ? `قاع الحفرة غير ظاهر من هذه الزاوية: العمق لا يقل عن ${fmt(m.max_depth_cm.lo, 1)} سم.`
+    : weak ? 'ثقة منخفضة: لا أرقام للعمق من هذه الصورة. المطلوب صورة أقرب من الأعلى.'
+      : 'فئة مؤقتة من نطاق القياس وفق جدول PAVER، بانتظار التحقق من الكود السعودي';
+  const sub = s.surface?.inPatch ? `${sub0} ${IN_PATCH.ar}.` : sub0;
+  const hid = (k, v) => (!isVoid && s.gate?.hidden?.includes(k) ? 'غير مقيس' : v);
+  const cells = [
+    ['أقصى عمق', hid('max_depth_cm', m.max_depth_cm?.lowerBound ? `≥ ${fmt(m.max_depth_cm.lo, 1)}` : fmtRange(m.max_depth_cm)), 'سم'], ['متوسط العمق', hid('avg_depth_cm', fmtRange(m.avg_depth_cm)), 'سم'], ['الطول', hid('length_cm', fmtRange(m.length_cm, 0)), 'سم'],
+    ['العرض', hid('width_cm', fmtRange(m.width_cm, 0)), 'سم'], ['المساحة', hid('area_m2', fmtRange(m.area_m2, 2)), 'م²'], ['الحجم', hid('volume_l', fmtRange(m.volume_l)), 'لتر'],
+  ];
+  const t = treatmentFor(s, top);
+  const treatment = t ? `المعالجة المقترحة: ${t.ar}` : weak ? 'المعالجة: تحتاج صورة أقرب أولًا'
+    : s.bandAr ? 'المعالجة: لا شيء الآن، دون حد التصنيف' : 'المعالجة: بعد القياس';
+  const costLine = s.cost ? `${s.cost.label_ar}: ${fmtRange(s.cost.mass_kg, 0)} كغ · الكلفة ${fmtRange(s.cost.total_sar, 0)} ريال (تقديري)`
+    : t && depthHidden ? 'لا كلفة ولا كمية خلطة دون عمق مقيس.' : '';
+  const photoSource = !s.demo ? 'صورة من جوال المستخدم، حُلّلت على الجهاز.' : `عرض تجريبي · ${demoSource(s.demo).ar}`;
+  return {
+    top, title, sub, cells, treatment, costLine, photoSource,
+    damage_ar: isVoid ? VOID.ar : weak ? 'ضرر سطحي غير واضح' : 'حفرة',
+    in_patch: !!s.surface?.inPatch, in_patch_ar: s.surface?.inPatch ? IN_PATCH.ar : '',
+    treatment_detail: t?.detail_ar || '', treatment_source: t?.source || '',
+    severity_source: top || s.bandAr ? `${SEVERITY_SOURCE.document}، ${SEVERITY_SOURCE.location}` : '',
+  };
+}
+
 async function loadImage(src) {
   const i = new Image(); i.src = src; await i.decode(); return i;
 }
@@ -320,36 +364,14 @@ export async function renderCard(s, view3d) {
   const color = severityColor(top);
   g.fillStyle = color; roundRect(g, R - 18, y - 26, 18, 18, top === 'high' ? 0 : top === 'medium' ? 4 : 9); g.fill();
   g.fillStyle = COLORS.text; g.font = `600 34px ${FONT_AR}`;
-  const isVoid = s.surfaceInfo?.cls === VOID.code;
-  const weak = s.result.weakSignal && !isVoid;
-  const m0 = s.metrics;
-  const reason = s.severity?.reason;
-  const depthHidden = !isVoid && s.gate && !s.gate.depth.shown;
-  const title = isVoid ? VOID.ar : weak ? 'عمق غير واضح، أعد التصوير'
-    : reason === 'area_only' ? `الخطورة ${s.bandAr} (${AREA_ONLY_AR})`
-    : reason === 'not_measurable' ? 'الخطورة غير مصنّفة: القياس غير ممكن من هذه الصورة'
-    : s.bandAr ? `الخطورة ${s.bandAr} (تقديري)` : 'الخطورة بانتظار القياس';
+  const T = reportTexts(s), title = T.title, sub = T.sub, cells = T.cells;
   let tfs = 34;
   do { g.font = `600 ${tfs}px ${FONT_AR}`; tfs -= 1; } while (tfs > 24 && g.measureText(title).width > R - 34 - P);
   g.fillText(title, R - 34, y);
   g.fillStyle = COLORS.text2; g.font = `400 20px ${FONT_AR}`;
-  const sub = isVoid ? 'العمق مخفي تحت الأسفلت، فلا يُقدَّر من صورة: الخطورة عالية حتى الفحص الميداني.'
-    : depthHidden && !s.gate.lateral.shown ? BOTH_HIDDEN_AR
-    : depthHidden ? DEPTH_HIDDEN_AR
-    : s.gate && !s.gate.lateral.shown ? LATERAL_HIDDEN_AR
-    : m0?.max_depth_cm?.lowerBound ? `قاع الحفرة غير ظاهر من هذه الزاوية: العمق لا يقل عن ${fmt(m0.max_depth_cm.lo, 1)} سم.`
-    : weak ? 'ثقة منخفضة: لا أرقام للعمق من هذه الصورة. المطلوب صورة أقرب من الأعلى.'
-      : 'فئة مؤقتة من نطاق القياس وفق جدول PAVER، بانتظار التحقق من الكود السعودي';
-  g.fillText(s.surface?.inPatch ? `${sub} ${IN_PATCH.ar}.` : sub, R, y + 36);
+  g.fillText(sub, R, y + 36);
 
   // Measurements grid, 3 x 2, each a range.
-  const m = s.metrics || {};
-  // A value the plausibility gate hid reads «غير مقيس», never a number.
-  const hid = (k, v) => (!isVoid && s.gate?.hidden?.includes(k) ? 'غير مقيس' : v);
-  const cells = [
-    ['أقصى عمق', hid('max_depth_cm', m.max_depth_cm?.lowerBound ? `≥ ${fmt(m.max_depth_cm.lo, 1)}` : fmtRange(m.max_depth_cm)), 'سم'], ['متوسط العمق', hid('avg_depth_cm', fmtRange(m.avg_depth_cm)), 'سم'], ['الطول', hid('length_cm', fmtRange(m.length_cm, 0)), 'سم'],
-    ['العرض', hid('width_cm', fmtRange(m.width_cm, 0)), 'سم'], ['المساحة', hid('area_m2', fmtRange(m.area_m2, 2)), 'م²'], ['الحجم', hid('volume_l', fmtRange(m.volume_l)), 'لتر'],
-  ];
   y += 92;
   const cw = (W - 2 * P) / 3;
   cells.forEach(([label, val, unit], i) => {
@@ -377,16 +399,10 @@ export async function renderCard(s, view3d) {
 
   // Treatment.
   y += 290;
-  const t = treatmentFor(s, top);
   g.textAlign = 'right'; g.fillStyle = COLORS.text; g.font = `600 30px ${FONT_AR}`;
-  g.fillText(t ? `المعالجة المقترحة: ${t.ar}` : weak ? 'المعالجة: تحتاج صورة أقرب أولًا'
-    : s.bandAr ? 'المعالجة: لا شيء الآن، دون حد التصنيف' : 'المعالجة: بعد القياس', R, y);
+  g.fillText(T.treatment, R, y);
   g.fillStyle = COLORS.text2; g.font = `400 22px ${FONT_AR}`;
-  if (s.cost) {
-    g.fillText(`${s.cost.label_ar}: ${fmtRange(s.cost.mass_kg, 0)} كغ · الكلفة ${fmtRange(s.cost.total_sar, 0)} ريال (تقديري)`, R, y + 40);
-  } else if (t && depthHidden) {
-    g.fillText('لا كلفة ولا كمية خلطة دون عمق مقيس.', R, y + 40);
-  }
+  if (T.costLine) g.fillText(T.costLine, R, y + 40);
 
   // Footer: scale method, demo source, inspector note.
   g.strokeStyle = COLORS.line; g.beginPath(); g.moveTo(P, H - 150); g.lineTo(R, H - 150); g.stroke();
@@ -397,8 +413,7 @@ export async function renderCard(s, view3d) {
     g.fillText(text, R, yy);
   };
   fit(`المقياس: ${s.scaleAr}`, H - 112);
-  const foot = !s.demo ? 'صورة من جوال المستخدم، حُلّلت على الجهاز.' : `عرض تجريبي · ${demoSource(s.demo).ar}`;
-  fit(foot, H - 78);
+  fit(T.photoSource, H - 78);
   fit('يحتاج اعتماد مفتش قبل أي إجراء.', H - 44);
   g.direction = 'ltr'; g.textAlign = 'left'; g.font = `400 18px "IBM Plex Mono", monospace`;
   g.fillText(s.reportId.slice(0, 8).toUpperCase(), P, H - 44);

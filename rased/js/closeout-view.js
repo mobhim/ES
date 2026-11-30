@@ -7,6 +7,7 @@ import { closeoutLog, logCloseout, myReports, patchMyReport } from './device-sto
 import { isRealLocation } from './mapview.js';
 import { fmtRange } from './report.js';
 import * as agentApi from './agent-client.js';
+import * as audit from './audit.js';
 
 const $ = (s) => document.querySelector(s);
 let reports = [];
@@ -54,6 +55,8 @@ async function submit() {
   if (!r?.estimate?.max_depth_cm) { err.textContent = 'اختر بلاغًا له تقدير محفوظ.'; err.hidden = false; return; }
   if (!(depth > 0 && depth <= 100)) { err.textContent = 'أدخل العمق الفعلي بالسنتيمتر (أكبر من 0 وحتى 100).'; err.hidden = false; return; }
   if (mix !== null && !(mix >= 0 && mix <= 20000)) { err.textContent = 'كمية الخلطة غير صالحة.'; err.hidden = false; return; }
+  const name = $('#coName').value.trim();
+  if (!name) { err.textContent = 'اكتب اسم من يسجّل الإغلاق؛ يُسجَّل في سجل التدقيق.'; err.hidden = false; $('#coName').focus(); return; }
   let cmp = compareCloseout(r.estimate, depth, mix), text = closeoutSummaryAr(cmp), where = 'قورن على هذا الجهاز.';
   // A report this device sent: the server compares with its own stored estimate.
   if (r.mine && r.sent && (await agentApi.agentHealth()) && agentApi.hasCode()) {
@@ -64,11 +67,16 @@ async function submit() {
   }
   logCloseout({ id: crypto.randomUUID(), report_id: r.id, title: r.title_ar, created_at: new Date().toISOString(), demo: !!r.demo, comparison: cmp });
   if (r.mine) patchMyReport(r.id, { status: 'closed' });
+  // Governance audit trail: the closure, who recorded it, and the measurement on site (js/audit.js).
+  const chain = await audit.record(r.id, { step: 'close', at: new Date().toISOString(), by: name, detail_ar: text,
+    data: { actual_max_depth_cm: depth, mix_used_kg: mix, within_range: cmp.depth.within_range, error_cm: cmp.depth.error_cm, error_pct: cmp.depth.error_pct } });
+  audit.setInspectorName(name);
   $('#coOut').hidden = false;
   $('#coOut').dataset.decision = cmp.depth.within_range ? 'complete' : 'ungraded';
   $('#coDecision').textContent = cmp.depth.within_range ? 'العمق الفعلي داخل نطاق راصد' : 'العمق الفعلي خارج نطاق راصد';
   $('#coText').textContent = text;
-  $('#coMeta').textContent = `${where} الخطأ عن القيمة الوسطى ${cmp.depth.error_cm > 0 ? '+' : ''}${cmp.depth.error_cm} سم (${cmp.depth.error_pct}٪).`;
+  $('#coMeta').textContent = `${where} الخطأ عن القيمة الوسطى ${cmp.depth.error_cm > 0 ? '+' : ''}${cmp.depth.error_cm} سم (${cmp.depth.error_pct}٪).`
+    + (chain ? ` سُجّل الإغلاق في سجل التدقيق (الخطوة ${chain.length}).` : ' لا سجل تدقيق لهذا البلاغ على هذا الجهاز.');
   renderLog();
 }
 
@@ -83,6 +91,7 @@ export async function openCloseout() {
     wired = true;
   }
   showEstimate();
+  if (!$('#coName').value) $('#coName').value = audit.inspectorName();
   if (!reports.length) $('#coEstimate').textContent = 'لا تتوفر بيانات بعد — احفظ بلاغًا من الفحص بموقع GPS حقيقي، ثم سجّل إغلاقه هنا.';
   $('#coSubmit').disabled = !reports.length;
   renderLog();

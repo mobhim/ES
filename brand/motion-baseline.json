@@ -8,148 +8,138 @@
    "js_var_usages_full": [
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*55ms + .2s)",
-     "selector": ".nav a"
+     "selector": ".nav a",
+     "decl": "animation-delay:calc(var(--i)*55ms + .2s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*42ms + 180ms)",
-     "selector": ".play .bay"
+     "selector": ".play .bay",
+     "decl": "animation-delay:calc(var(--i)*42ms + 180ms)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*42ms + 380ms)",
-     "selector": ".play .arch i"
+     "selector": ".play .arch i",
+     "decl": "animation-delay:calc(var(--i)*42ms + 380ms)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*42ms + 800ms)",
-     "selector": ".play .arch b"
+     "selector": ".play .arch b",
+     "decl": "animation-delay:calc(var(--i)*42ms + 800ms)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*60ms + .3s)",
-     "selector": ".play .map g.d"
+     "selector": ".play .map g.d",
+     "decl": "animation-delay:calc(var(--i)*60ms + .3s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*150ms + .4s)",
-     "selector": ".play .shift div"
+     "selector": ".play .shift div",
+     "decl": "animation-delay:calc(var(--i)*150ms + .4s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*150ms + .8s)",
-     "selector": ".play .shift s"
+     "selector": ".play .shift s",
+     "decl": "animation-delay:calc(var(--i)*150ms + .8s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*150ms + .95s)",
-     "selector": ".play .shift svg"
+     "selector": ".play .shift svg",
+     "decl": "animation-delay:calc(var(--i)*150ms + .95s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*150ms + 1.05s)",
-     "selector": ".play .shift b"
+     "selector": ".play .shift b",
+     "decl": "animation-delay:calc(var(--i)*150ms + 1.05s)"
     },
     {
      "ctx": "",
-     "decl": "height:var(--h)",
-     "selector": ".arch i"
+     "selector": ".arch i",
+     "decl": "height:var(--h)"
     },
     {
      "ctx": "",
-     "decl": "background:var(--c)",
-     "selector": ".arch i"
+     "selector": ".arch i",
+     "decl": "background:var(--c)"
     },
     {
      "ctx": "",
-     "decl": "width:var(--w)",
-     "selector": ".pbar i::after"
+     "selector": ".fb i::after",
+     "decl": "width:var(--w)"
     },
     {
      "ctx": "",
-     "decl": "background:var(--c)",
-     "selector": ".pbar i::after"
+     "selector": ".fb i::after",
+     "decl": "background:var(--c,var(--teal))"
     },
     {
      "ctx": "",
-     "decl": "width:var(--w)",
-     "selector": ".fb i::after"
+     "selector": ".hist i",
+     "decl": "background:color-mix(in srgb,var(--hc,var(--teal)) 30%,var(--surface))"
     },
     {
      "ctx": "",
-     "decl": "background:var(--c,var(--teal))",
-     "selector": ".fb i::after"
+     "selector": ".hist i:last-child",
+     "decl": "background:var(--hc,var(--rail))"
     },
     {
      "ctx": "",
-     "decl": "background:color-mix(in srgb,var(--hc,var(--teal)) 30%,var(--surface))",
-     "selector": ".hist i"
+     "selector": ".arch i::after",
+     "decl": "animation-delay:calc(var(--i)*130ms)"
     },
     {
      "ctx": "",
-     "decl": "background:var(--hc,var(--rail))",
-     "selector": ".hist i:last-child"
+     "selector": ".pitch",
+     "decl": "background:radial-gradient(540px 380px at var(--mx,18%) var(--my,12%),var(--sh-glow),transparent 70%),var(--sh-surface)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*130ms)",
-     "selector": ".arch i::after"
+     "selector": ".play .bay",
+     "decl": "animation-delay:calc(var(--i)*60ms + 150ms)"
     },
     {
      "ctx": "",
-     "decl": "background:radial-gradient(540px 380px at var(--mx,18%) var(--my,12%),var(--sh-glow),transparent 70%),var(--sh-surface)",
-     "selector": ".pitch"
+     "selector": ".play .arch i",
+     "decl": "animation-delay:calc(var(--i)*60ms + 500ms)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*60ms + 150ms)",
-     "selector": ".play .bay"
+     "selector": ".play .arch b",
+     "decl": "animation-delay:calc(var(--i)*60ms + 1000ms)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*60ms + 500ms)",
-     "selector": ".play .arch i"
+     "selector": ".play .map g.d",
+     "decl": "animation-delay:calc(var(--i)*75ms + .4s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*60ms + 1000ms)",
-     "selector": ".play .arch b"
+     "selector": ".play .shift b",
+     "decl": "animation-delay:calc(var(--i)*170ms + 1.05s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*75ms + .4s)",
-     "selector": ".play .map g.d"
+     "selector": ".play .shift div",
+     "decl": "animation-delay:calc(var(--i)*170ms + .4s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*170ms + 1.05s)",
-     "selector": ".play .shift b"
+     "selector": ".play .shift s",
+     "decl": "animation-delay:calc(var(--i)*170ms + .8s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*170ms + .4s)",
-     "selector": ".play .shift div"
+     "selector": ".play .shift svg",
+     "decl": "animation-delay:calc(var(--i)*170ms + .95s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*170ms + .8s)",
-     "selector": ".play .shift s"
+     "selector": ".pin",
+     "decl": "width:var(--s)"
     },
     {
      "ctx": "",
-     "decl": "animation-delay:calc(var(--i)*170ms + .95s)",
-     "selector": ".play .shift svg"
-    },
-    {
-     "ctx": "",
-     "decl": "width:var(--s)",
-     "selector": ".pin"
-    },
-    {
-     "ctx": "",
-     "decl": "height:var(--s)",
-     "selector": ".pin"
+     "selector": ".pin",
+     "decl": "height:var(--s)"
     }
    ],
    "other_at_rules": [],
@@ -201,25 +191,25 @@
    },
    "token_usage_counts": {
     "--brand": 6,
-    "--crit": 3,
-    "--crit-f": 8,
+    "--crit": 2,
+    "--crit-f": 7,
     "--crit-soft": 1,
     "--date": 6,
     "--date-soft": 2,
-    "--ease": 52,
+    "--ease": 51,
     "--glow1": 1,
     "--glow2": 1,
-    "--gold": 7,
+    "--gold": 6,
     "--ground": 5,
     "--high": 3,
-    "--high-f": 8,
+    "--high-f": 7,
     "--high-soft": 1,
     "--hover": 1,
     "--ink": 20,
-    "--ink-2": 48,
-    "--line": 30,
-    "--low": 6,
-    "--low-f": 5,
+    "--ink-2": 40,
+    "--line": 29,
+    "--low": 4,
+    "--low-f": 4,
     "--low-soft": 1,
     "--map": 4,
     "--mapdot": 1,
@@ -239,7 +229,7 @@
     "--spring": 14,
     "--sunk": 4,
     "--surface": 15,
-    "--teal": 6,
+    "--teal": 5,
     "--topbg": 2,
     "--xbg": 1
    },
@@ -330,7 +320,7 @@
     {
      "transition_on": ".btn",
      "ctx": "",
-     "selector": ".btn,.chip,select,input[type=search],input[type=text],#q,#fSev,#fType",
+     "selector": ".btn,.chip,select,input[type=search],input[type=text],#q",
      "decls": [
       "border-color:var(--sh-border-strong)"
      ]
@@ -457,54 +447,49 @@
    ],
    "header_skeleton": "header.top(h1#title span.demo span button.btn#tourBtn(svg.ic(path) span.am-tl) button.btn#themeBtn(svg.ic(path) span) button.btn(svg.ic(path)))",
    "inline_styles_with_color_in_static_html": [
-    "span {font-size:13px;color:var(--ink-2)}",
-    "p {font-size:14px;color:var(--ink-2);margin:0}",
-    "p {font-size:13px;color:var(--ink-2);margin-top:12px}"
+    "span {font-size:13px;color:var(--ink-2)}"
    ],
    "meta_theme_color": [
     "#E4D4BA",
     "#291F16"
    ],
    "static_class_counts": {
-    "am-cite": 16,
+    "am-cite": 8,
     "am-flow": 1,
-    "am-h3": 13,
+    "am-h3": 6,
     "am-hero": 1,
     "am-hero-d": 1,
     "am-hero-l": 1,
     "am-hero-n": 1,
     "am-hero-t": 1,
     "am-hint": 6,
-    "am-more": 9,
+    "am-more": 1,
     "am-phases": 1,
-    "am-pick": 5,
+    "am-pick": 2,
     "am-qr": 1,
     "am-real": 1,
-    "am-steps": 3,
     "am-tl": 1,
     "am-tour": 1,
     "am-tour-f": 1,
     "am-tour-h": 1,
-    "am-up": 1,
     "app": 1,
-    "arcade": 2,
+    "arcade": 1,
     "arr": 2,
     "brand": 1,
-    "btn": 10,
+    "btn": 9,
     "caps": 1,
-    "cnt": 1,
     "col": 3,
-    "cols": 6,
+    "cols": 2,
     "demo": 1,
     "dp": 1,
-    "fbars": 5,
-    "figs": 3,
-    "filters": 3,
+    "fbars": 3,
+    "figs": 2,
+    "filters": 2,
     "flow": 1,
     "goal": 1,
     "head-row": 3,
     "ic": 6,
-    "lede": 4,
+    "lede": 2,
     "legend": 2,
     "lockup": 1,
     "main": 1,
@@ -516,31 +501,27 @@
     "mk-high": 2,
     "mk-low": 2,
     "mk-med": 1,
-    "more": 34,
+    "more": 15,
     "nav": 1,
     "pat": 1,
     "pitch": 1,
-    "pri": 3,
+    "pri": 2,
     "rail": 1,
     "rail-foot": 1,
-    "rows": 2,
-    "s-high": 5,
-    "s-low": 10,
-    "s-med": 3,
-    "sec": 32,
-    "sev": 18,
+    "rows": 1,
+    "s-low": 3,
+    "s-med": 2,
+    "sec": 15,
+    "sev": 5,
     "shift": 1,
-    "sub": 30,
+    "sub": 12,
     "toast": 1,
     "top": 1,
-    "tw": 20,
-    "view": 6
+    "tw": 8,
+    "view": 4
    },
    "static_ids": [
-    "aBody",
-    "aCnt",
     "arc1",
-    "arc2",
     "cBars",
     "cChips",
     "cPat",
@@ -548,22 +529,9 @@
     "caps",
     "dp",
     "excSec",
-    "fSev",
-    "fType",
     "figs",
-    "gisSec",
     "hero",
     "heroN",
-    "hoodSec",
-    "mCm",
-    "mCmp",
-    "mFigs",
-    "mFour",
-    "mImp",
-    "mLift",
-    "mSrc",
-    "mSub",
-    "mSup",
     "map",
     "mapChips",
     "mapNote",
@@ -574,11 +542,7 @@
     "pilotHood",
     "probFigs",
     "probSec",
-    "q",
-    "realSec",
-    "realSrc",
     "realT",
-    "simHead",
     "themeBtn",
     "title",
     "toast",
@@ -595,16 +559,10 @@
     "tourPrev",
     "tourT",
     "tourX",
-    "upFile",
-    "upOut",
     "v-about",
-    "v-alerts",
     "v-causes",
     "v-map",
-    "v-model",
-    "v-overview",
-    "volT",
-    "wkTag"
+    "v-overview"
    ],
    "svg_presentation_colors_in_static_html": [
     "circle fill=#19C37D"
@@ -613,126 +571,104 @@
   "js": {
    "hardcoded_colors_js": [
     {
-     "line": 1174,
+     "line": 961,
      "color": "#E5484D",
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',lo"
     },
     {
-     "line": 1174,
+     "line": 961,
      "color": "#C8600F",
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};"
     },
     {
-     "line": 1174,
+     "line": 961,
      "color": "#AD7A05",
      "code": "const HEX={crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};"
     },
     {
-     "line": 1174,
+     "line": 961,
      "color": "#8B8070",
      "code": "{crit:'#E5484D',high:'#C8600F',med:'#AD7A05',low:'#8B8070'};"
     },
     {
-     "line": 1176,
+     "line": 963,
      "color": "#7A6F60",
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'],"
     },
     {
-     "line": 1176,
+     "line": 963,
      "color": "#AD7A05",
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['من"
     },
     {
-     "line": 1176,
+     "line": 963,
      "color": "#C8600F",
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['منخفض','متوس"
     },
     {
-     "line": 1176,
+     "line": 963,
      "color": "#E5484D",
      "code": "const SEGC=['#7A6F60','#AD7A05','#C8600F','#E5484D'], SEGN=['منخفض','متوسط','مرتفع'"
     },
     {
-     "line": 1199,
+     "line": 986,
      "color": "#F1E8D7",
      "code": "ang)*r,g[1]+Math.cos(ang)*r*1.1],{radius:7,color:'#F1E8D7',weight:2,fillColor:HEX[s[0]],fi"
     }
    ],
    "icon_constants_sha256": {
-    "IC": "f3785790f0196d1f2789c572849c1c07c395f71f00922980b49257ba80fb7d3b",
+    "IC": "32fdd269e0a8ff5a8550db21db74493b64577285ab2d6d4929e132dddf9e2fed",
     "MOON": "def11eaab82027d9ae13fef365bfb4157d63c6c6d336618287929ec8116d7855",
     "SUN": "11ae9b48b770d6e94f781e5d3cd80ed76e936b44ed486c6ce20f67142fa42270"
    },
    "inline_styles_with_color_in_js_templates": [
     {
-     "line": 1129,
+     "line": 917,
      "style": "color:${tcol[sevOf(a.p)[0]]}"
     },
     {
-     "line": 1131,
+     "line": 919,
      "style": "color:var(--ink-2);font-size:12.5px"
     },
     {
-     "line": 1157,
+     "line": 944,
      "style": "color:${d.n===dSel?'var(--brand)':col[riskLv(d.risk)]}"
     },
     {
-     "line": 1165,
+     "line": 952,
      "style": "color:var(--ink-2)"
     },
     {
-     "line": 1166,
+     "line": 953,
      "style": "color:var(--ink-2)"
     },
     {
-     "line": 1168,
+     "line": 955,
      "style": "color:${tcol[sevOf(a.p)[0]]}"
     },
     {
-     "line": 1216,
-     "style": "font-size:13px;color:var(--ink-2)"
-    },
-    {
-     "line": 1216,
-     "style": "font-size:12.5px;color:var(--ink-2)"
-    },
-    {
-     "line": 1216,
-     "style": "color:var(--ink-2);font-size:13px"
-    },
-    {
-     "line": 1252,
-     "style": "color:var(--low)"
-    },
-    {
-     "line": 1258,
-     "style": "color:var(--low)"
-    },
-    {
-     "line": 1374,
+     "line": 1092,
      "style": "color:var(--ink-2)"
     }
    ],
    "other_functions_sha256": {
-    "alerts": "8ad71141f9785dc7e5bc3719bd2db5acab55677c7c010e268f93ffe0e99a377c",
     "dCount": "10519fcfdb89dd62030a96f18b1d6199a4a81d61adb908e768f674e53fe52e79",
-    "fourTypes": "4549b9e5242cfe3e8e9996c9019a707bca126bfc26bec0a7c40b9dbe3ce8d9e9",
-    "modelView": "fb48619449524645ee465d8180df995b9b5838f57deb4d57aad852a9291c19d5",
-    "overview": "83d6cf126c86884e30aa302229e689e51ed77a7fbc8452b6f0ffe2950ce6de67",
-    "roadsExtras": "1db52aac7fcbf611c89de30753f53f3b6578c857fc3ca8da40887852f67c73f2"
+    "fourTypes": "d3ebadf43eef6c34cfd2c588a69b0907c74ddab587aed143577e9901bc950193",
+    "overview": "49e6a40a7b69423371e091d94d2ca86eb557481e6b46f74a08b81f8c9ac55955",
+    "roadsExtras": "282c3fbfb31c59c58e26a14f018ea6f720f90ec916d7b13adebd6cb2d3c1020b"
    },
-   "script_sha256_color_masked": "517b9054b1b3709ba3f8afe4ec3dab33c53129090cbd4bfbc4b365d1e16c175c"
+   "script_sha256_color_masked": "862b63fe7097c5dd9e9fc5abe1d6daab573edec244622e7ea9345a18665fb744"
   }
  },
  "signature_version": 1,
  "strict": {
   "css": {
    "counts": {
-    "animation_declarations": 102,
-    "animation_declarations_outside_reduced_motion": 101,
+    "animation_declarations": 101,
+    "animation_declarations_outside_reduced_motion": 100,
     "keyframes_blocks": 20,
     "keyframes_unique_names": 18,
-    "motion_rules": 141,
+    "motion_rules": 140,
     "reduced_motion_blocks": 1,
     "transition_declarations": 27,
     "transition_declarations_outside_reduced_motion": 26,
@@ -741,152 +677,136 @@
    "js_var_usages": [
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".nav a",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .bay",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .arch i",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .arch b",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .map g.d",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .shift div",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .shift s",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .shift svg",
-     "var_refs": [
-      "var(--i)"
-     ]
-    },
-    {
-     "ctx": "",
      "prop": "animation-delay",
-     "selector": ".play .shift b",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "height",
+     "selector": ".play .shift b",
+     "prop": "animation-delay",
+     "var_refs": [
+      "var(--i)"
+     ]
+    },
+    {
+     "ctx": "",
      "selector": ".arch i",
+     "prop": "height",
      "var_refs": [
       "var(--h)"
      ]
     },
     {
      "ctx": "",
-     "prop": "background",
      "selector": ".arch i",
+     "prop": "background",
      "var_refs": [
       "var(--c)"
      ]
     },
     {
      "ctx": "",
+     "selector": ".fb i::after",
      "prop": "width",
-     "selector": ".pbar i::after",
      "var_refs": [
       "var(--w)"
      ]
     },
     {
      "ctx": "",
-     "prop": "background",
-     "selector": ".pbar i::after",
-     "var_refs": [
-      "var(--c)"
-     ]
-    },
-    {
-     "ctx": "",
-     "prop": "width",
      "selector": ".fb i::after",
-     "var_refs": [
-      "var(--w)"
-     ]
-    },
-    {
-     "ctx": "",
      "prop": "background",
-     "selector": ".fb i::after",
      "var_refs": [
       "var(--c,var(--teal))"
      ]
     },
     {
      "ctx": "",
-     "prop": "background",
      "selector": ".hist i",
+     "prop": "background",
      "var_refs": [
       "var(--hc,var(--teal))"
      ]
     },
     {
      "ctx": "",
-     "prop": "background",
      "selector": ".hist i:last-child",
+     "prop": "background",
      "var_refs": [
       "var(--hc,var(--rail))"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".arch i::after",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "background",
      "selector": ".pitch",
+     "prop": "background",
      "var_refs": [
       "var(--mx,18%)",
       "var(--my,12%)"
@@ -894,80 +814,80 @@
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .bay",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .arch i",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .arch b",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .map g.d",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .shift b",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .shift div",
+     "prop": "animation-delay",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "animation-delay",
      "selector": ".play .shift s",
-     "var_refs": [
-      "var(--i)"
-     ]
-    },
-    {
-     "ctx": "",
      "prop": "animation-delay",
-     "selector": ".play .shift svg",
      "var_refs": [
       "var(--i)"
      ]
     },
     {
      "ctx": "",
-     "prop": "width",
+     "selector": ".play .shift svg",
+     "prop": "animation-delay",
+     "var_refs": [
+      "var(--i)"
+     ]
+    },
+    {
+     "ctx": "",
      "selector": ".pin",
+     "prop": "width",
      "var_refs": [
       "var(--s)"
      ]
     },
     {
      "ctx": "",
-     "prop": "height",
      "selector": ".pin",
+     "prop": "height",
      "var_refs": [
       "var(--s)"
      ]
@@ -1201,13 +1121,6 @@
     },
     {
      "ctx": "",
-     "selector": ".nav .n.bump",
-     "decls": [
-      "animation:bump .5s var(--ease)"
-     ]
-    },
-    {
-     "ctx": "",
      "selector": ".js .pre",
      "decls": [
       "opacity:0"
@@ -1330,14 +1243,14 @@
     },
     {
      "ctx": "",
-     "selector": ".pbar i::after,.fb i::after",
+     "selector": ".fb i::after",
      "decls": [
       "transform-origin:100% 50%"
      ]
     },
     {
      "ctx": "",
-     "selector": ".play .pbar i::after,.play #topDist .fb i::after",
+     "selector": ".play #topDist .fb i::after",
      "decls": [
       "animation:growX 1s var(--ease) .35s both"
      ]
@@ -2012,7 +1925,7 @@
     },
     {
      "ctx": "",
-     "selector": ".play .pbar i::after,.play #topDist .fb i::after,.play #mLift .fb i::after,.play #mImp .fb i::after,.play #pciBars .fb i::after",
+     "selector": ".play #topDist .fb i::after,.play #pciBars .fb i::after",
      "decls": [
       "animation:growX 1.3s var(--ease) .4s both"
      ]
@@ -2152,7 +2065,6 @@
     "bay",
     "brand",
     "btn",
-    "bump",
     "caps",
     "chip",
     "cols",
@@ -2168,10 +2080,8 @@
     "in",
     "js",
     "map",
-    "n",
     "nav",
     "on",
-    "pbar",
     "pill",
     "pin",
     "pitch",
@@ -2190,8 +2100,6 @@
     "toast"
    ],
    "motion_selector_ids": [
-    "mImp",
-    "mLift",
     "pciBars",
     "topDist"
    ],
@@ -2331,22 +2239,18 @@
     "vendor/leaflet/1.9.4/leaflet.css"
    ],
    "hook_class_counts_in_static_html": {
-    "am-cite": 16,
-    "am-err": 0,
     "am-gis": 0,
     "am-hero": 1,
     "am-mark": 0,
-    "am-up-res": 0,
     "arch": 0,
     "arr": 2,
     "b": 0,
     "bay": 0,
     "brand": 1,
-    "btn": 10,
-    "bump": 0,
+    "btn": 9,
     "caps": 1,
     "chip": 0,
-    "cols": 6,
+    "cols": 2,
     "curve": 0,
     "d": 0,
     "delta": 0,
@@ -2355,15 +2259,14 @@
     "empty": 0,
     "fb": 0,
     "fig": 0,
-    "figs": 3,
-    "filters": 3,
+    "figs": 2,
+    "filters": 2,
     "flow": 1,
     "geo": 0,
     "head-row": 3,
     "high": 0,
     "hist": 0,
     "ic": 6,
-    "id": 0,
     "in": 0,
     "js": 0,
     "kv": 0,
@@ -2372,73 +2275,49 @@
     "map": 1,
     "mapwrap": 1,
     "med": 0,
-    "more": 34,
-    "n": 0,
+    "more": 15,
     "nav": 1,
     "note": 0,
     "num": 0,
-    "ok": 0,
     "on": 0,
-    "pbar": 0,
     "pill": 0,
     "pin": 0,
     "pitch": 1,
     "play": 0,
     "pre": 0,
-    "pri": 3,
+    "pri": 2,
     "pulse": 0,
     "r": 0,
     "rail": 1,
     "ring": 0,
     "road": 0,
     "road2": 0,
-    "rows": 2,
+    "rows": 1,
     "s": 0,
     "s-": 0,
-    "s-high": 5,
-    "s-low": 10,
-    "s-med": 3,
-    "save": 0,
-    "sec": 32,
+    "s-high": 0,
+    "s-low": 3,
+    "s-med": 2,
+    "sec": 15,
     "sel": 0,
-    "sev": 18,
+    "sev": 5,
     "shift": 1,
     "srcline": 0,
     "t": 0,
-    "tag": 0,
     "toast": 1,
-    "tw": 20,
     "v": 0,
-    "view": 6,
-    "x": 0,
-    "xact": 0,
-    "xg": 0
+    "view": 4
    },
    "hook_ids_in_static_html": {
-    "aBody": "tbody",
-    "aCnt": "span",
-    "arc1": "div",
-    "badge": null,
     "cBars": "div",
     "cChips": "div",
     "cPat": "ul",
     "cTitle": "h2",
     "caps": "div",
     "dp": "div",
-    "fSev": "select",
-    "fType": "select",
     "figs": "dl",
     "hero": "div",
     "heroN": "ul",
-    "mCm": "tbody",
-    "mCmp": "tbody",
-    "mFigs": "dl",
-    "mFour": "tbody",
-    "mImp": "div",
-    "mLift": "div",
-    "mSrc": "tbody",
-    "mSub": "p",
-    "mSup": "tbody",
     "map": "div",
     "mapNote": "span",
     "nav": "nav",
@@ -2448,7 +2327,6 @@
     "pilotHood": "p",
     "probFigs": "dl",
     "probSec": "div",
-    "q": "input",
     "realT": "button",
     "themeBtn": "button",
     "title": "h1",
@@ -2466,15 +2344,8 @@
     "tourPrev": "button",
     "tourT": "b",
     "tourX": "button",
-    "upFile": "input",
-    "upOut": "div",
     "v-": null,
-    "v-alerts": "section",
-    "v-model": "section",
-    "v-overview": "section",
-    "volT": "ul",
-    "wkTag": "span",
-    "wkX": null
+    "v-overview": "section"
    },
    "html_attrs": {
     "dir": "rtl",
@@ -2486,7 +2357,7 @@
    "inline_styles_with_motion_props": [],
    "pathLength_in_static_html": 2,
    "skeletons": {
-    "app": "div.app(aside.rail(div.brand nav.nav#nav div.rail-foot) div.main(header.top section.view#v-overview section.view#v-map section.view#v-alerts section.view#v-causes section.view#v-model section.view#v-about))",
+    "app": "div.app(aside.rail(div.brand nav.nav#nav div.rail-foot) div.main(header.top section.view#v-overview section.view#v-map section.view#v-causes section.view#v-about))",
     "brand": "div.brand(svg(path[pathlength=1] path[pathlength=1] circle) div(b span))",
     "flow": "div.flow(div.col(h3 ul(li li li li)) div.arr(svg.ic(path)) div.col.mid(h3 ul(li li li)) div.arr(svg.ic(path)) div.col(h3 ul(li li li li)))",
     "nav": "nav.nav#nav",
@@ -2502,7 +2373,7 @@
      "children": [
       "div.am-hero#hero(div(p.am-hero-t p.am-hero-d ul.am-hero-n#heroN p.am-hero-l) button.btn.pri#tourGo(svg.ic))",
       "dl.figs#figs",
-      "div.sec(div.head-row(h2 a.more[href=#alerts]) p.sub div.arcade#arc1 div.legend(span span span))",
+      "div.sec(div.head-row(h2 a.more[href=#map]) p.sub div.arcade#arc1 div.legend(span span span))",
       "div.cols(div.sec(div.head-row p.sub ul.rows#topAlerts) div.sec(div.head-row p.sub#topDistS div.fbars#topDist))",
       "div.sec#pciSec[hidden](h2 p.sub#pciSub div.fbars#pciBars)"
      ]
@@ -2516,40 +2387,12 @@
      ]
     },
     {
-     "view": "section.view#v-alerts",
-     "children": [
-      "p.lede",
-      "div.sec(div.arcade#arc2 div.filters(input#q select#fType select#fSev span#wkTag span.cnt#aCnt) div.tw(table))",
-      "div.cols(div.sec(h2 p.sub ul.rows#volT) div.sec(h2 p.sub details.am-more))"
-     ]
-    },
-    {
      "view": "section.view#v-causes",
      "children": [
       "p.lede",
       "div.filters#cChips",
       "div.cols(div.sec(h2#cTitle p.sub div.fbars#cBars) div.sec(h2 p.sub ul.pat#cPat))",
       "div.sec#excSec(h2(span.sev.s-low) p.sub div.tw(table) h3.am-h3 div.tw(table) p.am-pick p.am-cite(a.more))"
-     ]
-    },
-    {
-     "view": "section.view#v-model",
-     "children": [
-      "p.lede",
-      "div.sec#realSec(h2(span.sev.s-low) p.sub div.tw(table) p.am-pick details.am-more(summary h3.am-h3 p.sub p.am-cite) p.am-cite(a.more))",
-      "div.sec#hoodSec(h2(span.sev.s-low) p.sub div.tw(table) p.am-pick details.am-more(summary h3.am-h3 div.tw p.am-cite h3.am-h3 p.sub) p.am-cite(a.more span))",
-      "div.sec#gisSec(h2(span.sev.s-low) p.sub(a.more) p.am-pick(a.more) details.am-more(summary div.tw p.am-cite))",
-      "div.sec#realSrc(h2(span.sev.s-low) p.sub details.am-more(summary div.tw p.am-cite))",
-      "h3.am-h3#simHead",
-      "dl.figs#mFigs",
-      "div.cols(div.sec(h2 p.sub#mSub div.tw p) div.sec(h2 p.sub div.fbars#mLift))",
-      "div.cols(div.sec(h2 p.sub div.fbars#mImp) div.sec(h2 p.sub div.tw))",
-      "div.sec(h2 p.sub div.tw(table))",
-      "div.sec(h2 p.sub div.am-up(label.btn.pri input#upFile[hidden] a.more) div#upOut)",
-      "div.sec(h2 p.sub details.am-more(summary div.tw))",
-      "div.sec(h2 p.sub div.cols(div div) p.am-cite)",
-      "div.sec(h2 p.sub details.am-more(summary div.tw))",
-      "div.sec(h2 p.sub details.am-more(summary div.tw))"
      ]
     },
     {
@@ -2576,10 +2419,7 @@
      "document.addEventListener('pointerdown',e=>{const v=e.target.closest('.play'); if(v&&e.target.closest('button,tr,g,input,select')) v.classList.remove('play')})",
      "addEventListener('hashchange',()=>route())",
      "addEventListener('resize',pill)",
-     "document.addEventListener('click',e=>{ const b=e.target.closest('.bay'); if(!b) return; const w=+b.dataset.w; wk=wk===w?null:w; arcade('#arc1'); arcade('#arc2'); alerts(); if(b.closest('#arc1')&&wk) location.hash='alerts'; })",
-     "addEventListener('input',alerts)",
-     "addEventListener('click',e=>{ if(e.target.id==='wkX'){wk=null;arcade('#arc1');arcade('#arc2');return alerts()} const go=e.target.closest('[data-go]'); if(go){const a=A.find(x=>x.id===go.dataset.go);a.done=true;alerts();overview();badge(true);map();toast(`صدر أمر عمل وقائي لـ «${a.t}». وفر متوقع ${SAR(a.rc-a.pc)}.`);return} if(e.target.closest('a')) return; const r=e.target.closest('tr.r'); if(r){aOpen=aOpen===r.dataset.id?null:r.dataset.id;alerts();openAnim('#aBody')} })",
-     "addEventListener('keydown',e=>{const r=e.target.closest('tr.r');if(r&&e.target===r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=r.dataset.id;aOpen=aOpen===id?null:id;alerts();$(`#aBody tr[data-id=\"${id}\"]`).focus()}})",
+     "document.addEventListener('click',e=>{ const b=e.target.closest('.bay'); if(!b) return; const w=+b.dataset.w; wk=wk===w?null:w; arcade('#arc1'); })",
      "addEventListener('click',e=>{ const next=document.documentElement.dataset.theme==='dark'?'light':'dark', r=e.currentTarget.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2; if(RM||!document.startViewTransition) return setTheme(next,true); const vt=document.startViewTransition(()=>setTheme(next,true)); vt.ready.then(()=>{const R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)); document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:750,easing:EASE,pseudoElement:'::view-transition-new(root)'})}).catch(()=>{}); vt.finished.catch(()=>{}); })",
      "addEventListener('pointermove',e=>{const r=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--mx',(e.clientX-r.left)/r.width*100+'%');e.currentTarget.style.setProperty('--my',(e.clientY-r.top)/r.height*100+'%')})"
     ],
@@ -2595,8 +2435,6 @@
     ],
     "classList": [
      "document.documentElement.classList.add('js')",
-     "b.classList.remove('bump')",
-     "b.classList.add('bump')",
      "el.classList.remove('pre')",
      "el.classList.add('play')",
      "el.classList.remove('play')",
@@ -2629,9 +2467,7 @@
      "o.unobserve(e.target)",
      ".observe($('.flow'))"
     ],
-    "openAnim": [
-     "openAnim('#aBody')"
-    ],
+    "openAnim": [],
     "requestAnimationFrame": [
      "requestAnimationFrame(step)",
      "requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#cBars .fb').forEach(e=>e.style.setProperty('--w',e.dataset.w+'%'))))",
@@ -2668,13 +2504,9 @@
     ]
    },
    "class_attr_templates": [
-    "am-cite",
-    "am-err",
-    "am-up-res",
     "arch",
     "b",
     "bay",
-    "btn pri",
     "chip",
     "d ${d.n===dSel?'sel':''}",
     "delta",
@@ -2682,54 +2514,34 @@
     "empty",
     "fb",
     "fig",
-    "figs",
     "head-row",
     "hist",
     "ic",
-    "id",
     "kv",
     "m",
-    "more",
-    "n",
     "note",
     "num ${['high','med'].includes(riskLv(d.risk))?'dk':''}",
-    "ok",
-    "pbar",
     "pill",
     "pin ${lv}${d.n===dSel?' sel':''}${d.risk>=75?' pulse':''}",
-    "r",
     "ring",
     "road",
     "road2",
     "rows",
     "s ${T[k][0]}",
-    "save",
-    "sec empty",
     "sev s-${sv}",
-    "sev s-${s}",
     "sev s-high",
     "sev s-low",
     "sev s-med",
     "t",
-    "tag",
-    "tw",
-    "v",
-    "x",
-    "xact",
-    "xg"
+    "v"
    ],
    "classes_referenced": [
-    "am-cite",
-    "am-err",
     "am-gis",
     "am-hero",
     "am-mark",
-    "am-up-res",
     "arch",
     "b",
     "bay",
-    "btn",
-    "bump",
     "chip",
     "d",
     "delta",
@@ -2737,14 +2549,12 @@
     "empty",
     "fb",
     "fig",
-    "figs",
     "flow",
     "geo",
     "head-row",
     "high",
     "hist",
     "ic",
-    "id",
     "in",
     "js",
     "kv",
@@ -2753,20 +2563,15 @@
     "mapwrap",
     "med",
     "more",
-    "n",
     "note",
     "num",
-    "ok",
     "on",
-    "pbar",
     "pill",
     "pin",
     "pitch",
     "play",
     "pre",
-    "pri",
     "pulse",
-    "r",
     "ring",
     "road",
     "road2",
@@ -2777,34 +2582,28 @@
     "s-high",
     "s-low",
     "s-med",
-    "save",
     "sec",
     "sel",
     "sev",
     "shift",
     "srcline",
     "t",
-    "tag",
-    "tw",
     "v",
-    "view",
-    "x",
-    "xact",
-    "xg"
+    "view"
    ],
    "counts": {
     "IntersectionObserver": 2,
-    "addEventListener": 9,
+    "addEventListener": 6,
     "anim": 3,
     "animate": 3,
-    "classList": 16,
+    "classList": 14,
     "clearTimeout": 3,
     "fonts.ready": 1,
-    "functions": 25,
+    "functions": 22,
     "matchMedia": 1,
-    "motion_functions": 19,
+    "motion_functions": 18,
     "observe": 5,
-    "openAnim": 1,
+    "openAnim": 0,
     "requestAnimationFrame": 3,
     "scrollIntoView": 2,
     "scrollTo": 1,
@@ -2839,14 +2638,10 @@
    ],
    "data_attributes_referenced": [
     "data-d",
-    "data-go",
-    "data-id",
     "data-to",
     "data-v",
     "data-w",
     "dataset.d",
-    "dataset.go",
-    "dataset.id",
     "dataset.suf",
     "dataset.theme",
     "dataset.to",
@@ -2859,7 +2654,6 @@
     "step",
     "openAnim",
     "nav",
-    "badge",
     "pill",
     "play",
     "enter",
@@ -2873,9 +2667,7 @@
     "map",
     "leafFit",
     "leaf",
-    "alerts",
     "causes",
-    "modelView",
     "roadsExtras",
     "fourTypes",
     "setTheme"
@@ -2884,30 +2676,15 @@
     "(function(){var t;try{t=localStorage.getItem(\"istibaq-theme\")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia(\"(prefers-color-scheme:dark)\").matches?\"dark\":\"light\")})()"
    ],
    "ids_referenced": [
-    "aBody",
-    "aCnt",
-    "arc1",
-    "badge",
     "cBars",
     "cChips",
     "cPat",
     "cTitle",
     "caps",
     "dp",
-    "fSev",
-    "fType",
     "figs",
     "hero",
     "heroN",
-    "mCm",
-    "mCmp",
-    "mFigs",
-    "mFour",
-    "mImp",
-    "mLift",
-    "mSrc",
-    "mSub",
-    "mSup",
     "map",
     "mapNote",
     "nav",
@@ -2917,7 +2694,6 @@
     "pilotHood",
     "probFigs",
     "probSec",
-    "q",
     "realT",
     "themeBtn",
     "title",
@@ -2935,15 +2711,8 @@
     "tourPrev",
     "tourT",
     "tourX",
-    "upFile",
-    "upOut",
     "v-",
-    "v-alerts",
-    "v-model",
-    "v-overview",
-    "volT",
-    "wkTag",
-    "wkX"
+    "v-overview"
    ],
    "inline_style_templates_with_css_vars": [
     "--i:${i}",
@@ -2954,16 +2723,12 @@
     "--w:${d.risk}%;--c:${col[riskLv(d.risk)]}",
     "--i:${i}",
     "--s:${size}px;opacity:${dim?.4:1}",
-    "--w:${a.p}%;--c:${col[s]}",
     "--w:0%;--c:${i?'var(--teal)':'var(--gold)'}",
-    "--w:${v/mx*100}%;--c:${i<1?'var(--crit-f)':i<3?'var(--high-f)':'var(--low-f)'}",
-    "--w:${v/im*100}%;--c:${i?'var(--teal)':'var(--gold)'}",
     "--w:${k/mx*100}%;--c:${bc[i]}"
    ],
    "motion_functions": {
     "anim": "function anim(el,kf,dur=450,delay=0){ if(!RM&&el) el.animate(kf,{duration:dur,delay,easing:EASE,fill:'backwards'}) }",
     "arcade": "function arcade(id){ const m=Math.max(...WEEKS), avg=WEEKS.reduce((a,b)=>a+b,0)/WEEKS.length, base=new Date(2026,10,22); $(id).innerHTML=WEEKS.map((n,i)=>{ const dt=new Date(base);dt.setDate(dt.getDate()+i*7); const c=n>=avg*1.3?'var(--crit-f)':n>=avg*1.08?'var(--high-f)':'var(--low-f)', h=Math.round(n/m*88); return `<button class=\"bay\" style=\"--i:${i}\" aria-pressed=\"${wk===i+1}\" data-w=\"${i+1}\" aria-label=\"الأسبوع ${i+1}: ${n} عطلاً متوقعاً\"><div class=\"arch\" style=\"--h:${h}%;--c:${c}\"><i></i><b>${n}</b></div><span>أسبوع ${i+1}<br>${dt.getDate()}/${dt.getMonth()+1}</span></button>`}).join(''); }",
-    "badge": "function badge(bump){ const n=A.filter(a=>!a.done&&['crit','high'].includes(sevOf(a.p)[0])).length, b=$('#badge'); b.textContent=n; b.hidden=!n; if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')} }",
     "causes": "function causes(){ if(ROADS) $('#cChips').hidden=true; else chips('#cChips',cType,[['طرق','الطرق'],['إنارة','الإنارة'],['أرصفة','الأرصفة']],v=>{cType=v;causes()}); const c=CAUSES[cType], m=c.f[0][1]; $('#cTitle').textContent='العوامل المؤثرة في أعطال '+{'طرق':'الطرق','إنارة':'الإنارة','أرصفة':'الأرصفة'}[cType]; $('#cBars').innerHTML=c.f.map(([n,v],i)=>`<div class=\"fb\" style=\"--w:0%;--c:${i?'var(--teal)':'var(--gold)'}\" data-w=\"${v/m*100}\"><span>${n}</span><i></i><b>${v}%</b></div>`).join(''); requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#cBars .fb').forEach(e=>e.style.setProperty('--w',e.dataset.w+'%')))); $('#cPat').innerHTML=c.pat.map(([p,s])=>`<li><p>${p}</p><span>${s}</span></li>`).join(''); }",
     "chips": "function chips(id,cur,opts,fn){ $(id).innerHTML=opts.map(([v,l])=>`<button class=\"chip\" aria-pressed=\"${cur===v}\" data-v=\"${v}\">${l}</button>`).join(''); $(id).onclick=e=>{const c=e.target.closest('.chip'); if(c) fn(c.dataset.v)}; }",
     "enter": "function enter(view){ if(RM) return; [...view.children].forEach(c=>{c.classList.remove('play');c.classList.add('pre');io.unobserve(c);io.observe(c)}); }",
@@ -2971,7 +2736,7 @@
     "leaf": "function leaf(){ const el=$('#map'); if(!LM){ el.innerHTML=''; el.classList.add('geo'); $('#mapNote').textContent=window.SEGS?'خطوط الطرق حقيقية من OpenStreetMap. مستوى الخطورة ناتج النموذج على بيانات محاكاة، وهو ترتيب نسبي داخل الشبكة.':'مواقع المناطق تقريبية، ومواقع التنبيهات توضيحية.'; LM=L.map(el,{zoomControl:true}).setView([25.45,49.65],11); LM.attributionControl.setPrefix(false); LT=L.tileLayer(tileUrl(),{maxZoom:19,attribution:'&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors'}).addTo(LM); if(window.SEGS){ const cv=L.canvas({padding:.4}), hi=L.layerGroup(); LLow=L.layerGroup(); const pop=r=>`<b>${SEGS.names[r[4]]}</b>${SEGS.areas?SEGS.areas[r[6]]+'<br>':''}مستوى الخطورة: ${SEGN[r[1]]}<br>احتمالية العطل خلال 90 يوماً ${r[2]}%<br>حالة الرصف PCI ${r[3]} من 100 · الطول ${r[5]} م${r[7]!=null?'<br>الارتفاع '+r[7]+' م':''}`; [...SEGS.rows].sort((a,b)=>a[1]-b[1]).forEach(r=>{ L.polyline(r[0],{renderer:cv,color:SEGC[r[1]],weight:r[1]>=2?4.5:2.6,opacity:r[1]?.95:.6}).bindPopup(()=>pop(r)).addTo(r[1]>=2?hi:LLow)}); LLow.addTo(LM); hi.addTo(LM); } LG=L.layerGroup().addTo(LM); leafFit(); } if(LLow){ segF?LM.removeLayer(LLow):LLow.addTo(LM) } LG.clearLayers(); A.filter(a=>!mapType||a.ty===mapType).forEach(a=>{ const g=GEO[a.d]; if(!g) return; let h=7; for(const ch of a.id) h=(h*31+ch.charCodeAt(0))%9973; const ang=h/9973*6.283, r=.011+(h%7)*.0022, s=sevOf(a.p); L.circleMarker(a.ll||[g[0]+Math.sin(ang)*r,g[1]+Math.cos(ang)*r*1.1],{radius:7,color:'<COLOR>',weight:2,fillColor:HEX[s[0]],fillOpacity:1}) .bindPopup(`<b>${a.t}</b>${a.cls||a.ty} · ${a.issue}<br>احتمالية العطل ${a.p}%${a.pci!=null?' · PCI '+a.pci:''}${a.done?'<br>تمت جدولة أمر العمل':''}`).addTo(LG); }); D.forEach(d=>{ const lv=riskLv(d.risk), size=ROADS?34:Math.round(28+Math.sqrt(d.a)*.85), dim=mapType&&!dCount(d); const icon=L.divIcon({className:'',iconSize:[size,size],iconAnchor:[size/2,size/2],html:`<div class=\"pin ${lv}${d.n===dSel?' sel':''}${d.risk>=75?' pulse':''}\" style=\"--s:${size}px;opacity:${dim?.4:1}\"><b>${d.risk}</b><span>${d.n}</span></div>`}); L.marker(GEO[d.n],{icon,title:d.n,alt:d.n+'، مؤشر الخطورة '+d.risk,zIndexOffset:d.n===dSel?1000:d.risk}).on('click',()=>{dSel=d.n;map()}).addTo(LG); }); }",
     "leafFit": "function leafFit(){ if(!LM) return; LM.invalidateSize(); if(!LFit&&$('#map').offsetWidth){ LM.fitBounds(D.filter(d=>d.n!=='العقير').map(d=>GEO[d.n]),{padding:[46,46]}); LFit=true } }",
     "map": "function map(){ if(ROADS) chips('#mapChips',segF,[['','كل المقاطع'],['hi','الحرجة والمرتفعة فقط']],v=>{segF=v;map()}); else chips('#mapChips',mapType,[['','كل الأصول'],['طرق','الطرق'],['إنارة','الإنارة'],['أرصفة','الأرصفة']],v=>{mapType=v;map()}); const P=n=>D.find(d=>d.n===n); if(window.L) leaf(); else { const Ln=(a,b)=>`M${P(a).x} ${P(a).y}L${P(b).x} ${P(b).y}`; const roads=[['العيون','المبرز'],['المبرز','الهفوف'],['الهفوف','المنيزلة'],['المنيزلة','الجشة'],['الجشة','العقير'],['المبرز','الشعبة'],['الشعبة','العمران'],['العمران','الجشة'],['الهفوف','الطرف'],['المنيزلة','الجفر'],['الجفر','الطرف']]; $('#map').innerHTML=`<svg viewBox=\"150 20 450 350\" role=\"img\" aria-label=\"مخطط توضيحي لمناطق الأحساء حسب مستوى الخطورة\"> ${roads.map(r=>`<path class=\"road\" pathLength=\"1\" d=\"${Ln(...r)}\"/>`).join('')}${roads.map(r=>`<path class=\"road2\" d=\"${Ln(...r)}\"/>`).join('')} <text class=\"note\" x=\"548\" y=\"52\">الخليج العربي</text> ${D.map((d,i)=>{const r=12+Math.sqrt(d.a)*.95, c=dCount(d), dim=mapType&&!c; return `<g class=\"d ${d.n===dSel?'sel':''}\" data-d=\"${d.n}\" style=\"--i:${i}\" tabindex=\"0\" role=\"button\" aria-label=\"${d.n}، مؤشر الخطورة ${d.risk}\" opacity=\"${dim?.35:1}\">${d.n===dSel||d.risk>=75?`<circle class=\"ring\" style=\"color:${d.n===dSel?'var(--brand)':col[riskLv(d.risk)]}\" cx=\"${d.x}\" cy=\"${d.y}\" r=\"${r}\"/>`:''}<circle class=\"b\" cx=\"${d.x}\" cy=\"${d.y}\" r=\"${r}\" fill=\"${col[riskLv(d.risk)]}\"/><text class=\"num ${['high','med'].includes(riskLv(d.risk))?'dk':''}\" x=\"${d.x}\" y=\"${d.y+4.500}\">${d.risk}</text><text x=\"${d.x}\" y=\"${d.y+r+15}\">${d.n}</text></g>`}).join('')} </svg>`; $('#map').onclick=e=>{const g=e.target.closest('g.d'); if(g){dSel=g.dataset.d;map()}}; $('#map').onkeydown=e=>{const g=e.target.closest('g.d'); if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();dSel=g.dataset.d;map();$(`#map g[data-d=\"${dSel}\"]`).focus()}}; } const d=P(dSel), [sv,sl]=[riskLv(d.risk),{crit:'حرج',high:'مرتفع',med:'متوسط',low:'منخفض'}[riskLv(d.risk)]]; const la=A.filter(a=>a.d===d.n&&(!mapType||a.ty===mapType)); $('#dp').innerHTML=`<div class=\"head-row\"><h3>${d.n}</h3><span class=\"sev s-${sv}\">${sl}</span></div> <div class=\"kv\"><div><b>${d.risk}</b>مؤشر الخطورة</div><div><b>${d.p}</b>عطل متوقع، 30 يوماً</div><div><b>${d.pci!=null?d.pci:N(d.a)}</b>${d.pci!=null?'متوسط PCI':'أصل مرصود'}</div></div>${d.km?`<p style=\"font-size:14px;margin-bottom:6px\"><span style=\"color:var(--ink-2)\">الشبكة: </span>${N(d.a)} مقطعاً بطول ${N(d.km)} كم</p>`:''} <p style=\"font-size:14px\"><span style=\"color:var(--ink-2)\">العامل الأبرز: </span>${d.c}</p> <h4>تنبيهات المنطقة${mapType?' ('+mapType+')':''}</h4> ${la.length?`<ul class=\"rows\">${la.map(a=>`<li><span class=\"t\">${a.t}</span><span class=\"m\">${a.cls||a.ty} · ${a.issue}</span><span class=\"v\" style=\"color:${tcol[sevOf(a.p)[0]]}\">${a.p}%<small>${a.done?'تمت الجدولة':'خلال '+a.days+' يوماً'}</small></span></li>`).join('')}</ul>`:`<p class=\"empty\"><b>لا تنبيهات هنا</b>لا يتوقع النموذج أعطالاً من هذا النوع خلال 12 أسبوعاً.</p>`}`; if(dpLast!==dSel+mapType){ if(dpLast) [...$('#dp').children].forEach((c,i)=>anim(c,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],480,i*60)); dpLast=dSel+mapType } }",
-    "nav": "function nav(){ $('#nav').innerHTML='<i class=\"pill\"></i>'+VIEWS.map(([k,l],i)=>`<a href=\"#${k}\" data-v=\"${k}\" style=\"--i:${i}\">${ic(k)}<span>${l}</span>${k==='alerts'?'<span class=\"n\" id=\"badge\"></span>':''}</a>`).join(''); badge(); route(false); }",
+    "nav": "function nav(){ $('#nav').innerHTML='<i class=\"pill\"></i>'+VIEWS.map(([k,l],i)=>`<a href=\"#${k}\" data-v=\"${k}\" style=\"--i:${i}\">${ic(k)}<span>${l}</span></a>`).join(''); route(false); }",
     "openAnim": "function openAnim(sel){ const x=$(sel+' tr.x td'); if(x) [...x.children].forEach((c,i)=>anim(c,[{opacity:0,transform:'translateY(-12px)'},{opacity:1,transform:'none'}],500,i*90)) }",
     "pill": "function pill(){ const a=$('#nav a[aria-current]'), p=$('#nav .pill'); if(!a) return; p.style.width=a.offsetWidth+'px'; p.style.height=a.offsetHeight+'px'; p.style.transform=`translate(${a.offsetLeft}px,${a.offsetTop}px)`; }",
     "play": "function play(el){ el.classList.remove('pre'); el.classList.add('play'); el.querySelectorAll('[data-to]').forEach(x=>{x._v=0;tween(x,+x.dataset.to,1500)}); clearTimeout(el._pt); el._pt=setTimeout(()=>el.classList.remove('play'),3400); }",
@@ -2983,12 +2748,6 @@
    },
    "pathLength_in_js_templates": 1,
    "selectors_referenced": [
-    "#",
-    "#aBody",
-    "#aBody tr[data-id=\"${}\"]",
-    "#aCnt",
-    "#arc1",
-    "#badge",
     "#cBars",
     "#cBars .fb",
     "#cChips",
@@ -2996,20 +2755,9 @@
     "#cTitle",
     "#caps",
     "#dp",
-    "#fSev",
-    "#fType",
     "#figs",
     "#hero",
     "#heroN",
-    "#mCm",
-    "#mCmp",
-    "#mFigs",
-    "#mFour",
-    "#mImp",
-    "#mLift",
-    "#mSrc",
-    "#mSub",
-    "#mSup",
     "#map",
     "#map g[data-d=\"${}\"]",
     "#mapNote",
@@ -3023,7 +2771,6 @@
     "#pilotHood",
     "#probFigs",
     "#probSec",
-    "#q",
     "#realT",
     "#themeBtn",
     "#title",
@@ -3041,14 +2788,8 @@
     "#tourPrev",
     "#tourT",
     "#tourX",
-    "#upFile",
-    "#upOut",
     "#v-",
-    "#v-alerts",
-    "#v-model",
     "#v-overview",
-    "#volT",
-    "#wkTag",
     ".am-gis",
     ".bay",
     ".chip",
@@ -3060,14 +2801,11 @@
     ".shift div",
     ".view",
     ".view.on",
-    "[data-go]",
     "[data-to]",
-    "a",
     "button,tr,g,input,select",
     "g.d",
     "path",
-    "span",
-    "tr.r"
+    "span"
    ],
    "timing_numbers_per_call": [
     {
@@ -3131,11 +2869,6 @@
     {
      "kind": "tween",
      "call": "tween(sp,saved)",
-     "numbers": []
-    },
-    {
-     "kind": "openAnim",
-     "call": "openAnim('#aBody')",
      "numbers": []
     },
     {
@@ -3237,7 +2970,7 @@
     "3400"
    ],
    "top_level_motion_lines": [
-    "const VIEWS=[['overview','نظرة عامة'],['map','خريطة المخاطر'],['alerts','التنبيهات المبكرة'],['causes','الأسباب الجذرية'],['model','النموذج والبيانات'],['about','عن المنظومة']];",
+    "const VIEWS=[['overview','نظرة عامة'],['map','خريطة المخاطر'],['causes','الأسباب الجذرية'],['about','عن المنظومة']];",
     "const RM=matchMedia('(prefers-reduced-motion:reduce)').matches, EASE='cubic-bezier(.16,1,.3,1)';",
     "document.documentElement.classList.add('js');",
     "const io=new IntersectionObserver(es=>{let i=0; es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); const el=e.target; setTimeout(()=>play(el),i++*120) })},{threshold:.06});",
@@ -3246,12 +2979,8 @@
     "addEventListener('resize',pill);",
     "let tt; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}",
     "document.addEventListener('click',e=>{",
-    "['q','fType','fSev'].forEach(i=>$('#'+i).addEventListener('input',alerts));",
-    "$('#v-alerts').addEventListener('click',e=>{",
-    "const r=e.target.closest('tr.r'); if(r){aOpen=aOpen===r.dataset.id?null:r.dataset.id;alerts();openAnim('#aBody')}",
-    "$('#aBody').addEventListener('keydown',e=>{const r=e.target.closest('tr.r');if(r&&e.target===r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=r.dataset.id;aOpen=aOpen===id?null:id;alerts();$(`#aBody tr[data-id=\"${id}\"]`).focus()}});",
     "document.querySelectorAll('.shift div').forEach((d,i)=>d.style.setProperty('--i',i));",
-    "overview(); map(); alerts(); causes(); modelView(); roadsExtras(); fourTypes(); nav();",
+    "overview(); map(); causes(); roadsExtras(); fourTypes(); nav();",
     "new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}}),{threshold:.3}).observe($('.flow'));",
     "document.fonts&&document.fonts.ready.then(pill);",
     "setTheme(document.documentElement.dataset.theme);",
@@ -3266,5 +2995,5 @@
    ]
   }
  },
- "strict_sha256": "91b0d36aaa5a90ea19295598e5747404d638f8e1e4107739a235d8ad30299dd4"
+ "strict_sha256": "6a95dcc1a90a9f8b2d5bb1d734992716226cae025d28cf1053bdc206cee2e60d"
 }
