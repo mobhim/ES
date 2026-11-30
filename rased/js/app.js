@@ -9,7 +9,7 @@ import { measurePothole, scaleFromReference, DEFAULT_FOCAL_FRACTION } from './ge
 import { classifyRange, SEVERITY_AR, TREATMENT } from './rules.js';
 import { loadCosts, estimateCost } from './cost.js';
 import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } from './scale.js';
-import { ALAHSA_CREDIT, ALAHSA_DEMOS, DEMOS, loadLocalDemos, demoSource } from './demo.js';
+import { ALAHSA_CREDIT, ALAHSA_DEMOS, DEMOS, loadLocalDemos, loadVppDemos, VPP_CREDIT, demoSource } from './demo.js';
 import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor } from './report.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { groundFactors } from './rectify.js';
@@ -152,7 +152,17 @@ async function takePhoto(file, demo = null, sensor = null) {
 async function takeDemo(demo) {
   const res = await fetch(demo.src);
   if (!res.ok) { showError('#capErr', 'تعذّر تحميل الصورة التجريبية.'); return; }
-  await takePhoto(await res.blob(), demo);
+  const blob = await res.blob();
+  // Examples listed with a SHA-256 (demo/vpp/manifest.json) open only if the file matches it.
+  if (demo.sha256) {
+    const d = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    const hex = [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (hex !== demo.sha256) { showError('#capErr', 'الصورة التجريبية لا تطابق بصمتها المسجّلة، فلم تُفتح.'); return; }
+  }
+  await takePhoto(blob, demo);
+  if (demo.kind === 'vpp' && state.demo === demo && !DEMO_SAFE) {
+    $('#toolHint').textContent = 'مربع الحفرة من وسوم مجموعة VPP، بلا رسم. حرّكه أو أعد رسمه إن لزم، ثم حلّل. لا قراءة لميل الجوال لهذه الصورة، فالمقياس من الافتراضات بلا مرجع والنطاقات أوسع.';
+  }
 }
 
 function renderQuality() {
@@ -587,8 +597,11 @@ async function runAnalysis() {
     // Subsurface-void cue on the pixels around the box (js/surface.js); the inspector confirms it.
     const near = pixelsAround(state.photo, r.box);
     const cue = timedSync('void_cue', () => voidCue(near.img, near.box));
+    // A VPP example carries the dataset's own human label «pothole» for this box, so it starts as a
+    // pothole; the dark-cavity cue still shows as a suggestion and the inspector may tick the void.
+    const labelled = state.demo?.kind === 'vpp';
     Object.assign(state, {
-      baseSeverity: sev, baseMetrics: metrics, surfaceCue: cue, surface: { void: cue.suspect, inPatch: false },
+      baseSeverity: sev, baseMetrics: metrics, surfaceCue: cue, surface: { void: cue.suspect && !labelled, inPatch: false },
       result: r, severity: sev, scale, estimate, metrics, postChecks, agent: null, recalc,
       calibration: ref ? { reference_cm: calibrationCm(), measured_depth_cm: measuredDepthCm(), estimate: metricRanges(r, estimate) } : null,
       reportId: crypto.randomUUID(), createdAt: new Date().toISOString(), cardBlob: null,
@@ -1253,6 +1266,19 @@ function init() {
     item.append(demoButton(d, d.title, d.size.w, d.size.h), a);
     return item;
   }));
+  // VPP (Balady photos, CC BY 4.0): tiles appear once the small manifest has loaded; thumbnails
+  // load lazily and each tile carries its credit link.
+  loadVppDemos().then((list) => {
+    if (!list.length) return;
+    $('#vppDemos').replaceChildren(...list.map((d) => {
+      const item = document.createElement('div'); item.className = 'demo-item';
+      const a = document.createElement('a'); a.className = 'credit'; a.href = VPP_CREDIT.doi; a.rel = 'noopener noreferrer';
+      a.textContent = VPP_CREDIT.short;
+      item.append(demoButton(d, d.title, d.thumbSize?.w || d.size.w, d.thumbSize?.h || d.size.h), a);
+      return item;
+    }));
+    $('#vppDemoBox').hidden = false;
+  });
   // CPRID (Brazil) gives no result on these dashcam frames, so it is not a tile; ?cprid=1 shows
   // frame 2 for testing the agent's consent path (the only photo the server may pass to Gemini).
   if (QS.get('cprid') === '1') {
