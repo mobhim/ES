@@ -20,6 +20,8 @@ test('vendor/leaflet: every file matches SHA256SUMS; licence kept', () => {
   assert.deepEqual(onDisk, [...listed.keys()].sort(), 'nothing unlisted, nothing missing');
   assert.match(readFileSync(new URL('LICENSE', V), 'utf8'), /BSD 2-Clause License[\s\S]*Volodymyr Agafonkin/);
   assert.match(readFileSync(new URL('leaflet.js', V), 'utf8').slice(0, 120), /Leaflet 1\.9\.4/);
+  // stored byte for byte: git's line-ending conversion would break the SRI hashes on the live site
+  assert.match(readFileSync(new URL('.gitattributes', ES), 'utf8'), /^vendor\/\*\* -text$/m);
 });
 
 test('index.html loads Leaflet locally with matching SRI', () => {
