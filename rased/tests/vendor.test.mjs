@@ -1,0 +1,44 @@
+// Self-hosted libraries: every file in vendor/leaflet/ matches SHA256SUMS, index.html loads Leaflet
+// from there with the right Subresource Integrity, and the Content-Security-Policy allows no CDN for
+// scripts or styles.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+
+const ES = new URL('../../', import.meta.url);
+const V = new URL('vendor/leaflet/1.9.4/', ES);
+const html = readFileSync(new URL('index.html', ES), 'utf8');
+const sha = (u, alg = 'sha256', enc = 'hex') => createHash(alg).update(readFileSync(u)).digest(enc);
+
+test('vendor/leaflet: every file matches SHA256SUMS; licence kept', () => {
+  const lines = readFileSync(new URL('SHA256SUMS', V), 'utf8').trim().split('\n');
+  const listed = new Map(lines.map((l) => { const [h, f] = l.split(/\s+/); return [f, h]; }));
+  for (const [f, h] of listed) assert.equal(sha(new URL(f, V)), h, f);
+  const walk = (u, pre = '') => readdirSync(u).flatMap((n) => (statSync(new URL(n, u)).isDirectory() ? walk(new URL(`${n}/`, u), `${pre}${n}/`) : [`${pre}${n}`]));
+  const onDisk = walk(V).filter((f) => !['SHA256SUMS', 'README.md'].includes(f)).sort();
+  assert.deepEqual(onDisk, [...listed.keys()].sort(), 'nothing unlisted, nothing missing');
+  assert.match(readFileSync(new URL('LICENSE', V), 'utf8'), /BSD 2-Clause License[\s\S]*Volodymyr Agafonkin/);
+  assert.match(readFileSync(new URL('leaflet.js', V), 'utf8').slice(0, 120), /Leaflet 1\.9\.4/);
+});
+
+test('index.html loads Leaflet locally with matching SRI', () => {
+  const js = html.match(/<script src="(vendor\/leaflet\/1\.9\.4\/leaflet\.js)" integrity="(sha256-[^"]+)"><\/script>/);
+  const css = html.match(/<link rel="stylesheet" href="(vendor\/leaflet\/1\.9\.4\/leaflet\.css)" integrity="(sha256-[^"]+)">/);
+  assert.ok(js && css, 'local tags with integrity');
+  assert.equal(js[2], `sha256-${sha(new URL(js[1], ES), 'sha256', 'base64')}`);
+  assert.equal(css[2], `sha256-${sha(new URL(css[1], ES), 'sha256', 'base64')}`);
+  // Leaflet's own published hashes for 1.9.4 (the npm build the page used from unpkg)
+  assert.equal(js[2], 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=');
+  assert.equal(css[2], 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=');
+});
+
+test('CSP: no CDN for scripts or styles; no page loads code from unpkg or another CDN', () => {
+  const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  const dir = (n) => (csp.split(';').map((s) => s.trim()).find((s) => s.startsWith(`${n} `)) || '');
+  assert.doesNotMatch(dir('script-src'), /https?:/, 'script-src: self and hashes only');
+  assert.doesNotMatch(dir('style-src'), /unpkg|jsdelivr|cdnjs/);
+  for (const page of ['index.html', 'summary.html', 'rased/view.html']) {
+    assert.doesNotMatch(readFileSync(new URL(page, ES), 'utf8'), /<script[^>]+src="https?:|unpkg\.com|cdn\.jsdelivr|cdnjs\./, page);
+  }
+});
