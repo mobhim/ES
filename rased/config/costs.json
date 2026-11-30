@@ -1,6 +1,7 @@
 {
-  "status": "تقديري – TODO: verify",
-  "status_en": "Estimates only. Every unit price is unverified: replace with Al-Ahsa Amanah contract unit rates (TODO: verify).",
+  "status": "افتراض للعرض، يُستبدل بأسعار عقود الأمانة",
+  "status_en": "Display assumption: replace with Al-Ahsa Amanah contract unit rates. No citable public source for a Saudi hot-mix asphalt price was found (searched 2026-12-01: GASTAT publishes a construction cost index, not material prices; MOMAH guides give specifications and fees, not unit rates; Etimad award listings show lump sums, the rates are inside the bid documents). The vendor pages below are not citable.",
+  "shown_only_when": "the depth is measured: not hidden by the plausibility gate, not a lower bound, not a weak signal, not a subsurface void",
   "currency": "SAR",
   "updated": "2026-11-29",
   "mix": {

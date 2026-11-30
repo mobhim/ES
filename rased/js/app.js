@@ -1013,7 +1013,10 @@ async function renderReview() {
 
   // Recommendation: by the upper end of the band, to be safe. A void: urgent field check, no cost.
   const t = treatmentFor(state, top);
-  state.cost = t && m && !isVoid() && m.volume_l ? estimateCost(m.volume_l, t.code, await loadCosts()) : null;
+  // The cost is shown only when the depth is measured (config/costs.json shown_only_when): not hidden by the
+  // plausibility gate, not a lower bound, not a weak signal, not a void.
+  const depthMeasured = !!m?.max_depth_cm && !depthHidden() && !m.max_depth_cm.lowerBound && !state.result?.weakSignal && !isVoid();
+  state.cost = t && depthMeasured && m.volume_l ? estimateCost(m.volume_l, t.code, await loadCosts()) : null;
   renderCost();
   $('#recTitle').textContent = t ? t.ar : sev.band ? 'لا معالجة: دون حد التصنيف' : 'لا توصية قبل القياس';
   $('#recDetail').textContent = (t ? `${t.detail_ar}${!isVoid() && sev.band && !sev.band.single ? ' (حسب الطرف الأعلى من النطاق احتياطًا)' : ''}${depthHidden() ? ' لا كلفة دون عمق مقيس.' : ''}`
@@ -1194,6 +1197,7 @@ function renderCost() {
   $('#costNum').textContent = fmtRange(c.total_sar, 0);
   $('#costMix').textContent = `${c.label_ar}: ${fmtRange(c.mass_kg, 0)} كغ${c.bags ? ` (${fmtRange(c.bags, 0)} كيس 25 كغ)` : ''}`;
   $('#costSplit').textContent = `المادة ${fmtRange(c.material_sar, 0)} ريال، والعمالة والمعدات ${fmtRange(c.labour_sar, 0)} ريال.`;
+  $('#costStatus').textContent = `${c.status}. أسعار الوحدات من ملف واحد (config/costs.json).`;
 }
 
 function scaleM(z) { return { lo: z.lo / 100, mid: z.mid / 100, hi: z.hi / 100 }; }
