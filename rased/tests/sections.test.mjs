@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { govCards, GUIDE, MESSAGE, qualityRows, risingRows, SOURCES } from '../js/real-page.js';
+import { govCards, GUIDE, MESSAGE, qualityRows, risingRows, SOURCES, TRACK } from '../js/real-page.js';
 
 const ES = new URL('../../', import.meta.url);
 const html = readFileSync(new URL('index.html', ES), 'utf8');
@@ -40,11 +40,12 @@ test('old URLs go where their content lives now', () => {
   assert.match(navLink, /history\.replaceState\(null, '', to\)/);
 });
 
-test('the governance message: hero, about, tour, summary, meta description', () => {
+test('the track message: hero, about, tour, summary, meta description', () => {
   const desc = html.match(/<meta name="description" content="([^"]+)"/)[1];
   assert.equal(desc, `${MESSAGE}.`);
-  assert.ok(html.includes('<b>صاهود</b>: حوكمة صيانة الطرق بالبيانات — كل قرار صيانة له دليل، وكل إصلاح له مسؤول، وكل رقم له مصدر</p>'), 'hero');
-  assert.ok(html.includes('<h2>صاهود: حوكمة صيانة الطرق بالبيانات</h2>') && html.includes('كل قرار صيانة له دليل، وكل إصلاح له مسؤول، وكل رقم له مصدر. اليوم'), 'about');
+  assert.equal(MESSAGE, 'صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل');
+  assert.ok(html.includes('<b>صاهود</b>: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>'), 'hero');
+  assert.ok(html.includes('<h2>صاهود: صيانة طرق أسرع وأذكى بالبيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل. اليوم'), 'about');
   assert.ok(html.includes(`['overview','#hero','الفكرة','${MESSAGE}.']`), 'tour');
   assert.ok(summary.includes(MESSAGE), 'summary.html');
 });
@@ -55,11 +56,12 @@ test('no overclaims in the page, the tour or the summary', () => {
   }
 });
 
-test('home: three governance cards, each a real number; a three-step guide to existing pages', () => {
+test('home: three cards titled by the track, each a real number; a three-step guide to existing pages', () => {
   const cards = govCards(MODEL.open_data);
-  assert.deepEqual(cards.map((c) => c.title), ['الشفافية', 'المساءلة', 'الامتثال']);
+  assert.deepEqual(cards.map((c) => c.title), ['توجيه الموارد بالبيانات', 'تصنيف وتوجيه آلي', 'قرار مبني على الدليل']);
   assert.equal(cards[0].n, '120,947'); assert.match(cards[0].unit, /30,748/);
-  assert.equal(cards[1].n, '6,452');
+  assert.equal(cards[1].n, '1'); assert.match(cards[1].t, /دون زيارة فرز/);
+  for (const c of cards) assert.doesNotMatch(c.t + c.unit, /(يوفّر|توفير|أسرع بـ)\s*\d|\d+\s*(ساعة|ساعات|دقيقة|يوم)\s*(أقل|أسرع)/, 'no time-saved claim');
   assert.equal(cards[2].n, '1,637');
   assert.match(cards[2].t, /تصريح الحفر/);
   assert.deepEqual(GUIDE.map((g) => g[2]), ['#map', '#rased', '#rased']);
@@ -69,7 +71,7 @@ test('home: three governance cards, each a real number; a three-step guide to ex
 test('each number in one place: home figures are not repeated on the other pages', () => {
   const causes = html.slice(html.indexOf('id="v-causes"'), html.indexOf('<!-- ============ ABOUT'));
   const about = html.slice(html.indexOf('id="v-about"'));
-  for (const n of ['120,947', '30,748', '6,452']) { assert.ok(!causes.includes(n), `causes ${n}`); }
+  for (const n of ['120,947', '30,748']) { assert.ok(!causes.includes(n), `causes ${n}`); }
   assert.ok(!html.slice(html.indexOf('<!-- ============ ROOT CAUSES')).includes('1,637 بلاغاً'), 'the 1,637 recommendation is only on the home card');
   assert.match(realPage, /drop\(ex\.querySelector\('\.am-pick'\)\)/);
   assert.match(realPage, /drop\(\$\('#probSec'\)\)/, 'the about budget/figures block is removed at load');
@@ -102,4 +104,10 @@ test('deleted data files and templates; the reports template stays, header only'
 
 test('hero previews are real files in the site', () => {
   for (const f of ['rased/img/home-map.jpg', 'rased/img/home-holo.jpg']) assert.ok(existsSync(new URL(f, ES)), f);
+});
+
+test('«عن المنظومة» maps SAHOOD to the four track categories, with no time-saved numbers', () => {
+  assert.deepEqual(TRACK.map((r) => r[0]), ['أتمتة الإجراءات', 'التصنيف والتوجيه الآلي للطلبات', 'النماذج التنبؤية لتوزيع الموارد', 'دعم القرار المبني على البيانات']);
+  for (const r of TRACK) assert.doesNotMatch(r.join(' '), /(يوفّر|توفير)\s|\d+\s*(ساعة|يوم|دقيقة)\s*(أقل|أسرع)/);
+  assert.match(realPage, /id="shTrack"|mk\('shTrack'/);
 });
