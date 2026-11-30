@@ -12,6 +12,9 @@ export const ALAHSA_CREDIT = {
 
 // Granada, Al-Hofuf: one public post. Boxes are in original pixels (`size`), scaled on load.
 const GRANADA_POST = 'https://x.com/i/status/2048472980045336983';
+// Paths are resolved against this module (rased/js/), not the document: Rased runs as a section
+// of the SAHOOD page (../index.html#rased), whose base URL is the site root.
+export const at = (p) => new URL(`../${p}`, import.meta.url).href;
 const thumb = (src) => src.replace('demo/', 'demo/thumbs/');
 export const ALAHSA_DEMOS = [
   { id: 'granada-04', src: 'demo/granada_04_pothole_alligator.jpg', title: 'حفرة مع تشقق تمساحي', size: { w: 1320, h: 1760 }, box: { x: 420, y: 860, w: 600, h: 560 }, post: GRANADA_POST },
@@ -21,7 +24,7 @@ export const ALAHSA_DEMOS = [
   { id: 'alahsa-x-02', src: 'demo/alahsa_x_02_void.jpg', title: 'تجويف تحت الأسفلت بعد معالجة خاطئة', size: { w: 918, h: 1223 }, box: { x: 290, y: 440, w: 220, h: 330 }, post: ALAHSA_CREDIT.hashtagUrl },
   { id: 'alahsa-x-03', src: 'demo/alahsa_x_03_failed_patch.jpg', title: 'ترقيع هبط وامتلأ بالتراب: معالجة خاطئة', size: { w: 899, h: 1219 }, box: { x: 295, y: 395, w: 265, h: 290 }, post: ALAHSA_CREDIT.hashtagUrl },
   { id: 'alahsa-x-01', src: 'demo/alahsa_x_01_alligator.jpg', title: 'تشقق شبكي وحفرة بجانب ترقيع قديم', size: { w: 1065, h: 940 }, box: { x: 655, y: 555, w: 335, h: 240 }, post: ALAHSA_CREDIT.hashtagUrl },
-].map((d) => ({ ...d, kind: 'alahsa', thumb: thumb(d.src) }));
+].map((d) => ({ ...d, kind: 'alahsa', src: at(d.src), thumb: at(thumb(d.src)) }));
 
 /**
  * CPRID frame 2 (CC BY 4.0): no longer a tile («جرّب بلا تصوير» shows Al-Ahsa only). It stays
@@ -29,7 +32,7 @@ export const ALAHSA_DEMOS = [
  * tile for testing the agent's consent path (the only photo the server may pass to Gemini).
  */
 export const DEMOS = [
-  { id: 'cprid-2', kind: 'cprid', src: 'demo/cprid-2.jpg', source: '883254_RS_290_290RS150131_17000', box: { x: 488, y: 145, w: 99, h: 80 } },
+  { id: 'cprid-2', kind: 'cprid', src: at('demo/cprid-2.jpg'), source: '883254_RS_290_290RS150131_17000', box: { x: 488, y: 145, w: 99, h: 80 } },
 ];
 
 /** Where a demo photo comes from, for the banner, the card and the report JSON. */
@@ -51,7 +54,7 @@ export async function loadLocalDemos() {
   // on GitHub Pages and through a tunnel.
   if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return [];
   let res;
-  try { res = await fetch('demo_local/manifest.json', { cache: 'no-store' }); } catch { return []; }
+  try { res = await fetch(at('demo_local/manifest.json'), { cache: 'no-store' }); } catch { return []; }
   if (!res.ok) return [];
   let m;
   try { m = await res.json(); } catch { return []; }
@@ -64,7 +67,7 @@ export async function loadLocalDemos() {
     && Array.isArray(it.size) && it.size.length === 2 && it.size.every((v) => okNum(v) && v > 0),
   ).slice(0, 8).map((it, i) => ({
     id: String(it.id || `local-${i + 1}`).replace(/[^\w-]/g, '').slice(0, 40),
-    src: `demo_local/${it.src}`,
+    src: at(`demo_local/${it.src}`),
     kind: 'local',
     title: typeof it.title === 'string' ? it.title.slice(0, 60) : `بلاغ ${i + 1}`,
     label, credit,

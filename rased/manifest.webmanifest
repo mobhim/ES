@@ -4,15 +4,15 @@
   "description": "فحص الحفر من صورة جوال: عمق وأبعاد تقديرية ومجسّم ثلاثي الأبعاد على الجهاز.",
   "lang": "ar",
   "dir": "rtl",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
+  "id": "../",
+  "start_url": "../#rased",
+  "scope": "../",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#2A1F17",
-  "theme_color": "#2A1F17",
+  "background_color": "#E4D4BA",
+  "theme_color": "#E4D4BA",
   "icons": [
-    { "src": "../brand/assets/favicon-192-dark.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "../brand/assets/favicon-512-dark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "../brand/assets/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../brand/assets/favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }

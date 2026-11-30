@@ -62,7 +62,7 @@ function detail(c) {
 }
 
 export async function openMap() {
-  const el = document.querySelector('#map');
+  const el = document.querySelector('#rmap'); // #map is the SAHOOD risk map's own element
   const cases = await currentCases();
   if (!map) {
     map = new SlippyMap(el, { center: HOFUF, zoom: 13, minZoom: 10, maxZoom: 18, onPin: (p) => detail(p.c) });

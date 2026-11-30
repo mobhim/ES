@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Content-Security-Policy: the platform's own sources plus what the Rased section (#rased) needs:
+     WebAssembly and a module worker for the on-device models, and the Rased agent on Azure.
+     The hashes are the inline scripts below, the onclick="print()" handler and the Rased import map
+     (rased/nav-link.js); change one and its hash must change here too. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-gb0CEjer+TerN+C7jj3gIawDHy+EKD7J6REZDXQldqw=' 'sha256-p1YFwyYCE00tFFVvslhyuy9UFNehzcKUThltR3lPUNM=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com/leaflet@1.9.4/dist/leaflet.css; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<!-- Rased (راصد الحفر) section: installable from the home screen, opens on #rased. -->
+<link rel="manifest" href="rased/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="راصد">
 <meta name="description" content="صاهود: منصة ذكاء اصطناعي للصيانة التنبؤية للأصول البلدية في الأحساء. تنبؤ بالأعطال، تحليل الأسباب الجذرية، وتقييم أداء المقاولين.">
 <meta name="theme-color" content="#E4D4BA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#291F16" media="(prefers-color-scheme: dark)">
