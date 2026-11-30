@@ -1,0 +1,2 @@
+# Third-party files are stored byte for byte: their SHA-256/SRI hashes must match what the site serves.
+vendor/** -text
