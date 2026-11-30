@@ -102,7 +102,7 @@ const round = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 *
  * The observation bundle (schema rased.observation/1) from the page state after the
  * on-device analysis. Relative units and pixels only.
  */
-export function buildBundle(s, { waterSuspect = false, image = null, consentExternal = false } = {}) {
+export function buildBundle(s, { waterSuspect = false, image = null, consentExternal = false, twin = null } = {}) {
   const r = s.result, q = s.quality;
   const exposure = q.checks.find((c) => c.id === 'exposure');
   const p = s.photo;
@@ -138,5 +138,8 @@ export function buildBundle(s, { waterSuspect = false, image = null, consentExte
     consent: { external_llm: consentExternal === true },
   };
   if (image) b.image = image;
+  // Digital twin link (js/twin.js twinLinkFor): an asset id or a public post's neighbourhood;
+  // the GPS position itself is never sent.
+  if (twin) b.twin = twin;
   return b;
 }
