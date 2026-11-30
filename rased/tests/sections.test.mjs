@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { govCards, GUIDE, MESSAGE, qualityRows, risingRows, SOURCES, TRACK } from '../js/real-page.js';
+import { baselineHtml, govCards, GUIDE, MESSAGE, qualityRows, risingRows, SOURCES, TRACK } from '../js/real-page.js';
 
 const ES = new URL('../../', import.meta.url);
 const html = readFileSync(new URL('index.html', ES), 'utf8');
@@ -110,4 +110,27 @@ test('«عن المنظومة» maps SAHOOD to the four track categories, with n
   assert.deepEqual(TRACK.map((r) => r[0]), ['أتمتة الإجراءات', 'التصنيف والتوجيه الآلي للطلبات', 'النماذج التنبؤية لتوزيع الموارد', 'دعم القرار المبني على البيانات']);
   for (const r of TRACK) assert.doesNotMatch(r.join(' '), /(يوفّر|توفير)\s|\d+\s*(ساعة|يوم|دقيقة)\s*(أقل|أسرع)/);
   assert.match(realPage, /id="shTrack"|mk\('shTrack'/);
+});
+
+test('closure-time baseline: from the original files, reliable quarters only, shown once with its source', () => {
+  const ct = JSON.parse(readFileSync(new URL('data/real/closure-time-940.json', ES), 'utf8'));
+  const b = ct.baseline;
+  assert.deepEqual(b.quarters, ['2025-q4', '2026-q1', '2026-q2']);
+  assert.deepEqual(b.excluded_quarters, { '2025-q1': 'swap', '2025-q2': 'swap', '2025-q3': 'swap', '2026-q3': 'incomplete' });
+  for (const q of b.quarters) {
+    const f = ct.files[q];
+    assert.equal(f.closure_before_creation_fixed_by_swap, 0, q);
+    assert.ok(!f.excluded.closure_before_creation && !f.excluded.closure_unparsable, q);
+    assert.ok(Object.values(f.creation_in_quarter_share).some((x) => x >= 0.99), `${q}: format detected`);
+  }
+  for (const q of ['2025-q1', '2025-q2', '2025-q3']) assert.equal(ct.files[q].closure_before_creation_fixed_by_swap, ct.files[q].excluded.closure_before_creation, `${q}: every impossible closure is a day/month swap`);
+  assert.ok(b.median <= b.p75 && b.p75 <= b.p90 && b.n > 10000);
+  const html = baselineHtml(ct);
+  assert.match(html, new RegExp(`زمن إغلاق بلاغ الطرق اليوم: الوسيط ${Math.round(b.median)} `));
+  assert.match(html, /المنصة الوطنية للبيانات المفتوحة/);
+  assert.match(html, /1,527 تاريخ إغلاق قبل تاريخ الإنشاء/);
+  assert.match(html, /لا أرقام لوقت موفَّر/);
+  assert.doesNotMatch(html, /(يوفّر|توفير|أسرع بـ)\s*\d/);
+  assert.match(realPage, /mk\('shBaseline'/);
+  assert.ok(!html.includes('undefined') && !html.includes('NaN'));
 });

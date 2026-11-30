@@ -35,6 +35,19 @@ const sum = (a) => a.reduce((s, x) => s + x, 0);
 const EXCAVATION = ['تعديات ومخالفات في تنفيذ الحفريات', 'حفريات خدمات غير مؤمنة', 'هبوط مسار حفرية خدمات', 'تاخر في اغلاق الحفريات'];
 const POTHOLES = 'اصلاح الحفر و صيانة المطبات';
 
+/** A small JSON file; a dropped connection is retried up to 3 times. */
+async function loadJSON(url, tries = 3) {
+  for (let i = 0; ; i++) {
+    let r = null;
+    try { r = await fetch(url, { cache: 'no-cache' }); } catch (e) { if (i >= tries) throw e; }
+    if (r) {
+      if (r.ok) return r.json();
+      if (r.status < 500 || i >= tries) throw new Error(`${url} ${r.status}`); // a 404 is not retried
+    }
+    await new Promise((ok) => setTimeout(ok, 300 * (i + 1)));
+  }
+}
+
 function css() {
   if ($('link[data-sh-real]')) return Promise.resolve();
   return new Promise((ok) => {
@@ -226,6 +239,26 @@ export function qualityRows(o) {
     ],
   };
 }
+const daysAr = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n >= 3 && n <= 10 ? 'أيام' : 'يومًا');
+const Q_AR = { 'q1': 'الربع الأول', 'q2': 'الربع الثاني', 'q3': 'الربع الثالث', 'q4': 'الربع الرابع' };
+const qAr = (q) => `${Q_AR[q.slice(5)]} ${q.slice(0, 4)}`;
+/**
+ * Report closure time today (the track's baseline), from data/real/closure-time-940.json, made by ES-rased
+ * scripts/real940/closure_time.py from the ORIGINAL 940 CSVs: only the complete quarters whose closure dates show no
+ * day/month swap. No time-saved claim: nothing has been measured against it yet.
+ */
+export function baselineHtml(ct) {
+  const b = ct.baseline, n = Math.round(b.median);
+  const swapQ = Object.entries(b.excluded_quarters).filter(([, why]) => why === 'swap').map(([q]) => qAr(q));
+  const incQ = Object.entries(b.excluded_quarters).filter(([, why]) => why === 'incomplete').map(([q]) => qAr(q));
+  return `<h2>زمن إغلاق بلاغ الطرق اليوم: الوسيط ${fmt(n)} ${daysAr(n)}</h2>
+    <p class="sub">خط الأساس لمسار الحكومة الذكية: من إنشاء البلاغ إلى إغلاقه في النظام، لبلاغات 940 «${esc(ct.category)}» المغلقة في ${b.quarters.map(qAr).join(' و')} (${fmt(b.n)} بلاغًا).</p>
+    <div class="kv"><div><b>${fmt(b.median)}</b>الوسيط (يوم)</div><div><b>${fmt(b.p75)}</b>يُغلق 75% خلالها (يوم)</div><div><b>${fmt(b.p90)}</b>يُغلق 90% خلالها (يوم)</div></div>
+    <div class="tw"><table><thead><tr><th>البلدية</th><th>بلاغات</th><th>الوسيط</th><th>75%</th><th>90%</th></tr></thead><tbody>${Object.entries(b.by_municipality).map(([m, v]) =>
+      `<tr><td>${esc(m)}</td><td class="sh-n">${fmt(v.n)}</td><td class="sh-n">${fmt(v.median)}</td><td class="sh-n">${fmt(v.p75)}</td><td class="sh-n">${fmt(v.p90)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="am-cite">استُبعدت ${swapQ.join(' و')}: في ملفاتها الأصلية ${fmt(b.swapped_closures_in_excluded)} تاريخ إغلاق قبل تاريخ الإنشاء، وكلها يصح بتبديل اليوم والشهر، فلا يُوثق بتواريخ إغلاقها. واستُبعد ${incQ.join(' و')} لأن ملفه ناقص. البلاغات التي لم تُغلق عند النشر (${fmt(b.open_at_publication_excluded)}) ليست في الحساب، فقد يكون الزمن الحقيقي أطول قليلًا. إغلاق البلاغ في النظام لا يعني بالضرورة إتمام الإصلاح، ولا أرقام لوقت موفَّر قبل قياسه. ${esc(ct.source_ar)}.</p>`;
+}
+
 /** SAHOOD against the smart-government track's four categories: what works today, and what comes next. */
 export const TRACK = [
   ['أتمتة الإجراءات', 'تقرير الحالة من صورة الجوال آليًا: القياس والبطاقة وملف PDF، وسجل تدقيق يُختم لكل خطوة، ومقارنة الإغلاق بالتقدير.', 'تصدير الحالات المعتمدة إلى نظام أوامر العمل في الأمانة.'],
@@ -234,7 +267,7 @@ export const TRACK = [
   ['دعم القرار المبني على البيانات', 'خريطة المخاطر ببلاغات 940، وعلاقة الحفريات بالبلاغات، وجودة البيانات معلنة، ومصدر لكل رقم.', 'ربط سجلات الصيانة والعقود لقياس أثر كل قرار.'],
 ];
 export const SOURCES = [
-  ['بلاغات 940', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى سبتمبر 2026، 7 أرباع على مستوى الحي', 'النظرة العامة، خريطة المخاطر، لماذا تتكرر؟'],
+  ['بلاغات 940', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى سبتمبر 2026، 7 أرباع على مستوى الحي', 'النظرة العامة، خريطة المخاطر، لماذا تتكرر؟، وزمن الإغلاق في هذه الصفحة'],
   ['تصاريح الحفريات', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى يونيو 2026', 'خريطة المخاطر، لماذا تتكرر؟'],
   ['حدود البلديات والأحياء ومحاور الشوارع', `أمانة الأحساء، <a class="more" href="${GISURL}" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>`, 'تحديث آني', 'خلفية خريطة المخاطر'],
   ['شبكة الطرق وحدود الأحياء', '<a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)', `${fmt(MD.network?.segments)} مقطعًا`, 'خريطة المخاطر'],
@@ -288,7 +321,13 @@ function about() {
     <div class="tw"><table><thead><tr><th>البيانات</th><th>الجهة والمصدر</th><th>الفترة</th><th>أين تظهر</th></tr></thead><tbody>${SOURCES.map(([a, b, c, d]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div>
     <p class="am-cite"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>`);
   (flowSec || v.lastElementChild).after(track);
-  track.after(today);
+  // Closure time today (one place on the site): filled when its small JSON arrives; removed if it cannot load.
+  const base = mk('shBaseline', '<p class="sub">جارٍ تحميل زمن الإغلاق…</p>');
+  track.after(base);
+  base.after(today);
+  loadJSON(new URL('../../data/real/closure-time-940.json', import.meta.url).href)
+    .then((ct) => { base.innerHTML = baselineHtml(ct); })
+    .catch(() => drop(base));
   (goalsSec || today).after(gov);
   (pilotSec || gov).after(quality);
   quality.after(sources);
