@@ -1,26 +1,30 @@
 // The digital twin on SAHOOD's own «خريطة المخاطر» (the platform's Leaflet map `LM`, made by
 // index.html's locked map code; nothing there is edited). rased/nav-link.js imports this module
-// the first time the risk map exists, so the other sections load exactly as before.
+// the first time the risk map is shown, so the other sections load exactly as before.
 //
-// Adds, in its own panes below the platform's pins (alerts, districts, Rased pins stay on top):
-//  - the 5,383 OSM road segments and 144 sidewalks, coloured by maintenance priority, importance
-//    or change flags; no real data = neutral grey «لا تتوفر بيانات بعد»;
-//  - Arabic labels from OSM by zoom: cities and neighbourhoods, then main streets, then schools,
-//    hospitals, markets and mosques (the same POIs the importance score counts);
-//  - a layer control with an Arabic legend, and the OSM (ODbL) attribution;
-//  - a drawer (bottom sheet on a phone) with the twin card when a segment, sidewalk or POI is
-//    tapped, without leaving the map.
-// Lines use a canvas renderer with Leaflet's per-zoom simplification (smoothFactor); taps are
-// found by hit-testing the click, so they work under the platform's panes.
+// Real data only. In its own panes below the Rased pins:
+//  - the 5,383 OSM road segments and 144 sidewalks, coloured by importance (default), maintenance
+//    priority or change flags, with a dark casing and a width by class and importance; no real data
+//    = neutral grey «لا تتوفر بيانات بعد»;
+//  - the Amanah's real 940 road reports by neighbourhood (open data, no coordinates), on the OSM
+//    neighbourhood boundaries they were matched to, per quarter;
+//  - Arabic OSM labels by zoom (cities and neighbourhoods, main streets, schools, hospitals, markets,
+//    mosques), with a halo and collision culling;
+//  - a layer control (colour-by, quarter, basemap, labels, POI types) with an Arabic legend, and the
+//    OSM (ODbL) attribution;
+//  - a drawer (bottom sheet on a phone) for a segment, sidewalk, neighbourhood or POI.
+// Lines use a canvas renderer with Leaflet's per-zoom simplification; taps are hit-tested.
 import * as T from './twin.js';
 import * as C from './twin-map-core.js';
 
 const ROOT = new URL('../', import.meta.url); // …/rased/
-let M = null, D = null, LY = null;
-const S = { on: true, labels: true, mode: 'priority', pois: { school: true, hospital: true, market: true, mosque: true } };
-const lines = [], swLines = new Map(), info = [];
+const BASE_KEY = 'sahood.twin.basemap';
+let M = null, D = null, LY = null, HL = null;
+const S = { on: true, labels: true, mode: C.DEFAULT_MODE, quarter: 5, base: 'light',
+  pois: { school: true, hospital: true, market: true, mosque: true } };
+const lines = [], casings = [], swLines = new Map(), info = [];
 const groups = {};
-let grid = null, drawer = null, hi = null, zoomBucket = null, ui = null;
+let grid = null, drawer = null, hi = null, zoomBucket = null, ui = null, lightBase = null, declutterT = 0;
 
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -36,6 +40,10 @@ const css = (href, key) => {
   if (document.head.querySelector(`link[data-${key}]`)) return Promise.resolve();
   return new Promise((ok) => { const l = el('link', { rel: 'stylesheet', href, [`data-${key}`]: '' }); l.onload = l.onerror = ok; document.head.append(l); });
 };
+const NF = new Intl.NumberFormat('en-US');
+const fmt = (v) => (v == null ? '—' : NF.format(Math.round(v)));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 // ---------------------------------------------------------------- icons (drawn, one stroke style)
 const SVG = {
@@ -48,70 +56,135 @@ const SVG = {
 };
 const icon = (k, cls = '') => `<svg class="twm-ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${SVG[k]}</svg>`;
 
+// ---------------------------------------------------------------- names
+const segName = (i) => {
+  const s = LY.segments[i];
+  return C.segmentName(s[1], LY.cls[s[2]], LY.places?.[s[3]], D.cfg.importance.class_label_ar);
+};
+const segPlace = (i) => LY.places?.[LY.segments[i][3]] || null;
+const clsLabel = (i) => (D.cfg.importance.class_label_ar || {})[LY.cls[LY.segments[i][2]]] || 'طريق';
+
 // ---------------------------------------------------------------- mount
 export async function mount(LM) {
   if (M) return api;
   M = LM;
   await Promise.all([css(new URL('css/twin.css', ROOT).href, 'twin-css'), css(new URL('css/twin-map.css', ROOT).href, 'twin-map-css')]);
   D = await T.load();
-  const r = await fetch(new URL(`twin/v1/${D.base}map-layer.json`, ROOT), { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`map-layer ${r.status}`);
-  LY = await r.json();
+  const get = async (f) => { const r = await fetch(new URL(`twin/v1/${D.base}${f}`, ROOT), { cache: 'no-cache' }); if (!r.ok) throw new Error(`${f} ${r.status}`); return r.json(); };
+  [LY, HL] = await Promise.all([get('map-layer.json'), get('hoods-940.json')]);
+  S.quarter = HL.quarters.indexOf(HL.partial) > 0 ? HL.quarters.indexOf(HL.partial) - 1 : HL.quarters.length - 1;
+  S.base = store.get(BASE_KEY) === 'imagery' ? 'imagery' : 'light';
 
-  for (const [name, z] of [['twinLines', 395], ['twinLabels', 396]]) {
+  for (const [name, z] of [['twinHoods', 393], ['twinLines', 395], ['twinLabels', 396]]) {
     if (!M.getPane(name)) { const p = M.createPane(name); p.style.zIndex = z; p.style.pointerEvents = 'none'; }
   }
   const renderer = L.canvas({ pane: 'twinLines', padding: 0.5 });
   const rows = window.SEGS?.rows || [];
   LY.segments.forEach((s, i) => { info[i] = { importance: s[0], priority: null, flags: [] }; });
-  groups.lines = L.layerGroup();
+  groups.casing = L.layerGroup(); groups.lines = L.layerGroup();
   rows.forEach((row, i) => {
-    const pl = L.polyline(row[0], { renderer, pane: 'twinLines', interactive: false, smoothFactor: 1.5, lineCap: 'round', opacity: 0.95 });
-    lines[i] = pl; pl.addTo(groups.lines);
+    const opt = { renderer, pane: 'twinLines', interactive: false, smoothFactor: 1.5, lineCap: 'round', lineJoin: 'round' };
+    casings[i] = L.polyline(row[0], { ...opt, color: C.CASING, opacity: 0.8 }).addTo(groups.casing);
+    lines[i] = L.polyline(row[0], { ...opt, opacity: 1 }).addTo(groups.lines);
   });
   groups.sidewalks = L.layerGroup();
   for (const [id, imp, geom] of LY.sidewalks) {
     info[id] = { importance: imp, priority: null, flags: [] };
-    const pl = L.polyline(geom, { renderer, pane: 'twinLines', interactive: false, smoothFactor: 1.5, dashArray: '3 4', weight: 2.2 });
-    swLines.set(id, pl); pl.addTo(groups.sidewalks);
+    swLines.set(id, L.polyline(geom, { renderer, pane: 'twinLines', interactive: false, smoothFactor: 1.5, dashArray: '3 4', weight: 2.2 }).addTo(groups.sidewalks));
   }
   groups.hi = L.layerGroup();
   hi = groups.hi;
+  buildHoods();
   buildLabels();
   buildGrid(rows);
   await refreshEvidence();
   ui = control();
   ui.addTo(M);
   M.on('zoomend', onZoom);
+  M.on('moveend', () => { clearTimeout(declutterT); declutterT = setTimeout(declutter, 60); });
   M.on('click', onClick);
   addEventListener('storage', (e) => { if (e.key === 'rased.reports.v1') refreshEvidence().then(restyle); });
+  setBase(S.base);
   setOn(S.on);
   onZoom();
   window.__twinMap = api;
+  dispatchEvent(new CustomEvent('twinmap:ready'));
   return api;
+}
+
+// ---------------------------------------------------------------- neighbourhoods (real 940 reports)
+function buildHoods() {
+  const r = L.canvas({ pane: 'twinHoods', padding: 0.3 });
+  groups.hoodShapes = L.layerGroup();
+  groups.hoodLabels = L.layerGroup();
+  HL.hoods.forEach((h, k) => {
+    h.layer = h.kind === 'polygon'
+      ? L.polygon(h.rings, { renderer: r, pane: 'twinHoods', interactive: false, color: C.CASING, weight: 1.2, opacity: 0.85, fillOpacity: 0.55, smoothFactor: 1 })
+      : L.circleMarker(h.pt, { renderer: r, pane: 'twinHoods', interactive: false, radius: 9, color: C.CASING, weight: 1.5, opacity: 0.9, fillOpacity: 0.85 });
+    h.layer.addTo(groups.hoodShapes);
+    h.label = L.marker(h.pt, { pane: 'twinLabels', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'twm-label twm-hoodn', html: '<span></span>', iconSize: null }) }).addTo(groups.hoodLabels);
+    h.k = k;
+  });
+}
+
+function styleHoods() {
+  const q = S.quarter;
+  for (const h of HL.hoods) {
+    const n = h.road[q], c = C.hoodClass(n);
+    const zero = n === 0;
+    h.layer.setStyle({ fillColor: zero ? '#FFFFFF' : c.color, fillOpacity: zero ? 0.08 : h.kind === 'polygon' ? 0.62 : 0.9,
+      dashArray: zero ? '4 4' : null });
+    const span = h.label.getElement()?.querySelector('span');
+    const html = `${esc(h.name)} <b class="num">${fmt(n)}</b>`;
+    if (span) span.innerHTML = html; else h.label.setIcon(L.divIcon({ className: 'twm-label twm-hoodn', html: `<span>${html}</span>`, iconSize: null }));
+  }
 }
 
 // ---------------------------------------------------------------- labels
 function buildLabels() {
-  const lab = (html, cls, ll, title) => L.marker(ll, { pane: 'twinLabels', interactive: false, keyboard: false,
-    icon: L.divIcon({ className: `twm-label ${cls}`, html, iconSize: null }), title });
+  const lab = (html, cls, ll, prio, title) => {
+    const m = L.marker(ll, { pane: 'twinLabels', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: `twm-label ${cls}`, html, iconSize: null }), title });
+    m.prio = prio;
+    return m;
+  };
   groups.cities = L.layerGroup(); groups.hoods = L.layerGroup(); groups.streets = L.layerGroup();
   for (const [name, la, lo, place] of LY.hoods) {
     const big = place === 'city' || place === 'town';
-    lab(`<span>${esc(name)}</span>`, big ? 'twm-city' : 'twm-hood', [la, lo]).addTo(big ? groups.cities : groups.hoods);
-    if (big) lab(`<span>${esc(name)}</span>`, 'twm-hood twm-hood-city', [la, lo]).addTo(groups.hoods);
+    lab(`<span>${esc(name)}</span>`, big ? 'twm-city' : 'twm-hood', [la, lo], big ? 10 : 6).addTo(big ? groups.cities : groups.hoods);
+    if (big) lab(`<span>${esc(name)}</span>`, 'twm-hood twm-hood-city', [la, lo], 9).addTo(groups.hoods);
   }
-  for (const [name, la, lo, ang] of LY.streets) {
-    lab(`<span style="transform:translate(-50%,-50%) rotate(${ang}deg)">${esc(name)}</span>`, 'twm-street', [la, lo]).addTo(groups.streets);
+  for (const [name, la, lo, ang, clsIdx] of LY.streets) {
+    lab(`<span style="transform:translate(-50%,-50%) rotate(${ang}deg)">${esc(name)}</span>`, 'twm-street', [la, lo], 5 - clsIdx * 0.5).addTo(groups.streets);
   }
   groups.pois = {};
   for (const k of Object.keys(C.POI_AR)) groups.pois[k] = L.layerGroup();
   LY.pois.forEach(([k, name, la, lo]) => {
     const html = `<span class="twm-poi k-${k}">${icon(k)}</span>${name ? `<span class="twm-poi-name">${esc(name)}</span>` : ''}`;
-    lab(html, 'twm-poi-wrap', [la, lo], name || C.POI_AR[k]).addTo(groups.pois[k]);
+    lab(html, 'twm-poi-wrap', [la, lo], 7, name || C.POI_AR[k]).addTo(groups.pois[k]);
   });
+  HL.hoods.forEach((h) => { h.label.prio = 8; });
 }
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Hide labels that would overlap a more important one (cities, then neighbourhoods, POIs, streets). */
+function declutter() {
+  if (!M || !S.on) return;
+  const items = [], els = new Map();
+  const add = (g) => g && M.hasLayer(g) && g.eachLayer((m) => {
+    const e = m.getElement?.(); if (!e) return;
+    e.classList.remove('twm-cull');
+    const span = e.querySelector('span'); if (!span) return;
+    const r = (e.classList.contains('twm-poi-wrap') ? e.querySelector('.twm-poi') : span).getBoundingClientRect();
+    if (!r.width) return;
+    const key = items.length;
+    items.push({ key, prio: m.prio ?? 1, box: [r.left, r.top, r.right, r.bottom] });
+    els.set(key, e);
+  });
+  [groups.cities, groups.hoods, groups.hoodLabels, groups.streets, ...Object.values(groups.pois || {})].forEach(add);
+  const show = C.cullLabels(items, 4);
+  for (const [k, e] of els) if (!show.has(k)) e.classList.add('twm-cull');
+}
 
 // ---------------------------------------------------------------- real evidence (device reports with a real location)
 async function refreshEvidence() {
@@ -131,44 +204,80 @@ async function refreshEvidence() {
 
 // ---------------------------------------------------------------- style and visibility
 function restyle() {
-  const z = M.getZoom();
+  const z = M.getZoom(), hoodMode = S.mode === 'hoods';
   lines.forEach((pl, i) => {
-    const c = C.classFor(S.mode, info[i]);
-    const none = c === C.NONE;
-    pl.setStyle({ color: c.color, weight: C.weightFor(LY.segments[i][2], z) * (none ? 0.8 : 1), opacity: none ? 0.8 : 0.95 });
+    const s = LY.segments[i];
+    if (hoodMode) {
+      pl.setStyle({ color: '#F6F1E8', weight: Math.max(1, C.weightFor(s[2], z) * 0.45), opacity: 0.7 });
+      casings[i].setStyle({ opacity: 0 });
+      return;
+    }
+    const c = C.classFor(S.mode, info[i]), none = c === C.NONE, w = C.weightFor(s[2], z, s[0]) * (none ? 0.8 : 1);
+    pl.setStyle({ color: c.color, weight: w, opacity: none ? 0.85 : 1 });
+    casings[i].setStyle({ weight: w + (z >= 15 ? 3 : 2.2), opacity: none ? 0.5 : 0.8 });
   });
-  for (const [id, pl] of swLines) { const c = C.classFor(S.mode, info[id]); pl.setStyle({ color: c.color, opacity: c === C.NONE ? 0.8 : 0.95 }); }
-  if (ui) ui.legend();
+  for (const [id, pl] of swLines) {
+    const c = hoodMode ? { color: '#F6F1E8' } : C.classFor(S.mode, info[id]);
+    pl.setStyle({ color: c.color, opacity: hoodMode ? 0.5 : c === C.NONE ? 0.8 : 1 });
+  }
+  if (hoodMode) styleHoods();
+  if (ui) ui.sync();
 }
 
 function onZoom() {
-  const z = M.getZoom(), v = C.visibleAt(z);
-  const bucket = z >= 15 ? 2 : z <= 11 ? 0 : 1;
+  const z = M.getZoom(), v = C.visibleAt(z), hoodMode = S.mode === 'hoods';
+  const bucket = z >= 16 ? 3 : z >= 15 ? 2 : z <= 11 ? 0 : z <= 12 ? 4 : 1;
   if (bucket !== zoomBucket) { zoomBucket = bucket; restyle(); }
   const show = (g, on) => (on ? (M.hasLayer(g) || g.addTo(M)) : M.removeLayer(g));
   show(groups.sidewalks, S.on && v.sidewalks);
+  show(groups.hoodShapes, S.on && hoodMode);
+  show(groups.hoodLabels, S.on && hoodMode && S.labels && z >= 12);
   show(groups.cities, S.on && S.labels && v.cities);
-  show(groups.hoods, S.on && S.labels && v.hoods && !v.cities);
+  show(groups.hoods, S.on && S.labels && v.hoods && !v.cities && !hoodMode);
   show(groups.streets, S.on && S.labels && v.streets);
   for (const [k, g] of Object.entries(groups.pois)) show(g, S.on && S.pois[k] && v.pois);
   M.getPane('twinLabels').classList.toggle('twm-names', v.poiNames);
-}
-
-/** SAHOOD's own segment lines are simulated risk: hidden while the real-data twin layer is on. */
-function platformLines(visible) {
-  M.getPane('overlayPane').querySelectorAll('canvas').forEach((c) => { c.style.visibility = visible ? '' : 'hidden'; });
+  clearTimeout(declutterT); declutterT = setTimeout(declutter, 60);
 }
 
 function setOn(on) {
   S.on = on;
-  if (on) { groups.lines.addTo(M); hi.addTo(M); M.attributionControl.addAttribution(LY_ATTR); }
-  else { M.removeLayer(groups.lines); M.removeLayer(hi); M.attributionControl.removeAttribution(LY_ATTR); closeDrawer(); }
-  platformLines(!on);
+  if (on) { groups.casing.addTo(M); groups.lines.addTo(M); hi.addTo(M); M.attributionControl.addAttribution(LY_ATTR); }
+  else { for (const g of [groups.casing, groups.lines, hi]) M.removeLayer(g); M.attributionControl.removeAttribution(LY_ATTR); closeDrawer(); }
   onZoom();
 }
-const LY_ATTR = 'التوأم الرقمي: © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">مساهمو OpenStreetMap</a>، رخصة ODbL';
+const LY_ATTR = 'التوأم الرقمي وحدود الأحياء: © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">مساهمو OpenStreetMap</a>، رخصة ODbL';
 
-// ---------------------------------------------------------------- control (layers, colour-by, legend)
+function setMode(m) {
+  if (!C.MODES[m]) return;
+  S.mode = m;
+  if (m !== 'hoods' && drawer && !drawer.hidden && drawer.dataset.kind === 'hood') closeDrawer();
+  restyle(); onZoom();
+}
+function setQuarter(q) { S.quarter = Math.max(0, Math.min(HL.quarters.length - 1, q)); restyle(); clearTimeout(declutterT); declutterT = setTimeout(declutter, 60); }
+
+/** Basemap: a light street map (Esri World Light Gray Canvas) or the platform's satellite imagery with
+    the Amanah's boundaries and street centrelines (the platform adds those; they are kept, not rebuilt). */
+function setBase(b) {
+  S.base = b === 'imagery' ? 'imagery' : 'light';
+  store.set(BASE_KEY, S.base);
+  const platform = [];
+  M.eachLayer((l) => { if (l instanceof L.TileLayer && l !== lightBase && /World_Imagery|alhasa\.gov\.sa/.test(l._url || '')) platform.push(l); });
+  groups.platformBase = groups.platformBase || platform;
+  if (S.base === 'light') {
+    if (!lightBase) lightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, maxNativeZoom: 16, attribution: 'خريطة الأساس: Esri، HERE، Garmin، © مساهمو OpenStreetMap' });
+    lightBase.addTo(M); lightBase.bringToBack();
+    for (const l of groups.platformBase) M.removeLayer(l);
+  } else {
+    if (lightBase) M.removeLayer(lightBase);
+    for (const l of groups.platformBase) if (!M.hasLayer(l)) l.addTo(M);
+  }
+  M.getContainer().classList.toggle('twm-light', S.base === 'light');
+  if (ui) ui.sync();
+}
+
+// ---------------------------------------------------------------- control (colour-by, quarter, basemap, legend, layers)
 function control() {
   const Ctl = L.Control.extend({
     options: { position: 'topright' },
@@ -178,32 +287,46 @@ function control() {
       toggle.innerHTML = `${icon('layers')}<span>التوأم الرقمي</span>`;
       const panel = el('div', { class: 'twm-panel', id: 'twmPanel', hidden: true });
       const chk = (label, checked, on) => { const i = el('input', { type: 'checkbox' }); i.checked = checked; i.addEventListener('change', () => on(i.checked)); return el('label', { class: 'twm-chk' }, i, el('span', { text: label })); };
-      const sel = el('select', { id: 'twmMode', 'aria-label': 'تلوين المقاطع حسب' }, Object.entries(C.MODES).map(([k, m]) => el('option', { value: k, text: m.ar })));
-      sel.value = S.mode;
-      sel.addEventListener('change', () => { S.mode = sel.value; restyle(); });
+      const sel = el('select', { id: 'twmMode', 'aria-label': 'تلوين الخريطة حسب' }, ['importance', 'hoods', 'priority', 'flags'].map((k) => el('option', { value: k, text: C.MODES[k].ar })));
+      sel.addEventListener('change', () => setMode(sel.value));
+      const qsel = el('select', { id: 'twmQuarter', 'aria-label': 'الربع' }, HL.quarters_ar.map((t, i) => el('option', { value: String(i), text: t })));
+      qsel.addEventListener('change', () => setQuarter(Number(qsel.value)));
+      const qField = el('label', { class: 'twm-field', id: 'twmQField' }, el('span', { text: 'الربع' }), qsel);
+      const bsel = el('select', { id: 'twmBase', 'aria-label': 'خريطة الأساس' }, el('option', { value: 'light', text: 'خريطة شوارع فاتحة' }), el('option', { value: 'imagery', text: 'صور فضائية وخريطة الأمانة' }));
+      bsel.addEventListener('change', () => setBase(bsel.value));
       const leg = el('ul', { class: 'twm-legend', 'aria-label': 'مفتاح الألوان' });
       const note = el('p', { class: 'twm-note' });
+      const src = el('p', { class: 'twm-note twm-src' });
       panel.append(
-        chk('طبقة التوأم', S.on, setOn), chk('الأسماء', S.labels, (v) => { S.labels = v; onZoom(); }),
-        el('fieldset', { class: 'twm-fs' }, el('legend', { text: 'المعالم' }),
+        chk('طبقة التوأم', S.on, setOn),
+        el('label', { class: 'twm-field' }, el('span', { text: 'التلوين حسب' }), sel), qField, leg, note, src,
+        el('label', { class: 'twm-field' }, el('span', { text: 'خريطة الأساس' }), bsel),
+        el('fieldset', { class: 'twm-fs' }, el('legend', { text: 'الأسماء والمعالم' }),
+          chk('الأسماء', S.labels, (v) => { S.labels = v; onZoom(); }),
           Object.entries(C.POI_AR).map(([k, ar]) => { const c = chk(ar, S.pois[k], (v) => { S.pois[k] = v; onZoom(); }); c.insertAdjacentHTML('afterbegin', `<span class="twm-poi k-${k} sm">${icon(k)}</span>`); return c; })),
-        el('label', { class: 'twm-field' }, el('span', { text: 'التلوين حسب' }), sel), leg, note,
-        el('p', { class: 'twm-note', text: 'بيانات حقيقية فقط. خطوط الخطورة المحاكاة في صاهود مخفية ما دامت طبقة التوأم ظاهرة. اضغط مقطعًا أو معلمًا لفتح بطاقته.' }));
+        el('p', { class: 'twm-note', text: 'بيانات حقيقية فقط. اضغط مقطعًا أو حيًا أو معلمًا لفتح بطاقته.' }));
       toggle.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); });
       // open at first only where it leaves most of the map visible (the platform's map is ~530 px wide on a laptop)
       if (map.getSize().x >= 760) { panel.hidden = false; toggle.setAttribute('aria-expanded', 'true'); }
       box.append(toggle, panel);
       L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
-      this.legend = () => {
-        leg.replaceChildren(...C.legend(S.mode).map((c) => el('li', {}, el('span', { class: `twm-sw${c === C.NONE ? ' none' : ''}`, style: `--c:${c.color}` }), el('span', { text: c.ar }))));
-        note.textContent = C.MODES[S.mode].note_ar;
+      this.sync = () => {
+        sel.value = S.mode; qsel.value = String(S.quarter); bsel.value = S.base;
+        const hoodMode = S.mode === 'hoods';
+        qField.hidden = !hoodMode;
+        leg.replaceChildren(...C.legend(S.mode).filter((c) => !(hoodMode && c === C.NONE)).map((c) => el('li', {},
+          el('span', { class: `twm-sw${c === C.NONE ? ' none' : ''}${c.key === 'h0' ? ' zero' : ''}`, style: `--c:${c.color}` }), el('span', { text: c.ar }))));
+        note.textContent = C.MODES[S.mode].note_ar + (hoodMode && HL.quarters[S.quarter] === HL.partial ? ' هذا الربع منشور ناقصًا.' : '');
+        src.textContent = hoodMode
+          ? `${HL.source_ar}. طابقنا ${fmt(HL.match.hoods_matched)} حيًا من ${fmt(HL.match.hoods_940)} بحدود أو مواقع OpenStreetMap، فيها ${Math.round(HL.match.rate_reports * 100)}% من بلاغات الطرق المسجّلة بحي. البقية في القائمة بجانب الخريطة.`
+          : '';
+        src.hidden = !hoodMode;
       };
-      this.legend();
+      this.sync();
       return box;
     },
   });
-  const c = new Ctl();
-  return c;
+  return new Ctl();
 }
 
 // ---------------------------------------------------------------- hit-testing
@@ -225,15 +348,27 @@ function candidates(ll, tolPx) {
 
 const px = (ll) => { const p = M.latLngToContainerPoint(ll); return [p.x, p.y]; };
 
+function hoodAt(ll, p) {
+  const pts = HL.hoods.filter((h) => h.kind === 'point').map((h) => [h.k, px(h.pt)]);
+  const hp = C.nearestPoint(p, pts, 14);
+  if (hp) return hp.key;
+  const h = HL.hoods.find((x) => x.kind === 'polygon' && C.inRings(ll.lat, ll.lng, x.rings));
+  return h ? h.k : null;
+}
+
 function onClick(e) {
   if (!S.on) return;
   const t = e.originalEvent?.target;
-  if (t && t.closest && t.closest('.leaflet-interactive, .leaflet-marker-icon, .twm-ctl, .twm-drawer')) return; // a platform pin or popup got it
+  if (t && t.closest && t.closest('.leaflet-interactive, .leaflet-marker-icon:not(.twm-label), .twm-ctl, .twm-drawer')) return; // a Rased pin or popup got it
   const p = px(e.latlng), z = M.getZoom(), v = C.visibleAt(z);
   if (v.pois) {
     const pts = LY.pois.map((q, k) => [k, q]).filter(([, q]) => S.pois[q[0]]).map(([k, q]) => [k, px([q[2], q[3]])]);
     const hit = C.nearestPoint(p, pts, 14);
     if (hit) { openPoi(hit.key); return; }
+  }
+  if (S.mode === 'hoods') {
+    const k = hoodAt(e.latlng, p);
+    if (k != null) { openHood(k); return; }
   }
   const segs = candidates(e.latlng, 10).map((i) => [i, window.SEGS.rows[i][0].map(px)]);
   if (v.sidewalks) for (const [id, pl] of swLines) segs.push([id, pl.getLatLngs().map(px)]);
@@ -282,17 +417,30 @@ function keepInView(ll) {
 }
 
 function closeDrawer() {
-  if (drawer) drawer.hidden = true;
+  if (drawer) { drawer.hidden = true; delete drawer.dataset.kind; }
   hi?.clearLayers();
 }
 
 function highlight(latlngs, focus = false) {
   hi.clearLayers();
-  for (const ll of latlngs) L.polyline(ll, { renderer: lines[0]?.options.renderer, pane: 'twinLines', interactive: false, color: '#0E4C75', weight: 8, opacity: 0.55, lineCap: 'round' }).addTo(hi);
+  for (const ll of latlngs) L.polyline(ll, { renderer: lines[0]?.options.renderer, pane: 'twinLines', interactive: false, color: '#0E7FC0', weight: 9, opacity: 0.6, lineCap: 'round' }).addTo(hi);
   if (focus && latlngs.length) {
     const b = L.latLngBounds(latlngs.flat());
     if (!M.getBounds().contains(b)) M.fitBounds(b, { padding: [40, 40], maxZoom: Math.max(M.getZoom(), 15), animate: false });
   }
+}
+
+/** A list of segments: named ones on their own line, unnamed ones grouped under their place. */
+function segmentList(idx, limit = 40) {
+  const items = idx.slice(0, limit).map((i) => ({ i, name: LY.segments[i][1], place: segPlace(i), imp: LY.segments[i][0] }));
+  const { named, groups: g } = C.groupByPlace(items);
+  const item = (it, text) => el('li', {}, el('button', { type: 'button', class: 'linkish', text, onclick: () => openAsset(it.i) }),
+    el('span', { class: 'muted small', text: ` · الأهمية ${it.imp}` }));
+  return el('div', { class: 'twm-segs' },
+    named.length ? el('ul', { class: 'twm-list' }, named.map((it) => item(it, it.name))) : null,
+    g.map(({ place, list }) => el('div', { class: 'twm-group' },
+      el('p', { class: 'twm-group-h', text: `${place} · ${list.length === 1 ? 'مقطع واحد' : list.length === 2 ? 'مقطعان' : `${list.length} ${list.length <= 10 ? 'مقاطع' : 'مقطعًا'}`}` }),
+      el('ul', { class: 'twm-list' }, list.map((it) => item(it, clsLabel(it.i)))))));
 }
 
 /** A pavement segment (SEGS row index) or a sidewalk id. */
@@ -306,11 +454,54 @@ export async function openAsset(key) {
   const budget = el('div', { class: 'tw-sec' });
   const toPanel = el('a', { href: '#rased', class: 'btn ghost small', text: 'افتح في لوحة التوأم في راصد' });
   toPanel.addEventListener('click', (e) => { e.preventDefault(); window.__rasedOpenTwin?.(a.mid[0], a.mid[1]); });
-  const d = openDrawer(a.type === 'sidewalk' ? 'رصيف' : 'مقطع طريق', a.name || `${D.cfg.importance.class_ar[a.cls] || a.cls} بلا اسم`, card, budget, el('div', { class: 'row' }, toPanel));
+  const d = openDrawer(a.type === 'sidewalk' ? 'رصيف' : 'مقطع طريق', T.displayName(a), card, budget, el('div', { class: 'row' }, toPanel));
+  d.dataset.kind = 'asset';
   T.renderAssetCard(card, a, { prefix: 'twm', withMap: false, printBox: d.querySelector('.tw-print') });
   card.querySelector('.tw-asset-head h2')?.remove(); // the drawer title already names it
   T.renderBudgetInto(budget, a.muni, 'twm');
   keepInView(line[Math.floor(line.length / 2)]);
+}
+
+/** A neighbourhood: its real 940 road reports by quarter and its excavation permits (open data). */
+export function openHood(k) {
+  const h = typeof k === 'number' ? HL.hoods[k] : HL.hoods.find((x) => x.name === k || x.name940 === k);
+  if (!h) return;
+  if (S.mode !== 'hoods') setMode('hoods');
+  hi.clearLayers();
+  if (h.kind === 'polygon') {
+    L.polygon(h.rings, { renderer: lines[0]?.options.renderer, pane: 'twinLines', interactive: false, color: '#0E7FC0', weight: 4, opacity: 0.9, fill: false }).addTo(hi);
+    const b = L.latLngBounds(h.rings.flat());
+    if (!M.getBounds().contains(b)) M.fitBounds(b, { padding: [40, 40], maxZoom: Math.max(M.getZoom(), 14), animate: false });
+  } else {
+    L.circleMarker(h.pt, { renderer: lines[0]?.options.renderer, pane: 'twinLines', interactive: false, radius: 14, color: '#0E7FC0', weight: 4, fill: false }).addTo(hi);
+  }
+  const Q = HL.quarters, q = S.quarter, n = h.road[q];
+  const full = Q.map((x, i) => i).filter((i) => Q[i] !== HL.partial);
+  const prev = full.filter((i) => i < q), avg = prev.length ? prev.reduce((s, i) => s + h.road[i], 0) / prev.length : null;
+  const cmp = avg == null ? '' : n > avg * 1.15 ? `أعلى من متوسط أرباعه السابقة (${fmt(avg)})` : n < avg * 0.85 ? `أقل من متوسط أرباعه السابقة (${fmt(avg)})` : `قريب من متوسط أرباعه السابقة (${fmt(avg)})`;
+  const excTot = h.exc.reduce((s, x) => s + x, 0), excKm = h.exc_m.reduce((s, x) => s + x, 0) / 1000;
+  const mx = Math.max(1, ...h.road);
+  const bars = el('div', { class: 'twm-qbars', role: 'img', 'aria-label': `بلاغات الطرق في ${h.name} حسب الربع` },
+    Q.map((x, i) => el('div', { class: `twm-qbar${i === q ? ' on' : ''}${x === HL.partial ? ' partial' : ''}`, title: `${HL.quarters_ar[i]}: ${fmt(h.road[i])}` },
+      el('b', { class: 'num', text: fmt(h.road[i]) }), el('i', { style: `--h:${Math.max(3, (h.road[i] / mx) * 100)}%` }),
+      el('span', { text: x.replace(/^20(\d\d)-q(\d)$/, 'ر$2 $1') }))));
+  const tbl = el('div', { class: 'table-wrap twm-hood-t' }, el('table', { class: 'cases' },
+    el('caption', { class: 'muted small', text: 'الأرقام كما نشرتها الأمانة لكل ربع' }),
+    el('thead', {}, el('tr', {}, ['الربع', 'بلاغات الطرق', 'كل البلاغات', 'تصاريح الحفر'].map((t) => el('th', { scope: 'col', text: t })))),
+    el('tbody', {}, Q.map((x, i) => { const xi = HL.exc_quarters.indexOf(x); return el('tr', {}, el('td', { text: HL.quarters_ar[i] }),
+      el('td', { class: 'num', text: fmt(h.road[i]) }), el('td', { class: 'num', text: fmt(h.all[i]) }), el('td', { class: 'num', text: xi >= 0 ? fmt(h.exc[xi]) : 'غير منشور' })); }))));
+  const top = h.kind === 'polygon'
+    ? LY.segments.map((s, i) => i).filter((i) => { const r = window.SEGS.rows[i][0]; const m = r[Math.floor(r.length / 2)]; return C.inRings(m[0], m[1], h.rings); }).sort((a, b) => LY.segments[b][0] - LY.segments[a][0])
+    : [];
+  const d = openDrawer(`حي · بلدية ${h.muni}`, h.name,
+    el('p', { class: 'twm-scope', role: 'note', text: HL.no_xy_ar }),
+    el('p', { class: 'tw-summary', text: `في ${HL.quarters_ar[q]} ${fmt(n)} ${n === 1 ? 'بلاغ' : n === 2 ? 'بلاغان' : n >= 3 && n <= 10 ? 'بلاغات' : 'بلاغًا'} طرق وأرصفة في هذا الحي${cmp ? `، ${cmp}` : ''}. ومنذ 2025 صدر فيه ${fmt(excTot)} تصريح حفريات بطول ${excKm.toFixed(1)} كم.` }),
+    el('section', { class: 'tw-sec' }, el('h3', { class: 'h3', text: 'بلاغات الطرق حسب الربع' }), bars, tbl),
+    top.length ? el('section', { class: 'tw-sec' }, el('h3', { class: 'h3', text: 'أهم مقاطع الطرق داخل الحي' }),
+      el('p', { class: 'muted small', text: 'مرتّبة بالأهمية (سياسة). البلاغات لا تُوزّع على المقاطع لأن البيانات بلا إحداثيات.' }), segmentList(top, 12)) : null,
+    el('p', { class: 'muted small', text: `${HL.source_ar}. الاسم في البلاغات: «${h.name940}». ${h.kind === 'polygon' ? 'الحدود' : 'الموقع (نقطة؛ لا حدود للحي في OpenStreetMap)'}: OpenStreetMap ${h.osm} (ODbL). ${HL.norm_rule_ar}` }));
+  d.dataset.kind = 'hood';
+  keepInView(h.pt);
 }
 
 /** A point of interest: which segments it raises (the importance score's 300 m rule). */
@@ -318,17 +509,14 @@ export function openPoi(k) {
   const [kind, name, la, lo, osm, segs, sws] = LY.pois[k];
   const lls = [...segs.map((i) => window.SEGS.rows[i][0]), ...sws.map((id) => swLines.get(id)?.getLatLngs()).filter(Boolean)];
   highlight(lls, true);
-  const list = el('ul', { class: 'twm-list' }, segs.slice(0, 40).map((i) => {
-    const [imp, nm, cls] = LY.segments[i];
-    return el('li', {}, el('button', { type: 'button', class: 'linkish', text: nm || `${D.cfg.importance.class_ar[LY.cls[cls]] || LY.cls[cls]} بلا اسم`, onclick: () => openAsset(i) }),
-      el('span', { class: 'muted small', text: ` · الأهمية ${imp}` }));
-  }));
   const w = D.cfg.importance.poi[kind];
-  openDrawer(name ? C.POI_AR[kind] : 'بلا اسم في OpenStreetMap', name || C.POI_AR[kind],
+  const sorted = [...segs].sort((a, b) => LY.segments[b][0] - LY.segments[a][0]);
+  const d = openDrawer(name ? C.POI_AR[kind] : 'لا اسم له في OpenStreetMap', name || C.POI_AR[kind],
     el('p', { text: `يرفع أهمية ${segs.length} مقطع طريق${sws.length ? ` و${sws.length} رصيفًا` : ''} ضمن ${LY.radius_m} م (+${Math.round(w.each * 100)} لكل ${C.POI_AR[kind]}، بحد أقصى +${Math.round(w.cap * 100)}).` }),
-    segs.length ? list : el('p', { class: 'muted', text: 'لا مقاطع ضمن النطاق.' }),
-    segs.length > 40 ? el('p', { class: 'muted small', text: `والقائمة تعرض أول 40 من ${segs.length}.` }) : null,
+    segs.length ? segmentList(sorted, 40) : el('p', { class: 'muted', text: 'لا مقاطع ضمن النطاق.' }),
+    segs.length > 40 ? el('p', { class: 'muted small', text: `والقائمة تعرض أهم 40 من ${segs.length}.` }) : null,
     el('p', { class: 'muted small', text: `المصدر: OpenStreetMap ${osm} (ODbL). أوزان الأهمية سياسة يعتمدها المهندس.` }));
+  d.dataset.kind = 'poi';
   keepInView([la, lo]);
 }
 
@@ -339,10 +527,11 @@ export function openReport(rep, cardUrl) {
   const go = seg ? el('button', { type: 'button', class: 'btn small', text: 'افتح المقطع في التوأم', onclick: () => openAsset(D.ids.findIndex((x) => x[0] === seg.id)) }) : null;
   const toRased = el('a', { href: '#rased', class: 'btn ghost small', text: 'افتح التقرير في راصد' });
   toRased.addEventListener('click', (e) => { e.preventDefault(); window.__rasedOpenCard?.(rep.id); });
-  openDrawer('بلاغ من راصد', rep.title_ar || 'بلاغ',
+  const d = openDrawer('بلاغ من راصد', rep.title_ar || 'بلاغ',
     cardUrl ? el('img', { class: 'twm-cardimg', src: cardUrl, alt: 'بطاقة تقرير الحفرة' }) : el('p', { class: 'muted', text: 'لا بطاقة محفوظة لهذا البلاغ على هذا الجهاز.' }),
     el('p', { class: 'muted small', text: real ? (seg ? 'الموقع حقيقي (GPS) ويقع على مقطع في التوأم.' : 'الموقع حقيقي لكنه لا يطابق مقطعًا في التوأم ضمن 40 م.') : 'الموقع تجريبي، فلا يُربط بمقطع في التوأم.' }),
     el('div', { class: 'row' }, go, toRased));
+  d.dataset.kind = 'report';
   if (Number.isFinite(rep.lat) && Number.isFinite(rep.lon)) keepInView([rep.lat, rep.lon]);
 }
 
@@ -352,5 +541,12 @@ export function openSegmentAt(lat, lon) {
   if (hit) openAsset(D.ids.findIndex((x) => x[0] === hit.id));
 }
 
-const api = { mount, openAsset, openPoi, openReport, openSegmentAt, state: () => ({ ...S, segments: lines.length, sidewalks: swLines.size }), setOn, setMode: (m) => { S.mode = m; restyle(); } };
+/** Matched neighbourhoods of one municipality (for the panel beside the map), most reports first. */
+export function hoodsOf(muniAr) {
+  return HL ? HL.hoods.filter((h) => h.muni === muniAr) : [];
+}
+
+const api = { mount, openAsset, openHood, openPoi, openReport, openSegmentAt, hoodsOf, setOn, setMode, setQuarter, setBase,
+  state: () => ({ ...S, segments: lines.length, sidewalks: swLines.size, hoods: HL?.hoods.length ?? 0, match: HL?.match ?? null }),
+  layer: () => HL };
 export default api;

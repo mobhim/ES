@@ -227,6 +227,14 @@ export function importance(asset, cfg) {
     coverage_note_ar: c.coverage_note_ar, source: c.source };
 }
 
+/** The asset's OSM name, or its road class and place («طريق محلي رئيسي · حي النعاثل»); never «بلا اسم». */
+export function displayName(asset, cfg) {
+  if (asset.name) return asset.name;
+  const c = cfg.importance, cls = asset.cls || '';
+  const label = (c.class_label_ar || {})[cls] || c.class_ar[cls] || 'طريق';
+  return `${label} · ${asset.hood_ar || asset.hood || 'الأحساء'}`;
+}
+
 // ---------------------------------------------------------------- area context (real open data)
 export function areaContext(asset, ctx) {
   const mk = asset.muni ?? null, mi = (ctx.municipalities || {})[mk] || {};
@@ -373,7 +381,7 @@ export function rank(states, limit = 20) {
   const key = (st) => [st.priority.available ? 0 : 1, -(st.priority.index || 0), -st.open_report_ids.length, -st.importance.score, st.asset.id];
   return [...states].sort((a, b) => { const ka = key(a), kb = key(b); for (let i = 0; i < ka.length; i++) { const c = cmp(ka[i], kb[i]); if (c) return c; } return 0; })
     .slice(0, limit).map((st, i) => ({
-      rank: i + 1, asset_id: st.asset.id, asset_type: st.asset_type, name: st.asset.name ?? null, hood: st.asset.hood ?? null, cls: st.asset.cls ?? null,
+      rank: i + 1, asset_id: st.asset.id, asset_type: st.asset_type, name: st.asset.name ?? null, hood: st.asset.hood ?? null, hood_ar: st.asset.hood_ar ?? null, cls: st.asset.cls ?? null,
       priority_ar: st.priority.available ? st.priority.level_ar : null, priority_index: st.priority.index ?? null,
       importance: st.importance.score, open_reports: st.open_report_ids.length, flags: st.asset_flags,
     }));

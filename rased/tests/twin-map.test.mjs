@@ -55,12 +55,49 @@ test('hit-testing in pixels', () => {
   assert.equal(C.nearestPoint([25, 25], [['p', [0, 0]], ['q', [40, 40]]], 14), null);
   assert.ok(C.weightFor(0, 13) > C.weightFor(4, 13), 'motorways draw wider than tertiary roads');
   assert.ok(C.weightFor(2, 16) > C.weightFor(2, 13) && C.weightFor(2, 10) < C.weightFor(2, 13));
+  assert.ok(C.weightFor(3, 14, 90) > C.weightFor(3, 14, 20), 'more important roads draw wider');
+  assert.ok(C.inRings(0.5, 0.5, [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]]) && !C.inRings(1.5, 0.5, [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]]));
+});
+
+test('default colour-by is importance; the ramp gets darker step by step', () => {
+  assert.equal(C.DEFAULT_MODE, 'importance');
+  const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  for (let i = 1; i < C.RAMP.length; i++) assert.ok(lum(C.RAMP[i]) < lum(C.RAMP[i - 1]), C.RAMP[i]);
+  assert.deepEqual(C.MODES.importance.classes.map((c) => c.color), C.RAMP);
+});
+
+test('neighbourhood classes: zero is its own class, no data is never a guess', () => {
+  assert.equal(C.hoodClass(0).key, 'h0');
+  assert.equal(C.hoodClass(9).key, 'h1');
+  assert.equal(C.hoodClass(10).key, 'h2');
+  assert.equal(C.hoodClass(99).key, 'h4');
+  assert.equal(C.hoodClass(228).key, 'h5');
+  assert.equal(C.hoodClass(null), C.NONE);
+  assert.equal(C.hoodClass(undefined), C.NONE);
+});
+
+test('names: class and place, never «بلا اسم»; unnamed items grouped under their place', () => {
+  const labels = { tertiary: 'طريق محلي رئيسي' };
+  assert.equal(C.segmentName(null, 'tertiary', 'حي النعاثل', labels), 'طريق محلي رئيسي · حي النعاثل');
+  assert.equal(C.segmentName('شارع الظهران', 'tertiary', 'حي النعاثل', labels), 'شارع الظهران');
+  assert.equal(C.segmentName(null, 'x', null, labels), 'طريق · الأحساء');
+  const g = C.groupByPlace([{ name: 'أ', place: 'حي ب' }, { name: null, place: 'حي ب' }, { name: null, place: 'حي ب' }, { name: null, place: null }]);
+  assert.equal(g.named.length, 1);
+  assert.deepEqual(g.groups.map((x) => [x.place, x.list.length]), [['حي ب', 2], ['الأحساء', 1]]);
+});
+
+test('label collision keeps the more important label', () => {
+  const show = C.cullLabels([{ key: 'street', prio: 3, box: [0, 0, 50, 10] }, { key: 'city', prio: 10, box: [20, 0, 80, 12] }, { key: 'far', prio: 1, box: [200, 200, 240, 210] }]);
+  assert.deepEqual([...show].sort(), ['city', 'far']);
 });
 
 test('map layer: one row per platform segment, importance and class equal the twin engine', () => {
   assert.equal(LY.schema, 'rased.twin-map/1');
   assert.equal(LY.segments.length, SEGS.rows.length);
   assert.equal(LY.segments.length, 5383);
+  for (const s of LY.segments) assert.ok(s[3] === -1 || typeof LY.places[s[3]] === 'string', 'place index');
+  assert.ok(!LY.places.some((p) => /بلا اسم|بدون اسم/.test(p)));
+  assert.ok(LY.places.some((p) => p.startsWith('حي ')) && LY.places.some((p) => p.startsWith('بلدة ')));
   const pav = load('pavement');
   assert.equal(pav.length, LY.segments.length);
   for (const a of pav) {

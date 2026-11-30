@@ -7,9 +7,12 @@
      WebAssembly and a module worker for the on-device models, and the Rased agent on Azure.
      The hashes are the inline scripts below, the onclick="print()" handler and the Rased import map
      (rased/nav-link.js); change one and its hash must change here too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-gb0CEjer+TerN+C7jj3gIawDHy+EKD7J6REZDXQldqw=' 'sha256-p1YFwyYCE00tFFVvslhyuy9UFNehzcKUThltR3lPUNM=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com/leaflet@1.9.4/dist/leaflet.css; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-F2KcS6ASPM2Uuo8lyx5dD0+7Hr/AGlKLrsI9/g6KbUo=' 'sha256-AwsN0gP/JBi8nKYPfNz0uLQXX+ytrve6/ERoXyX0arU=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com/leaflet@1.9.4/dist/leaflet.css; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!-- Rased (راصد الحفر) section: installable from the home screen, opens on #rased. -->
 <link rel="manifest" href="rased/manifest.webmanifest">
+<!-- Real data only: rased/js/real-page.js fills these from real open data (or «لا تتوفر بيانات بعد»);
+     until it has, they stay hidden, so nothing from the platform's former simulated inputs ever shows. -->
+<style>:is(#figs,#arc1,#topAlerts,#topDist,#dp,#mapChips,#arc2,#aBody,#volT,#cBars,#cPat,#cChips,#kBody,#rBody,#mFigs,#mCmp,#mLift,#mImp,#mCm,#mFour,#mSrc,#mSup):not(.sh-done){visibility:hidden}.top .demo[hidden]{display:none}</style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -638,14 +641,14 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
       <div><b>صاهود</b><span>الصيانة التنبؤية للطرق</span></div>
     </div>
     <nav class="nav" id="nav" aria-label="أقسام المنصة"></nav>
-    <div class="rail-foot"><span class="lockup" role="img" aria-label="صاهود SAHOOD"></span><b>أحسائي ثون</b><br>نموذج أولي. الطقس حقيقي، وبقية البيانات اصطناعية.</div>
+    <div class="rail-foot"><span class="lockup" role="img" aria-label="صاهود SAHOOD"></span><b>أحسائي ثون</b><br>نموذج أولي. بيانات حقيقية فقط، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</div>
   </aside>
 
   <div class="main">
     <header class="top">
       <h1 id="title"></h1>
-      <span class="demo">بيانات تجريبية</span>
-      <span style="font-size:13px;color:var(--ink-2)">آخر تحديث للنموذج: 19 نوفمبر 2026</span>
+      <span class="demo" hidden>بيانات حقيقية فقط</span><!-- the chip stays in the markup for the locked motion signature (its pulse), hidden: no demo data remains -->
+      <span style="font-size:13px;color:var(--ink-2)">آخر قراءة للبيانات المفتوحة: 28 نوفمبر 2026</span>
       <button class="btn" id="tourBtn" type="button" aria-label="جولة العرض" title="جولة العرض"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span class="am-tl">جولة العرض</span></button>
       <button class="btn" id="themeBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button>
       <button class="btn" onclick="print()" aria-label="تصدير التقرير" title="تصدير التقرير"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>تصدير التقرير</button>
@@ -655,7 +658,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
     <section class="view" id="v-overview">
       <div class="am-hero" id="hero">
         <div>
-          <p class="am-hero-t"><b>صاهود</b> يتنبأ بأعطال طرق الأحساء مقطعاً مقطعاً قبل أن يصل البلاغ، ويقول لماذا، وما الإجراء الأعلى عائداً، ومن ينفّذه بجودة تصمد.</p>
+          <p class="am-hero-t"><b>صاهود</b> يجمع بيانات طرق الأحساء الحقيقية في مكان واحد: الشبكة، وبلاغات 940، وتصاريح الحفريات، والطقس، وقياس الحفرة من صورة الجوال. ويُكمل التنبؤ مقطعاً مقطعاً حين تصل البلاغات بإحداثياتها.</p>
           <p class="am-hero-d">ما لا تفعله الأنظمة المستوردة: يقرأ أرض الأحساء ومناخها، مثل تجمّع الأمطار في المقاطع المنخفضة والحرارة، ويقيّم المقاول بصمود إصلاحه لا بإغلاق البلاغ، ويتعلّم من تحقق المتطوعين في الميدان.</p>
           <ul class="am-hero-n" id="heroN"></ul>
           <p class="am-hero-l"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>
@@ -664,25 +667,25 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
       </div>
       <dl class="figs" id="figs" style="margin:0"></dl>
       <div class="sec" style="margin-top:18px">
-        <div class="head-row"><h2>الأعطال المتوقعة خلال 12 أسبوعاً</h2><a class="more" href="#alerts">كل التنبيهات</a></div>
-        <p class="sub">كل قوس أسبوع قادم، وامتلاؤه عدد الأعطال التي يتوقعها النموذج. اضغط أسبوعاً لعرض تنبيهاته.</p>
+        <div class="head-row"><h2>بلاغات الطرق والأرصفة حسب الربع</h2><a class="more" href="#alerts">التنبيهات حسب الحي</a></div>
+        <p class="sub">بلاغات 940 الحقيقية من أمانة الأحساء في كل ربع منذ يناير 2025. توقّع الأعطال أسبوعاً بأسبوع يحتاج بلاغات بإحداثيات، فلا يُعرض بعد.</p>
         <div class="arcade" id="arc1"></div>
-        <div class="legend"><span><i class="mk mk-low"></i>ضمن المعدل</span><span><i class="mk mk-high"></i>أعلى من المعدل</span><span><i class="mk mk-crit"></i>ذروة متوقعة</span></div>
+        <div class="legend"><span><i class="mk mk-low"></i>ربع مكتمل</span><span><i class="mk mk-high"></i>آخر ربع مكتمل</span><span><i class="mk mk-crit"></i>منشور ناقصاً</span></div>
       </div>
       <div class="cols">
-        <div class="sec"><div class="head-row"><h2>تنبيهات تحتاج قراراً الآن</h2><a class="more" href="#alerts">فتح التنبيهات</a></div><p class="sub">الأعلى احتمالاً ولم يصدر لها أمر عمل وقائي بعد.</p><ul class="rows" id="topAlerts"></ul></div>
-        <div class="sec"><div class="head-row"><h2 id="topDistH">المناطق الأعلى خطورة</h2><a class="more" href="#map">فتح الخريطة</a></div><p class="sub" id="topDistS">مؤشر الخطورة من 100 يجمع احتمالية العطل وأثره.</p><div class="fbars" id="topDist"></div></div>
+        <div class="sec"><div class="head-row"><h2>أحياء ارتفعت بلاغات طرقها</h2><a class="more" href="#alerts">فتح التنبيهات</a></div><p class="sub">آخر ربع مكتمل مقارنة بمتوسط أرباعها السابقة. على مستوى الحي، من بلاغات 940.</p><ul class="rows" id="topAlerts"></ul></div>
+        <div class="sec"><div class="head-row"><h2 id="topDistH">البلديات حسب بلاغات الطرق</h2><a class="more" href="#map">فتح الخريطة</a></div><p class="sub" id="topDistS">مجموع 7 أرباع من بلاغات 940 «الطرق والأرصفة»، ومعها تصاريح الحفريات منذ 2025.</p><div class="fbars" id="topDist"></div></div>
       </div>
       <div class="sec" id="pciSec" style="margin-top:18px" hidden><h2>حالة الرصف في الشبكة (PCI)</h2><p class="sub" id="pciSub"></p><div class="fbars" id="pciBars"></div></div>
     </section>
 
     <!-- ============ MAP ============ -->
     <section class="view" id="v-map">
-      <p class="lede">أين ستظهر الأعطال قبل أن يُرفع عنها بلاغ. كل خط مقطع حقيقي من شبكة طرق الأحساء، ولونه مستوى الخطورة الذي يتوقعه النموذج. اضغط أي مقطع لتفاصيله.</p>
+      <p class="lede">شبكة طرق الأحساء الحقيقية من OpenStreetMap، ملوّنة بأهمية كل مقطع، وبلاغات 940 الحقيقية لكل حي من البيانات المفتوحة. اضغط مقطعاً أو حياً لتفاصيله.</p>
       <div class="filters" id="mapChips"></div>
       <div class="mapwrap">
         <div class="sec" style="padding:14px"><div class="map" id="map"></div>
-          <div class="legend"><span><i class="mk mk-crit"></i>حرج</span><span><i class="mk mk-high"></i>مرتفع</span><span><i class="mk mk-med"></i>متوسط</span><span><i class="mk mk-low"></i>منخفض</span><span id="mapNote">مخطط توضيحي غير مطابق للمقياس</span></div>
+          <div class="legend"><span id="mapNote">خطوط الطرق وحدود الأحياء من OpenStreetMap.</span></div>
           <div class="am-real"><button type="button" class="btn" id="realT" aria-pressed="false">إظهار بلاغات الطرق الحقيقية حسب المنطقة</button><span class="am-cite">المصدر: <a class="more" href="https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1" target="_blank" rel="noopener">بيانات من المنصة الوطنية للبيانات المفتوحة</a></span></div>
         </div>
         <div class="sec dp" id="dp"></div>
@@ -691,7 +694,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
 
     <!-- ============ ALERTS ============ -->
     <section class="view" id="v-alerts">
-      <p class="lede">كل تنبيه يحمل احتمالية العطل، المدة المتوقعة، السبب الجذري، والإجراء الوقائي المقترح. اضغط الصف للتفاصيل.</p>
+      <p class="lede">تنبيهات من بيانات حقيقية: أحياء ارتفعت بلاغات طرقها، وبلاغات راصد بموقع حقيقي. التنبيه لكل مقطع ينتظر بلاغات بإحداثيات.</p>
       <div class="sec">
         <div class="arcade" id="arc2" style="margin-bottom:16px"></div>
         <div class="filters">
@@ -723,11 +726,11 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
 
     <!-- ============ ROOT CAUSES ============ -->
     <section class="view" id="v-causes">
-      <p class="lede">لماذا يتكرر العطل؟ النموذج يوزّن العوامل المؤثرة لكل نوع من الأصول، ويكشف الأنماط التي لا تظهر عند معالجة كل بلاغ بمفرده.</p>
+      <p class="lede">لماذا يتكرر العطل؟ ما تقوله البيانات الحقيقية اليوم: أنواع بلاغات الطرق، وعلاقة الحفريات بالبلاغات حسب الحي. أوزان العوامل تنتظر سجلات الصيانة.</p>
       <div class="filters" id="cChips"></div>
       <div class="cols" style="margin-top:0">
-        <div class="sec"><h2 id="cTitle"></h2><p class="sub">نسبة مساهمة كل عامل في الأعطال المتكررة خلال آخر 24 شهراً.</p><div class="fbars" id="cBars"></div></div>
-        <div class="sec"><h2>أنماط اكتشفها النموذج</h2><p class="sub">مع المعالجة الجذرية المقترحة لكل نمط.</p><ul class="pat" id="cPat"></ul></div>
+        <div class="sec"><h2 id="cTitle"></h2><p class="sub">بلاغات 940 «الطرق والأرصفة» في 2026 حسب التصنيف التخصصي.</p><div class="fbars" id="cBars"></div></div>
+        <div class="sec"><h2>أوزان العوامل والأنماط المتكررة</h2><p class="sub">كم يسهم كل عامل في الأعطال المتكررة، وأي الأنماط تتكرر.</p><ul class="pat" id="cPat"></ul></div>
       </div>
       <div class="sec" style="margin-top:18px" id="excSec"><h2>الحفريات والبلاغات حسب الحي <span class="sev s-low">رقم رسمي</span></h2>
         <p class="sub">من بيانات حقيقية لـ244 حياً: تصاريح الحفريات وبلاغات الطرق من يناير 2025 إلى يونيو 2026.</p>
@@ -754,7 +757,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
 
     <!-- ============ CONTRACTORS ============ -->
     <section class="view" id="v-contractors">
-      <p class="lede">تقييم مستمر مبني على نتائج فعلية في الميدان، لا على إغلاق البلاغ. اضغط عنوان العمود للترتيب، والصف للتفاصيل.</p>
+      <p class="lede">تقييم المقاول بصمود إصلاحه في الميدان، لا بإغلاق البلاغ. يحتاج سجلات الإصلاح من الأمانة.</p>
       <div class="sec">
         <div class="tw"><table><thead><tr id="kHead"></tr></thead><tbody id="kBody"></tbody></table></div>
         <p style="font-size:12.5px;color:var(--ink-2);margin-top:12px">التقييم العام = 35% جودة المعالجة + 25% عدم تكرار المشكلات + 20% عدم عودة العطل + 20% سرعة الاستجابة. يُحسب من سجلات الصيانة، وأسماء المقاولين مرمّزة.</p>
@@ -773,13 +776,13 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
         </tbody></table></div>
         </details>
         <p style="margin:14px 0 0"><button class="btn" id="kCsv" type="button">تنزيل بطاقات الجودة (CSV)</button></p>
-        <p class="am-cite">المصدر: اتفاقية التعاون مع الهيئة السعودية للمقاولين، التقرير السنوي 2022. أسماء المقاولين مرمّزة والأرقام من بيانات المحاكاة.</p>
+        <p class="am-cite">المصدر: اتفاقية التعاون مع الهيئة السعودية للمقاولين، التقرير السنوي 2022.</p>
       </div>
     </section>
 
     <!-- ============ MATERIALS ============ -->
     <section class="view" id="v-materials">
-      <div class="synth" role="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v5M12 17.500v.500"/></svg><div><b>نموذج افتراضي: بيانات المواد هنا غير حقيقية</b>وُضعت لتوضيح ما سيحلله النظام عند توفر سجلات المواد من البلدية والمقاولين. أنواع الخلطات معروفة في الصناعة، أما النِّسب والنتائج فمن المحاكاة.</div></div>
+      <div class="synth" role="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v5M12 17.500v.500"/></svg><div><b>لا تتوفر بيانات بعد</b>تظهر هنا تحليلات المواد عند توفر سجلات المواد من البلدية والمقاولين.</div></div>
       <div class="cols" style="margin-top:0">
         <div class="sec"><h2>أي مادة إصلاح تصمد أطول؟</h2><p class="sub">نسبة الإصلاحات التي لم يعد عطلها، حسب المادة المستخدمة في الإصلاح.</p><div id="matSurv"></div></div>
         <div class="sec"><h2>معدل الأعطال حسب خلطة الرصف الأصلية</h2><p class="sub">عدد الأعطال لكل 100 كم في السنة. الأقل أفضل.</p><div class="fbars" id="matMix"></div>
@@ -799,7 +802,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
 
     <!-- ============ RECOMMENDATIONS ============ -->
     <section class="view" id="v-recs">
-      <p class="lede">ماذا نفعل، وبأي ترتيب؟ حرّك ميزانية الصيانة الوقائية وشاهد أي الإجراءات تُموَّل أولاً وكم عطلاً تمنع.</p>
+      <p class="lede">ماذا نفعل، وبأي ترتيب؟ ترتيب الإجراءات بالعائد يحتاج أسعار عقود الأمانة وبلاغات بإحداثيات.</p>
       <div class="sec">
         <div class="sim">
           <div><label for="bud">ميزانية الصيانة الوقائية لهذا الربع</label><output id="budOut"></output><input type="range" id="bud" min="0" max="1200000" step="50000" value="600000"></div>
@@ -815,27 +818,27 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
         <div class="am-sens"><label for="capR">كم يتحقق من توقعات النموذج على أرض الواقع؟</label><output id="capOut"></output><input type="range" id="capR" min="25" max="100" step="5" value="75"></div>
         <div class="simout"><div class="g">العائد المباشر خلال 12 شهراً<b id="eR"></b></div><div class="g">صافي العائد بعد تكلفة الوقاية<b id="eN"></b></div><div>كل ريال وقاية يعيد<b id="eX"></b></div></div>
         <p class="am-range" id="ecoRange"></p>
-        <p class="am-cite">العائد المباشر = تكلفة الإصلاح بعد العطل التي تتجنبها الأمانة خلال 12 شهراً بالإجراءات الممولة، مضروبة في نسبة تحقق التوقعات. النموذج مدرَّب على محاكاة، فالأساسي يفترض أنه يبالغ بالربع. التكاليف افتراضية، وتُستبدل بأسعار عقود الأمانة وسجلاتها. للمقارنة: قدّرت الأمانة العائد الاقتصادي المباشر لجهود التطوع في 2025 بـ 42,195,085 ريالاً (التقرير السنوي 2025).</p>
+        <p class="am-cite">العائد المباشر = تكلفة الإصلاح بعد العطل التي تتجنبها الأمانة خلال 12 شهراً بالإجراءات الممولة، مضروبة في نسبة تحقق التوقعات. للمقارنة: قدّرت الأمانة العائد الاقتصادي المباشر لجهود التطوع في 2025 بـ 42,195,085 ريالاً (التقرير السنوي 2025).</p>
       </div>
     </section>
 
     <!-- ============ MODEL ============ -->
     <section class="view" id="v-model">
-      <p class="lede">ما الذي يعمل فعلاً خلف المنصة؟ أولاً اختبارنا على بيانات الأمانة الحقيقية، ثم النموذج الكامل الذي يُختبر على أشهر لم يرها في التدريب. الطقس والشبكة حقيقيان، وبلاغات التدريب محاكاة إلى أن تتوفر بلاغات الأمانة بإحداثياتها.</p>
+      <p class="lede">ما الذي يعمل فعلاً خلف المنصة؟ اختبارات على بيانات الأمانة الحقيقية على مستوى المنطقة والحي. النموذج لكل مقطع ينتظر بلاغات بإحداثياتها.</p>
       <div class="sec" style="margin-top:18px" id="realSec"><h2>اختبار على بلاغات الأمانة الحقيقية <span class="sev s-low">رقم رسمي</span></h2>
-        <p class="sub">بلاغات 940 المنشورة من أمانة الأحساء، 7 أرباع من يناير 2025 إلى سبتمبر 2026، بالتصنيف الرئيسي «الطرق والأرصفة»: 30,748 بلاغاً. قسمنا بلاغات كل منطقة على طول شبكتها في النموذج، وقارنّا الترتيب بمؤشر الخطورة الذي يحسبه النموذج.</p>
-        <div class="tw"><table style="min-width:0"><thead><tr><th>المنطقة</th><th>النموذج</th><th>البلاغات</th><th>لكل 100 كم</th></tr></thead><tbody>
-          <tr><td>الجفر</td><td>87</td><td>1,913</td><td><b style="font-weight:600">2,898</b></td></tr>
-          <tr><td>الهفوف</td><td>88</td><td>17,080</td><td><b style="font-weight:600">2,302</b></td></tr>
-          <tr><td>المبرز</td><td>78</td><td>6,476</td><td><b style="font-weight:600">1,877</b></td></tr>
-          <tr><td>العمران</td><td>29</td><td>1,207</td><td>1,006</td></tr>
-          <tr><td>العيون</td><td>31</td><td>1,863</td><td>736</td></tr>
+        <p class="sub">بلاغات 940 المنشورة من أمانة الأحساء، 7 أرباع من يناير 2025 إلى سبتمبر 2026، بالتصنيف الرئيسي «الطرق والأرصفة»: 30,748 بلاغاً. وقسمنا بلاغات كل منطقة على طول شبكة طرقها من OpenStreetMap.</p>
+        <div class="tw"><table style="min-width:0"><thead><tr><th>المنطقة</th><th>البلاغات</th><th>لكل 100 كم</th></tr></thead><tbody>
+          <tr><td>الجفر</td><td>1,913</td><td><b style="font-weight:600">2,898</b></td></tr>
+          <tr><td>الهفوف</td><td>17,080</td><td><b style="font-weight:600">2,302</b></td></tr>
+          <tr><td>المبرز</td><td>6,476</td><td><b style="font-weight:600">1,877</b></td></tr>
+          <tr><td>العمران</td><td>1,207</td><td>1,006</td></tr>
+          <tr><td>العيون</td><td>1,863</td><td>736</td></tr>
         </tbody></table></div>
-        <p class="am-pick">أعلى 3 مناطق في النموذج هي أعلى 3 في البلاغات الحقيقية، في كل ربع من الأرباع السبعة. معامل ارتباط الترتيب 0.8.</p>
+        <p class="am-pick">الجفر والهفوف والمبرز أعلى المناطق في بلاغات الطرق لكل 100 كم من الشبكة، والعيون الأقل.</p>
         <details class="am-more"><summary>عرض المزيد</summary>
         <h3 class="am-h3">الحفريات والطرق</h3>
         <p class="sub">ترتيب المناطق في تصاريح الحفر لكل كيلومتر قريب من ترتيبها في بلاغات الطرق: الجفر الأعلى في الاثنين، والعيون والعمران الأقل. وفي 2026 كان 1,637 بلاغ طرق من 13,069 (12.5%) مرتبطاً بالحفريات مباشرة، مثل هبوط مسار حفرية أو حفرية غير مؤمّنة. هذا ارتباط على مستوى المنطقة، ويدعم إدخال الحفريات سبباً جذرياً في النموذج، ولا يثبت السببية.</p>
-        <p class="am-cite">الحدود: خمس مناطق فقط، وحدود البلدية لا تطابق مناطق النموذج تماماً. شبكة النموذج للطرق الرئيسية والبلاغات لكل الشوارع. النموذج مدرَّب على المحاكاة، فهذا اختبار للترتيب لا لدقة كل مقطع. ملف الربع الثالث 2026 ناقص، وبلدية جواثا (2,061 بلاغاً) لا تقابلها منطقة في النموذج. المصدر: <a class="more" href="https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1" target="_blank" rel="noopener">بيانات من المنصة الوطنية للبيانات المفتوحة</a>: بلاغات 940 وتصاريح الحفريات التي تنشرها أمانة الأحساء. الأرقام نفسها معروضة على <a class="more" href="#map">خريطة المخاطر</a>.</p>
+        <p class="am-cite">الحدود: خمس مناطق فقط، وحدود البلدية لا تطابق مناطق النموذج تماماً. الشبكة للطرق الرئيسية والبلاغات لكل الشوارع. ملف الربع الثالث 2026 ناقص، وبلدية جواثا (2,061 بلاغاً) لا تقابلها منطقة في النموذج. المصدر: <a class="more" href="https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1" target="_blank" rel="noopener">بيانات من المنصة الوطنية للبيانات المفتوحة</a>: بلاغات 940 وتصاريح الحفريات التي تنشرها أمانة الأحساء. الأرقام نفسها معروضة على <a class="more" href="#map">خريطة المخاطر</a>.</p>
         </details>
         <p class="am-cite">المصدر: <a class="more" href="https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1" target="_blank" rel="noopener">بيانات من المنصة الوطنية للبيانات المفتوحة</a> (أمانة الأحساء).</p>
       </div>
@@ -862,23 +865,22 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
           <tr><td>الحمراء الثاني</td><td>الهفوف</td><td>74</td><td>87</td></tr>
         </tbody></table></div>
         <p class="am-cite">«المتوسط» متوسط بلاغات الطرق للربع في الأرباع السابقة، و«الربع 2» بلاغات الربع الثاني 2026. مرتّبة بالمتوسط لأنه الأفضل في الاختبار. على ملف الربع الثالث 2026 المنشور، وهو ناقص، بلغ ارتباط هذا الترتيب بالبلاغات الفعلية 0.77.</p>
-        <h3 class="am-h3">النموذج الحالي حياً بحي</h3>
-        <p class="sub">النموذج المدرَّب على المحاكاة اتفق مع الواقع في ترتيب المناطق الخمس، لكنه على مستوى 78 حياً مشتركاً ضعيف: ارتباط الترتيب 0.22، وأحياؤه الأعلى خطورة لا تزيد بلاغاتها لكل كيلومتر عن غيرها (18.1 مقابل 17.7). هذا متوقع لنموذج تعلّم أنماط محاكاة، ويعالجه إدخال بلاغات الأمانة بإحداثياتها بأمر <span dir="ltr">ml/ingest_reports.py</span>.</p>
+        <h3 class="am-h3">حدود هذا الاختبار</h3>
+        <p class="sub">الاختبار على مستوى الحي لأن الملفات المنشورة بلا إحداثيات. ستة أرباع مكتملة لا تكفي ليضيف تعلّم الآلة أكثر من متوسط الأرباع السابقة، وإضافته تبدأ ببيانات المقطع: موقع البلاغ وحالة الرصف.</p>
         </details>
         <p class="am-cite">المصدر: <a class="more" href="https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1" target="_blank" rel="noopener">بيانات من المنصة الوطنية للبيانات المفتوحة</a> (أمانة الأحساء). التحليل كاملاً في <span dir="ltr">ml/real_hood_model.py</span>.</p>
       </div>
       <div class="sec" style="margin-top:18px" id="gisSec"><h2>طبّقناه على خريطة الأمانة الجغرافية <span class="sev s-low">مطابقة حقيقية</span></h2>
         <p class="sub">قارنّا مقاطع النموذج بطبقة «الشوارع الرئيسية» في <a class="more" href="https://gis-2026.alhasa.gov.sa/portal/apps/webappviewer/index.html?id=56d562327701419887f54d61407b1f31" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>، منصة نظم المعلومات الجغرافية في الأمانة، في نطاق وسط الهفوف.</p>
-        <p class="am-pick">مثال: أخطر مقطع في حي الصالحية (احتمالية 83%) يقع على شارع خالد بن العاص، وعرضه 12 م حسب الأمانة. <a class="more" href="https://gis-2026.alhasa.gov.sa/portal/apps/webappviewer/index.html?id=56d562327701419887f54d61407b1f31&amp;center=49.59157,25.36621&amp;level=18" target="_blank" rel="noopener">افتحه في خريطة الأمانة</a></p>
+        <p class="am-pick">مثال: مقطع في حي الصالحية يقع على شارع خالد بن العاص، وعرضه 12 م حسب الأمانة. <a class="more" href="https://gis-2026.alhasa.gov.sa/portal/apps/webappviewer/index.html?id=56d562327701419887f54d61407b1f31&amp;center=49.59157,25.36621&amp;level=18" target="_blank" rel="noopener">افتحه في خريطة الأمانة</a></p>
         <details class="am-more"><summary>عرض المزيد</summary>
         <div class="tw"><table style="min-width:0"><thead><tr><th>المقارنة</th><th>النتيجة</th></tr></thead><tbody>
           <tr><td>مقاطع النموذج في النطاق</td><td>849 مقطعاً</td></tr>
           <tr><td>تقع على شارع رسمي للأمانة (ضمن 30 م)</td><td>766 مقطعاً (90%)</td></tr>
-          <tr><td>المقاطع المرتفعة والحرجة الواقعة على شارع رسمي</td><td>127 من 139 (91%)</td></tr>
           <tr><td>مقاطع بلا اسم في OpenStreetMap صار لها اسم رسمي</td><td>499 من 556</td></tr>
           <tr><td>شوارع فيها خانة «حالة الرصف» معبّأة</td><td>0 من 5,671</td></tr>
         </tbody></table></div>
-        <p class="am-cite">طبقة الأمانة فيها خانات حالة الرصف وعدد الحارات وحالة الطريق، لكنها فارغة في النسخة العامة. تعبئتها من الأمانة تعطي النموذج حالة رصف حقيقية بدل المحاكاة. المطابقة بأقرب نقطة، فقد يُنسب مقطع عند تقاطع إلى الشارع المتقاطع معه. خادم الأمانة يمنع التنزيل الجماعي، فتمت المقارنة على ما تعرضه الخريطة لوسط الهفوف في 27 نوفمبر 2026. كل مقطع على خريطة «صاهود» يفتح موقعه في خريطة الأمانة من نافذته.</p>
+        <p class="am-cite">طبقة الأمانة فيها خانات حالة الرصف وعدد الحارات وحالة الطريق، لكنها فارغة في النسخة العامة. تعبئتها من الأمانة تعطي حالة رصف حقيقية لكل شارع. المطابقة بأقرب نقطة، فقد يُنسب مقطع عند تقاطع إلى الشارع المتقاطع معه. خادم الأمانة يمنع التنزيل الجماعي، فتمت المقارنة على ما تعرضه الخريطة لوسط الهفوف في 27 نوفمبر 2026. كل مقطع على خريطة «صاهود» يفتح موقعه في خريطة الأمانة من نافذته.</p>
         </details>
       </div>
       <div class="sec" style="margin-top:18px" id="realSrc"><h2>البيانات الحقيقية من الأمانة والمنصة الوطنية <span class="sev s-low">حقيقية</span></h2><p class="sub">بيانات رسمية منشورة للعموم استخدمناها في المنصة، مع الجهة والرابط وأين تظهر.</p>
@@ -893,7 +895,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
         <p class="am-cite">البلاغات وتصاريح الحفريات منشورة مجمّعة بالبلدية والحي دون إحداثيات، فاستُخدمت لاختبار ترتيب المناطق، ولم يُدرَّب عليها النموذج بعد.</p>
         </details>
       </div>
-      <h3 class="am-h3" id="simHead" style="margin-top:28px">النموذج الكامل: مدرَّب على بيانات محاكاة</h3>
+      <h3 class="am-h3" id="simHead" style="margin-top:28px">النموذج على مستوى المقطع</h3>
       <dl class="figs" id="mFigs" style="margin:0"></dl>
       <div class="cols">
         <div class="sec"><h2>النموذج مقابل القاعدة البسيطة</h2><p class="sub" id="mSub"></p>
@@ -911,40 +913,40 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
       <div class="sec" style="margin-top:18px"><h2>أنواع البيانات الأربعة</h2><p class="sub">ما يقوم عليه النظام، ومن أين يأتي كل نوع، ووضعه في هذا النموذج الأولي.</p>
         <div class="tw"><table><thead><tr><th>النوع</th><th>المصدر المعتمد</th><th>الوضع الحالي</th><th>ما يلزم للاكتمال</th></tr></thead><tbody id="mFour"></tbody></table></div>
       </div>
-      <div class="sec" style="margin-top:18px"><h2>اختبر النموذج على بلاغات البلدية</h2>
-        <p class="sub">ارفع ملف البلاغات بأعمدة القالب. تُربط كل بلاغ بأقرب مقطع، ثم تظهر نسبة البلاغات التي وقعت على مقاطع صنّفها النموذج مرتفعة أو حرجة، مقارنة بحصة هذه المقاطع من الشبكة. الملف يُقرأ داخل المتصفح ولا يُرسل إلى أي جهة.</p>
+      <div class="sec" style="margin-top:18px"><h2>اربط بلاغات البلدية بالمقاطع</h2>
+        <p class="sub">ارفع ملف البلاغات بأعمدة القالب (latitude وlongitude). يُربط كل بلاغ بأقرب مقطع ضمن 150 م، ثم تظهر الشوارع والأحياء الأكثر بلاغات. الملف يُقرأ داخل المتصفح ولا يُرسل إلى أي جهة.</p>
         <div class="am-up"><label class="btn pri" for="upFile">اختيار ملف البلاغات (CSV)</label><input type="file" id="upFile" accept=".csv,text/csv" hidden><a class="more" href="data/templates/reports.csv" download>تنزيل القالب</a></div>
         <div id="upOut" aria-live="polite"></div>
       </div>
-      <div class="sec" style="margin-top:18px"><h2>تفاصيل المصادر</h2><p class="sub">ما يقوم عليه النموذج نفسه، والجهة التي يُفترض أن تأتي منها كل بيانات عند التشغيل الفعلي. البيانات الحقيقية المنشورة التي استخدمناها في الجدول أعلاه.</p>
+      <div class="sec" style="margin-top:18px"><h2>تفاصيل المصادر</h2><p class="sub">كل نوع من البيانات، وحالته اليوم، والجهة التي يأتي منها عند التشغيل الفعلي.</p>
         <details class="am-more"><summary>عرض تفاصيل المصادر</summary>
         <div class="tw"><table><thead><tr><th>البيانات</th><th>في النموذج الأولي</th><th>المصدر المستهدف عند التشغيل</th><th>الحجم</th></tr></thead><tbody id="mSrc"></tbody></table></div>
         </details>
       </div>
-      <div class="sec" style="margin-top:18px"><h2>ماذا يثبت هذا النموذج الأولي، وماذا لا يثبت</h2><p class="sub">بلاغات تدريب النموذج الكامل ولّدتها محاكاة، فأرقامه تقيس قدرته على التقاط أنماط المحاكاة. أما أقسام البيانات الحقيقية في أعلى الصفحة فتقيس ما يمكن قياسه اليوم على بيانات الأمانة.</p>
+      <div class="sec" style="margin-top:18px"><h2>ماذا يثبت هذا النموذج الأولي، وماذا لا يثبت</h2><p class="sub">كل رقم في المنصة من بيانات حقيقية منشورة، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</p>
         <div class="cols" style="margin-top:0">
           <div><h3 class="am-h3" style="margin-top:0">يثبت</h3><ul class="am-steps">
-            <li>خط المعالجة كاملاً يعمل على شبكة الأحساء الحقيقية: من البيانات إلى التنبؤ إلى أمر العمل.</li>
-            <li>طقس الأحساء الحقيقي وارتفاع كل مقطع يدخلان في التنبؤ.</li>
-            <li>النموذج يتفوق على القاعدة البسيطة وعلى الصدفة بمنهجية اختبار صحيحة: تدريب على الماضي واختبار على أشهر لاحقة لم يرها.</li>
-            <li>استبدال المحاكاة ببلاغات البلدية يتم بأمر واحد <span dir="ltr">ml/ingest_reports.py</span>، وقد اختُبر ذهاباً وإياباً.</li>
-            <li>على بيانات الأمانة الحقيقية: ترتيب المناطق الخمس اتفق مع البلاغات في 7 أرباع، وقائمة أولويات الأحياء للربع القادم مبنية ومختبرة، والحفريات ترتبط ببلاغات الطرق حسب الحي.</li>
+            <li>شبكة الأحساء الحقيقية مع أهمية كل مقطع، وبلاغات 940 لكل حي على الخريطة.</li>
+            <li>طقس الأحساء الحقيقي وارتفاع كل مقطع في التوأم الرقمي.</li>
+            <li>منهجية اختبار صحيحة على بيانات حقيقية: تدريب على الأرباع السابقة واختبار على ربع لاحق لم يره النموذج.</li>
+            <li>ربط كل بلاغ بأقرب مقطع يعمل الآن في المتصفح (أعلاه)، حين تصل البلاغات بإحداثياتها.</li>
+            <li>على بيانات الأمانة الحقيقية: قائمة أولويات الأحياء للربع القادم مبنية ومختبرة، والحفريات ترتبط ببلاغات الطرق حسب الحي.</li>
           </ul></div>
           <div><h3 class="am-h3" style="margin-top:0">لا يثبت بعد</h3><ul class="am-steps">
-            <li>دقة التنبؤ مقطعاً مقطعاً. على مستوى المنطقة اتفق ترتيب النموذج مع بلاغات الأمانة الحقيقية، أما المقطع فيحتاج بلاغات بإحداثياتها.</li>
+            <li>التنبؤ مقطعاً مقطعاً: يحتاج بلاغات بإحداثياتها ومسح حالة الرصف.</li>
             <li>أن تعلّم الآلة يتفوق على متوسط البلاغات السابقة على مستوى الحي. اختبرناه على بيانات حقيقية ولم يتفوق بعد.</li>
-            <li>أوزان الأسباب الجذرية، لأن المحاكاة بُنيت بافتراضات عنها.</li>
-            <li>أرقام العائد بالريال، لأن التكاليف افتراضية.</li>
+            <li>أوزان الأسباب الجذرية: تحتاج سجلات الصيانة.</li>
+            <li>العائد بالريال: يحتاج أسعار عقود الأمانة.</li>
           </ul></div>
         </div>
-        <p class="am-cite">الاختبار الحاسم: زر «اختبر النموذج على بلاغات البلدية» أدناه، ثم إعادة التدريب على البيانات نفسها خلال الشهر الأول من التجربة.</p>
+        <p class="am-cite">الخطوة التالية: بلاغات بإحداثياتها لحي التجربة، ثم تدريب النموذج مقطعاً مقطعاً واختباره على أشهر لم يرها.</p>
       </div>
       <div class="sec" style="margin-top:18px"><h2>حوكمة النموذج</h2><p class="sub">القرار للإنسان دائماً، والنموذج يقترح ويفسّر. سبعة مبادئ وحالة كل مبدأ.</p>
         <details class="am-more"><summary>عرض المبادئ السبعة</summary>
         <div class="tw"><table><thead><tr><th>المبدأ</th><th>الحالة</th><th>كيف يُطبَّق</th></tr></thead><tbody>
           <tr><td><b style="font-weight:500">الإنسان يقرر</b></td><td style="white-space:nowrap"><span class="sev s-low">منفَّذ</span></td><td>النموذج يقترح، ومشرف الصيانة وحده يصدر أمر العمل من شاشة التنبيهات.</td></tr>
-          <tr><td><b style="font-weight:500">الشفافية والتفسير</b></td><td style="white-space:nowrap"><span class="sev s-low">منفَّذ</span> <span class="sev s-med">على بيانات محاكاة</span></td><td>كل تنبيه معه سببه الجذري وأبرز عوامله، وأداء النموذج معروض أعلاه مقابل القاعدة البسيطة.</td></tr>
-          <tr><td><b style="font-weight:500">الصدق في البيانات</b></td><td style="white-space:nowrap"><span class="sev s-low">منفَّذ</span></td><td>كل شاشة تعرض مصدر بياناتها: حقيقية أو محاكاة أو افتراضية.</td></tr>
+          <tr><td><b style="font-weight:500">الشفافية والتفسير</b></td><td style="white-space:nowrap"><span class="sev s-low">منفَّذ</span> <span class="sev s-med">بيانات حقيقية فقط</span></td><td>كل رقم معه مصدره، وكل ما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</td></tr>
+          <tr><td><b style="font-weight:500">الصدق في البيانات</b></td><td style="white-space:nowrap"><span class="sev s-low">منفَّذ</span></td><td>كل شاشة تعرض مصدر بياناتها، ولا تعرض المنصة بيانات محاكاة.</td></tr>
           <tr><td><b style="font-weight:500">الخصوصية</b></td><td style="white-space:nowrap"><span class="sev s-high">مخطط</span></td><td>لا يحتاج النموذج بيانات شخصية. البلاغات تدخل بموقعها ونوعها فقط، بلا هوية المبلّغ.</td></tr>
           <tr><td><b style="font-weight:500">العدالة بين الأحياء</b></td><td style="white-space:nowrap"><span class="sev s-high">مخطط</span></td><td>مراقبة توزيع التنبيهات والميزانية بين الأحياء، حتى لا يُهمَل حي لأن بلاغاته أقل.</td></tr>
           <tr><td><b style="font-weight:500">المراجعة الدورية</b></td><td style="white-space:nowrap"><span class="sev s-high">مخطط</span></td><td>إعادة تدريب شهرية، ويُوقف النموذج إذا نزل أداؤه عن القاعدة البسيطة.</td></tr>
@@ -977,7 +979,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
       </div>
 
       <div class="sec" style="margin-top:18px" id="probSec" hidden>
-        <h2>حجم المشكلة في أرقام</h2><p class="sub">طول الشبكة حقيقي من OpenStreetMap. بقية الأرقام <span class="sev s-med">تقديرية</span> من النموذج على بيانات المحاكاة، وتُستبدل بأرقام الأمانة عند توفرها.</p>
+        <h2>حجم المشكلة في أرقام</h2><p class="sub">أرقام حقيقية منشورة: الشبكة من OpenStreetMap، والبلاغات والحفريات من البيانات المفتوحة للأمانة. <span class="sev s-med">لا تقديرات</span></p>
         <dl class="figs" id="probFigs" style="margin:0"></dl>
         <h3 class="am-h3">ميزانية الأمانة <span class="sev s-low">رقم رسمي</span></h3>
         <div class="tw"><table style="min-width:420px"><thead><tr><th>السنة</th><th>البند</th><th>المبلغ بعد التعديل</th></tr></thead><tbody>
@@ -1099,67 +1101,32 @@ const IC={
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const VIEWS=[['overview','نظرة عامة'],['map','خريطة المخاطر'],['alerts','التنبيهات المبكرة'],['causes','الأسباب الجذرية'],['contractors','أداء المقاولين'],['materials','المواد المستخدمة'],['recs','التوصيات الاستباقية'],['model','النموذج والبيانات'],['about','عن المنظومة']];
 
-/* ---------- synthetic demo data ---------- */
-const WEEKS=[14,18,23,31,27,22,19,26,34,29,21,17];
+/* ---------- inputs (filled from data/model_output.js; real data only) ---------- */
+const WEEKS=[];
+/* real data only: no demo values; positions are for the offline sketch, the rest comes from data/model_output.js */
 const D=[
- {n:'الهفوف',x:240,y:238,a:412,risk:82,p:21,c:'ارتفاع منسوب المياه الجوفية'},
- {n:'المبرز',x:252,y:150,a:356,risk:77,p:18,c:'تكرار المعالجة السطحية'},
- {n:'العيون',x:250,y:62,a:148,risk:48,p:6,c:'تقادم شبكة الإنارة'},
- {n:'العمران',x:402,y:118,a:171,risk:63,p:9,c:'الحمل المروري للشاحنات'},
- {n:'الشعبة',x:330,y:96,a:96,risk:35,p:3,c:'عمر الأصل'},
- {n:'المنيزلة',x:338,y:214,a:118,risk:57,p:7,c:'جودة مواد الرصف'},
- {n:'الجشة',x:420,y:196,a:104,risk:41,p:4,c:'الإجهاد الحراري'},
- {n:'الجفر',x:392,y:282,a:132,risk:69,p:10,c:'ضعف دمك طبقة الأساس'},
- {n:'الطرف',x:318,y:330,a:109,risk:52,p:6,c:'الإجهاد الحراري'},
- {n:'العقير',x:545,y:92,a:64,risk:28,p:2,c:'الرطوبة والأملاح الساحلية'}
+ {n:'الهفوف',x:240,y:238,a:0,risk:'',p:'',c:''},
+ {n:'المبرز',x:252,y:150,a:0,risk:'',p:'',c:''},
+ {n:'العيون',x:250,y:62,a:0,risk:'',p:'',c:''},
+ {n:'العمران',x:402,y:118,a:0,risk:'',p:'',c:''},
+ {n:'الشعبة',x:330,y:96,a:0,risk:'',p:'',c:''},
+ {n:'المنيزلة',x:338,y:214,a:0,risk:'',p:'',c:''},
+ {n:'الجشة',x:420,y:196,a:0,risk:'',p:'',c:''},
+ {n:'الجفر',x:392,y:282,a:0,risk:'',p:'',c:''},
+ {n:'الطرف',x:318,y:330,a:0,risk:'',p:'',c:''},
+ {n:'العقير',x:545,y:92,a:0,risk:'',p:'',c:''}
 ];
-const A=[
- {id:'A-1042',t:'طريق الملك عبدالله، التقاطع الشرقي',ty:'طرق',d:'الهفوف',p:91,days:9,issue:'هبوط أسفلت متكرر',cause:'ارتفاع منسوب المياه الجوفية مع ضعف دمك طبقة الأساس. عولج الموقع سطحياً 3 مرات خلال 14 شهراً.',k:'ج',act:'إعادة تأهيل طبقة الأساس لمسافة 180 م مع تصريف جانبي.',pc:42000,rc:310000},
- {id:'A-1043',t:'شارع الظهران، مقطع السوق',ty:'طرق',d:'المبرز',p:88,days:12,issue:'تشققات تمساحية',cause:'معالجة سطحية متكررة بخلطة أقل من المواصفة، والحمل المروري أعلى من التصميمي بـ 40%.',k:'د',act:'كشط وإعادة سفلتة بخلطة معدّلة بالبوليمر لمسافة 320 م.',pc:68000,rc:265000},
- {id:'A-1047',t:'إنارة طريق الأمير سلطان، 46 عموداً',ty:'إنارة',d:'الهفوف',p:84,days:16,issue:'انطفاء جماعي متوقع',cause:'كوابل أرضية تجاوزت عمرها الافتراضي، وتزداد الأعطال بعد كل هطول مطري.',k:'ب',act:'استبدال 600 م من الكوابل وعزل نقاط التوصيل قبل موسم الأمطار.',pc:54000,rc:142000},
- {id:'A-1051',t:'أرصفة حي المزروعية، المحور التجاري',ty:'أرصفة',d:'الهفوف',p:79,days:22,issue:'هبوط بلاط الرصف',cause:'تسرب من شبكة الري المجاورة يغسل طبقة الرمل تحت البلاط.',k:'هـ',act:'إصلاح نقطتي التسرب وإعادة فرش 240 م² بطبقة أساس مثبتة.',pc:21000,rc:76000},
- {id:'A-1055',t:'طريق الجفر الزراعي',ty:'طرق',d:'الجفر',p:76,days:19,issue:'حفر متكررة',cause:'ضعف دمك طبقة الأساس عند التنفيذ الأصلي. 5 بلاغات في النطاق نفسه خلال عام.',k:'د',act:'معالجة عميقة لثلاثة مواقع بدل الترقيع السطحي.',pc:36000,rc:128000},
- {id:'A-1058',t:'إنارة حديقة الملك عبدالله البيئية',ty:'إنارة',d:'المبرز',p:72,days:27,issue:'تلف لوحات التحكم',cause:'ارتفاع حرارة اللوحات صيفاً دون تهوية كافية.',k:'ب',act:'تركيب تهوية واستبدال 4 قواطع قبل الذروة.',pc:12000,rc:47000},
- {id:'A-1061',t:'طريق العمران، مدخل المنطقة الصناعية',ty:'طرق',d:'العمران',p:70,days:31,issue:'تخدد المسار الأيمن',cause:'حمولات شاحنات تتجاوز الحد التصميمي للطريق.',k:'أ',act:'تقوية المسار الأيمن بطبقة مقاومة للتخدد لمسافة 400 م.',pc:88000,rc:290000},
- {id:'A-1064',t:'أرصفة شارع الثريات',ty:'أرصفة',d:'المبرز',p:66,days:38,issue:'تكسر حواف الرصيف',cause:'بلاط بمقاومة انضغاط أقل من المواصفة في التوريد الأخير.',k:'هـ',act:'استبدال الدفعة المعيبة ومطالبة المورّد بالضمان.',pc:18000,rc:52000},
- {id:'A-1066',t:'إنارة طريق المنيزلة الدائري',ty:'إنارة',d:'المنيزلة',p:61,days:44,issue:'تذبذب التيار',cause:'تحميل زائد على المحوّل بعد توسعة الحي.',k:'و',act:'إعادة توزيع الأحمال على محوّلين.',pc:15000,rc:39000},
- {id:'A-1069',t:'شارع الطرف العام',ty:'طرق',d:'الطرف',p:57,days:52,issue:'نزيف أسفلت',cause:'إجهاد حراري صيفي على خلطة غير ملائمة لمناخ الأحساء.',k:'أ',act:'معالجة سطحية وقائية قبل الصيف القادم.',pc:27000,rc:84000},
- {id:'A-1072',t:'أرصفة ممشى الجشة',ty:'أرصفة',d:'الجشة',p:44,days:63,issue:'ارتفاع البلاط بفعل الجذور',cause:'أشجار مزروعة بلا حواجز جذور.',k:'و',act:'تركيب حواجز جذور لـ 18 شجرة.',pc:9000,rc:22000},
- {id:'A-1075',t:'إنارة مدخل العيون الشمالي',ty:'إنارة',d:'العيون',p:38,days:74,issue:'تآكل قواعد الأعمدة',cause:'تقادم الشبكة ورطوبة التربة.',k:'ب',act:'فحص ميداني وطلاء حماية لـ 22 قاعدة.',pc:11000,rc:31000}
-];
+const A=[];
 A.forEach(a=>{a.w=Math.min(12,Math.ceil(a.days/7));a.done=false});
 const sevOf=p=>p>=SEV_T[0]?['crit','حرج']:p>=SEV_T[1]?['high','مرتفع']:p>=SEV_T[2]?['med','متوسط']:['low','منخفض'];
 const col={crit:'var(--crit-f)',high:'var(--high-f)',med:'var(--med-f)',low:'var(--low-f)'}, tcol={crit:'var(--crit)',high:'var(--high)',med:'var(--med)',low:'var(--low)'};
 const riskLv=r=>r>=75?'crit':r>=60?'high':r>=45?'med':'low';
 
-const CAUSES={
- 'طرق':{f:[['ضعف دمك طبقة الأساس',31],['ارتفاع منسوب المياه الجوفية',24],['الحمل المروري',18],['الإجهاد الحراري',14],['جودة الخلطة الأسفلتية',9],['عمر الأصل',4]],
-  pat:[['<em>68%</em> من هبوطات الأسفلت في المبرز عادت خلال 90 يوماً من معالجة سطحية.','المعالجة: اعتماد المعالجة العميقة لأي موقع تكرر فيه البلاغ مرتين.'],['الأعطال ترتفع <em>2.3 مرة</em> في المقاطع التي يقل عمق المياه الجوفية فيها عن 1.5 م.','المعالجة: اشتراط تصريف جانبي في مواصفة هذه المقاطع.'],['المسار الأيمن لطرق المناطق الصناعية يتلف قبل عمره التصميمي بـ <em>4 سنوات</em>.','المعالجة: طبقة مقاومة للتخدد ومحطة وزن عند المدخل.']]},
- 'إنارة':{f:[['تقادم الكوابل الأرضية',34],['تسرب مياه الأمطار',22],['ارتفاع حرارة اللوحات',19],['تحميل زائد على المحولات',15],['جودة التوصيلات',10]],
-  pat:[['<em>71%</em> من انطفاءات الإنارة الجماعية تقع خلال 48 ساعة من هطول مطري.','المعالجة: عزل نقاط التوصيل في المسارات المنخفضة قبل نوفمبر.'],['لوحات التحكم بلا تهوية تتعطل <em>3 مرات</em> أكثر بين يونيو وأغسطس.','المعالجة: تهوية قسرية للوحات المعرضة للشمس المباشرة.']]},
- 'أرصفة':{f:[['تسرب شبكات الري',33],['جودة مواد الرصف',27],['جذور الأشجار',17],['ضعف طبقة الفرش',15],['وقوف المركبات على الرصيف',8]],
-  pat:[['هبوط البلاط يتركز ضمن <em>6 أمتار</em> من خطوط الري في 4 من كل 5 حالات.','المعالجة: فحص تسرب الري قبل أي إعادة رصف.'],['دفعة توريد واحدة ارتبطت بـ <em>41%</em> من تكسر الحواف هذا العام.','المعالجة: اختبار مقاومة الانضغاط عند الاستلام.']]}
-};
-const K=[
- {n:'المقاول أ',pr:38,q:91,rep:8,resp:14,ret:6},
- {n:'المقاول ب',pr:52,q:84,rep:13,resp:19,ret:11},
- {n:'المقاول ج',pr:44,q:72,rep:24,resp:31,ret:22},
- {n:'المقاول د',pr:61,q:63,rep:33,resp:42,ret:29},
- {n:'المقاول هـ',pr:27,q:78,rep:17,resp:23,ret:15},
- {n:'المقاول و',pr:33,q:88,rep:10,resp:16,ret:8}
-];
+const CAUSES={'طرق':{f:[['',0]],pat:[]},'إنارة':{f:[['',0]],pat:[]},'أرصفة':{f:[['',0]],pat:[]}};
+const K=[];
 K.forEach(k=>k.s=Math.round(.35*k.q+.25*(100-k.rep*2)+.2*(100-k.ret*2.5)+.2*Math.max(0,100-k.resp*1.5)));
 const KC=[['n','المقاول'],['s','التقييم العام'],['q','جودة المعالجة'],['rep','تكرار المشكلات'],['resp','سرعة الاستجابة'],['ret','عودة العطل بعد الصيانة'],['pr','أعمال منفذة']];
-const R=[
- {t:'معالجة عميقة لمواقع الهبوط المتكرر',d:'الهفوف',c:150000,f:11,s:690000},
- {t:'عزل توصيلات الإنارة قبل موسم الأمطار',d:'الهفوف والمبرز',c:90000,f:14,s:380000},
- {t:'إصلاح تسربات الري تحت الأرصفة',d:'الهفوف',c:60000,f:9,s:210000},
- {t:'إعادة سفلتة بخلطة معدّلة بالبوليمر',d:'المبرز',c:210000,f:8,s:620000},
- {t:'تقوية المسار الأيمن في المنطقة الصناعية',d:'العمران',c:180000,f:5,s:470000},
- {t:'تهوية لوحات التحكم المعرضة للشمس',d:'المبرز والمنيزلة',c:45000,f:6,s:130000},
- {t:'استبدال دفعة البلاط المعيبة بالضمان',d:'المبرز',c:30000,f:4,s:70000},
- {t:'معالجة سطحية وقائية قبل الصيف',d:'الطرف والجشة',c:120000,f:5,s:190000}
-].sort((a,b)=>b.s/b.c-a.s/a.c);
+const R=[];
 
 /* ---------- model output replaces the demo data when present ---------- */
 const MD=window.MODEL||null;
@@ -1403,6 +1370,7 @@ $('#bud').addEventListener('input',recs);
 /* ---------- model ---------- */
 function modelView(){
   if(!MD){ $('#v-model').innerHTML='<div class="sec empty"><b>لم تُحمَّل مخرجات النموذج</b>شغّل ml/generate_data.py ثم ml/train_model.py لتوليد data/model_output.js.</div>'; return }
+  if(MD.real_only) return;
   const x=MD.metrics, mt=MD.meta, lift=(x.lift[0]/x.base_rate).toFixed(1), P=v=>Math.round(v*100);
   $('#mFigs').innerHTML=[['التقاط الأعطال ضمن أعلى 5%',P(x.model.rec),'%','مقابل '+P(x.baseline.rec)+'% للقاعدة البسيطة'],['دقة التنبيه',P(x.model.prec),'%','المعدل العام للعطل '+(x.base_rate*100).toFixed(1)+'% شهرياً'],['تركيز الخطورة',lift,'x','الشريحة العليا تتعطل '+lift+' مرة أكثر من المعدل'],['ROC-AUC',x.roc.toFixed(2),'','من 1.00، والعشوائي 0.50']]
     .map(([l,v,u,d])=>`<div class="fig"><dt>${l}</dt><dd>${v}<small>${u}</small></dd><div></div><div class="delta">${d}</div></div>`).join('');
@@ -1468,7 +1436,7 @@ function roadsExtras(){
 
 /* ---------- materials + data-source chips ---------- */
 function materialsView(){
-  const mt=MD&&MD.materials; if(!mt){ $('#v-materials').innerHTML='<div class="sec empty"><b>لا بيانات مواد</b>أعد تشغيل ml/train_model.py.</div>'; return }
+  const mt=MD&&MD.materials; if(!mt){ $('#v-materials').innerHTML='<div class="sec empty"><b>لا تتوفر بيانات بعد</b>تحليل المواد يحتاج لكل مشروع رصف أو إصلاح: نوع الخلطة، ومادة الأساس، والمورّد، ونتائج فحص المختبر عند الاستلام، وتاريخ التنفيذ. القالب في data/templates/materials.csv.</div>'; return }
   curves('#matSurv',mt.repair,['#2A1F17','#6F4E33','#A99A6E']);
   const bars=(el,rows)=>{const mx=Math.max(...rows.map(r=>r.rate)); $(el).innerHTML=rows.map((r,i)=>`<div class="fb" style="--w:${r.rate/mx*100}%;--c:${i===rows.length-1?'var(--crit-f)':i?'var(--high-f)':'var(--low-f)'}"><span>${r.n} <span style="color:var(--ink-2);font-size:12.5px">${r.share}% من الشبكة</span></span><i></i><b>${r.rate}</b></div>`).join('')};
   bars('#matMix',mt.mix); bars('#matBase',mt.base);
@@ -1491,7 +1459,7 @@ function fourTypes(){
 }
 
 /* ---------- about ---------- */
-$('#caps').innerHTML=[['map','خريطة مخاطر تنبؤية','الأصول الأكثر عرضة للتلف في كل منطقة قبل وقوع العطل.'],['alerts','تنبيهات مبكرة','احتمالية العطل، مدته المتوقعة، والإجراء الوقائي المقترح.'],['causes','تحليل الأسباب الجذرية','هل السبب المناخ، جودة المواد، أم أداء المقاول؟'],['materials','تحليل المواد المستخدمة','أي خلطة وأي مادة إصلاح تصمد أطول (نموذج افتراضي).'],['contractors','تحليل أداء المقاولين','تكرار المشكلات، جودة المعالجة، سرعة الاستجابة، وعودة الأعطال.'],['recs','توصيات استباقية','تحديد الأولويات وتوزيع الموارد حسب العائد.'],['model','نموذج مُقيَّم وشفاف','أداء النموذج على بيانات لم يرها، ومصادر البيانات.']].map(([k,t,s])=>`<a href="#${k}">${ic(k)}<b>${t}</b><span>${s}</span></a>`).join('');
+$('#caps').innerHTML=[['map','خريطة مخاطر تنبؤية','الأصول الأكثر عرضة للتلف في كل منطقة قبل وقوع العطل.'],['alerts','تنبيهات مبكرة','احتمالية العطل، مدته المتوقعة، والإجراء الوقائي المقترح.'],['causes','تحليل الأسباب الجذرية','هل السبب المناخ، جودة المواد، أم أداء المقاول؟'],['materials','تحليل المواد المستخدمة','أي خلطة وأي مادة إصلاح تصمد أطول (بانتظار البيانات).'],['contractors','تحليل أداء المقاولين','تكرار المشكلات، جودة المعالجة، سرعة الاستجابة، وعودة الأعطال.'],['recs','توصيات استباقية','تحديد الأولويات وتوزيع الموارد حسب العائد.'],['model','نموذج مُقيَّم وشفاف','أداء النموذج على بيانات لم يرها، ومصادر البيانات.']].map(([k,t,s])=>`<a href="#${k}">${ic(k)}<b>${t}</b><span>${s}</span></a>`).join('');
 
 document.querySelectorAll('.shift div').forEach((d,i)=>d.style.setProperty('--i',i));
 overview(); map(); alerts(); causes(); contractors(); recs(); modelView(); roadsExtras(); materialsView(); fourTypes(); nav();
@@ -1545,11 +1513,11 @@ const amBase=map=>{
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'صور فضائية: Esri World Imagery'}).addTo(map);
   new AmTile(AMS+'Administrative/MapServer/export?bboxSR=3857&imageSR=3857&format=png32&transparent=true&f=image&dynamicLayers='+encodeURIComponent(amDL),{tileSize:512,maxZoom:19,attribution:'الحدود والشوارع: <a href="'+GIS+'" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي، أمانة الأحساء</a>'}).addTo(map);
   new AmTile(amExp('Roads_and_Streets','1'),{tileSize:512,minZoom:13,maxZoom:19}).addTo(map);
-  if($('#mapNote')) $('#mapNote').textContent='الخريطة من مستكشف الأحساء الجغرافي لأمانة الأحساء. مقاطع النموذج من شبكة OpenStreetMap، ومستوى الخطورة ناتج النموذج على بيانات محاكاة، وهو ترتيب نسبي داخل الشبكة.';
+  if($('#mapNote')) $('#mapNote').textContent='الخريطة من مستكشف الأحساء الجغرافي لأمانة الأحساء. خطوط الطرق وحدود الأحياء من OpenStreetMap.';
 };
 if(window.L){ L.Map.addInitHook(function(){ this.on('layeradd',e=>{ if(e.layer._url&&/openstreetmap/.test(e.layer._url)) Promise.resolve().then(()=>amBase(this)) }) }); if(typeof LM!=='undefined'&&LM) amBase(LM) }
 /* real road reports per area (Amanah 940 reports and excavation permits, national open data platform) */
-window.REAL={"src": "بيانات من المنصة الوطنية للبيانات المفتوحة", "url": "https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1", "quarters": ["2025-q1", "2025-q2", "2025-q3", "2025-q4", "2026-q1", "2026-q2", "2026-q3"], "areas": [{"n": "الهفوف", "ll": [25.379, 49.587], "road": 17080, "q": [1630, 2156, 3012, 3692, 2137, 3059, 1394], "pot26": 3116, "exc": 5837, "excKm": 634, "risk": 88, "per100": 2302}, {"n": "المبرز", "ll": [25.41, 49.581], "road": 6476, "q": [723, 795, 1383, 987, 935, 1122, 531], "pot26": 1290, "exc": 2338, "excKm": 203, "risk": 78, "per100": 1877}, {"n": "الجفر", "ll": [25.379, 49.722], "road": 1913, "q": [161, 210, 261, 264, 346, 492, 179], "pot26": 625, "exc": 1131, "excKm": 80, "risk": 87, "per100": 2898}, {"n": "جواثا", "ll": [25.4551, 49.6518], "road": 2061, "q": [147, 166, 192, 316, 459, 556, 225], "pot26": 669, "exc": 701, "excKm": 78, "risk": null, "per100": null}, {"n": "العيون", "ll": [25.603, 49.565], "road": 1863, "q": [174, 238, 235, 238, 293, 501, 184], "pot26": 428, "exc": 1065, "excKm": 104, "risk": 31, "per100": 736}, {"n": "العمران", "ll": [25.456, 49.705], "road": 1207, "q": [96, 159, 172, 188, 210, 275, 107], "pot26": 288, "exc": 369, "excKm": 14, "risk": 29, "per100": 1006}]};
+window.REAL={"src": "بيانات من المنصة الوطنية للبيانات المفتوحة", "url": "https://open.data.gov.sa/ar/datasets?q=%D8%A3%D9%85%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D8%A3%D8%AD%D8%B3%D8%A7%D8%A1", "quarters": ["2025-q1", "2025-q2", "2025-q3", "2025-q4", "2026-q1", "2026-q2", "2026-q3"], "areas": [{"n": "الهفوف", "ll": [25.379, 49.587], "road": 17080, "q": [1630, 2156, 3012, 3692, 2137, 3059, 1394], "pot26": 3116, "exc": 5837, "excKm": 634, "per100": 2302}, {"n": "المبرز", "ll": [25.41, 49.581], "road": 6476, "q": [723, 795, 1383, 987, 935, 1122, 531], "pot26": 1290, "exc": 2338, "excKm": 203, "per100": 1877}, {"n": "الجفر", "ll": [25.379, 49.722], "road": 1913, "q": [161, 210, 261, 264, 346, 492, 179], "pot26": 625, "exc": 1131, "excKm": 80, "per100": 2898}, {"n": "جواثا", "ll": [25.4551, 49.6518], "road": 2061, "q": [147, 166, 192, 316, 459, 556, 225], "pot26": 669, "exc": 701, "excKm": 78, "per100": null}, {"n": "العيون", "ll": [25.603, 49.565], "road": 1863, "q": [174, 238, 235, 238, 293, 501, 184], "pot26": 428, "exc": 1065, "excKm": 104, "per100": 736}, {"n": "العمران", "ll": [25.456, 49.705], "road": 1207, "q": [96, 159, 172, 188, 210, 275, 107], "pot26": 288, "exc": 369, "excKm": 14, "per100": 1006}]};
 const realLayer=()=>{
   if(!window.REAL||!window.L||typeof LM==='undefined'||!LM) return null; if(window._RL) return window._RL;
   const f=n=>Number(n).toLocaleString('en-US'), g=L.layerGroup();
@@ -1558,7 +1526,6 @@ const realLayer=()=>{
   REAL.areas.forEach(a=>{ L.circle(a.ll,{radius:Math.sqrt(a.road)*36,className:'am-rc',weight:2,fillOpacity:.22,pane:'amReal',renderer:rr}).bindPopup(
     `<b>${a.n}</b>بلاغات الطرق (940)، 7 أرباع: ${f(a.road)}`+(a.per100!=null?`<br>لكل 100 كم من شبكة النموذج: ${f(a.per100)}`:'')+
     `<br>حفر ومطبات في 2026: ${f(a.pot26)}<br>تصاريح حفريات: ${f(a.exc)} (${f(a.excKm)} كم حفر)`+
-    (a.risk!=null?`<br>مؤشر الخطورة في النموذج: ${a.risk}`:'<br>لا تقابلها منطقة في النموذج')+
     `<br><span style="color:var(--ink-2)">${REAL.src}</span>`).addTo(g) });
   return window._RL=g;
 };
@@ -1587,36 +1554,36 @@ $('#kCsv').onclick=()=>{
 $('#volT').innerHTML=[...A].sort((a,b)=>b.p-a.p).slice(0,5).map(a=>{const [s,l]=sevOf(a.p);
   return `<li><span class="t">${a.t}</span><span class="m"><span class="sev s-${s}">${l}</span> ${a.h||a.d} · تصوير المقطع وتأكيد: ${a.issue}</span><span class="v">${a.p}%<small>احتمالية</small></span></li>`}).join('');
 
-{const ph=$('#pilotHood'), h=MD&&MD.hoods&&MD.hoods[0];
- ph.innerHTML=h?`الحي المرشح من النموذج: <b>${h.n}</b>، الأعلى خطورة بمؤشر ${h.risk} من 100 على ${h.km} كم. الاختيار النهائي لفريق الأمانة.`:'اختيار الحي لفريق الأمانة.'}
+{const ph=$('#pilotHood'), od=MD&&MD.open_data, h=od&&od.hoods_top&&od.hoods_top[0];
+ ph.innerHTML=h?`أعلى حي في بلاغات الطرق في ${od.quarters_ar[od.quarters.indexOf(od.last_full_quarter)]}: <b>${h.h}</b> (${h.m})، ${N(h.last)} بلاغاً حسب البيانات المفتوحة. الاختيار النهائي لفريق الأمانة.`:'اختيار الحي لفريق الأمانة.'}
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const figRow=F=>F.map(([l,v,u,d])=>`<div class="fig"><dt>${l}</dt><dd>${v}<small>${u}</small></dd><div></div><div class="delta">${d}</div></div>`).join('');
 
-/* problem size: network length is real (OSM); the rest are estimates from the model on simulated data */
-{const nw=MD&&MD.network;
- if(nw&&window.SEGS){
-  const hiKm=Math.round(SEGS.rows.filter(r=>r[1]>=2).reduce((a,r)=>a+r[5],0)/1000), rc=A.reduce((s,a)=>s+a.rc,0), pc=A.reduce((s,a)=>s+a.pc,0);
+/* problem size: real published figures only (OSM network, Amanah open data) */
+{const nw=MD&&MD.network, od=MD&&MD.open_data;
+ if(nw&&od){
+  const road=od.road_by_quarter.reduce((a,b)=>a+b,0), pot=od.road_subtypes_2026['اصلاح الحفر و صيانة المطبات']||0;
   $('#probFigs').innerHTML=figRow([
    ['طول شبكة الطرق المرصودة',N(nw.km),'كم',N(nw.segments)+' مقطعاً من OpenStreetMap'],
-   ['مقاطع مرتفعة أو حرجة الآن',N(hiKm),'كم',Math.round(hiKm/nw.km*100)+'% من الشبكة · تقديري'],
-   ['تنزل تحت حد الإصلاح المكلف خلال 12 شهراً',N(Math.round(nw.below55_in_12m_km)),'كم','مؤشر PCI أقل من 55 · تقديري'],
-   ['الإصلاح بعد العطل مقابل الوقاية',pc?`<span dir="ltr">${(rc*.6/pc).toFixed(1)}–${(rc/pc).toFixed(1)}</span>`:'—','x',pc?'أساسي '+(rc*.8/pc).toFixed(1)+'x. النطاق إن كانت تكلفة الإصلاح بعد العطل أقل من الافتراض بـ 40% أو كما هي':'']]);
+   ['بلاغات 940 «الطرق والأرصفة»',N(road),'بلاغاً','7 أرباع، يناير 2025 إلى سبتمبر 2026'],
+   ['إصلاح الحفر وصيانة المطبات',N(pot),'بلاغاً','في 2026 (الربع الثالث منشور ناقصاً)'],
+   ['تصاريح الحفريات',N(od.excavation_total.permits),'تصريحاً','يناير 2025 إلى يونيو 2026']]);
   $('#probSec').hidden=false;
-  $('#heroN').innerHTML=[[N(nw.km)+' كم','شبكة طرق حقيقية'],[N(hiKm)+' كم','مرتفعة أو حرجة الآن (تقديري)'],[pc?`<span dir="ltr">${(rc*.6/pc).toFixed(1)}–${(rc/pc).toFixed(1)}x</span>`:'—','الإصلاح بعد العطل مقابل الوقاية (تقديري)']].map(([v,l])=>`<li><b>${v}</b>${l}</li>`).join('') }
+  $('#heroN').innerHTML=[[N(nw.km)+' كم','شبكة طرق حقيقية'],[N(road),'بلاغ طرق 940 في 7 أرباع'],[N(od.excavation_total.permits),'تصريح حفريات منذ 2025']].map(([v,l])=>`<li><b>${v}</b>${l}</li>`).join('') }
  else $('#heroN').hidden=true }
 $('#v-overview').prepend($('#hero'));
 
 /* guided demo tour: navigates with the existing router, adds no motion of its own */
 /* each step: view, element to point at, title, one or two sentences (the whole tour reads in about two minutes) */
 const TOUR=[
- ['overview','#hero','الفكرة','نتنبأ بعطل الطريق قبل البلاغ، من أرض الأحساء ومناخها، ونقيّم المقاول بصمود إصلاحه لا بإغلاق البلاغ.'],
- ['map','#map','على خريطة الأمانة',`${window.SEGS?N(SEGS.rows.length)+' مقطعاً':'مقاطع'} فوق خريطة مستكشف الأحساء الجغرافي، وزر يُظهر بلاغات الطرق الحقيقية لكل منطقة.`],
- ['model','#realSec','اختُبر على بلاغات حقيقية','30,748 بلاغ طرق من الأمانة: أعلى 3 مناطق في النموذج هي أعلى 3 في الواقع، في كل ربع من 7 أرباع.'],
+ ['overview','#hero','الفكرة','نجمع بيانات طرق الأحساء الحقيقية في مكان واحد ونقيس الحفرة من صورة الجوال، ليصل التنبؤ إلى المقطع حين تصل البلاغات بإحداثياتها.'],
+ ['map','#map','على خريطة الأمانة',`${window.SEGS?N(SEGS.rows.length)+' مقطعاً':'مقاطع'} بأهمية كل منها، وبلاغات 940 الحقيقية لكل حي حسب الربع.`],
+ ['model','#realSec','اختُبر على بلاغات حقيقية','30,748 بلاغ طرق من الأمانة في 7 أرباع: الجفر والهفوف والمبرز الأعلى لكل 100 كم من الشبكة.'],
  ['model','#hoodSec','حسب الحي، بصراحة','على 244 حياً حقيقياً لم يتفوق تعلّم الآلة بعد على متوسط البلاغات السابقة، وقائمة أولويات الربع القادم جاهزة.'],
  ['causes','#excSec','الحفريات','الأحياء الأكثر حفراً فيها 3.2 ضعف بلاغات الطرق. التوصية: فحص سطح الطريق قبل إغلاق تصريح الحفر.'],
- ['alerts','#aBody','من التنبيه إلى أمر العمل','لكل تنبيه احتمالية وسبب جذري وإجراء وقائي، والقرار لمشرف الصيانة.'],
- ['recs','.sim','أين تُصرف الميزانية','الميزانية تذهب للإجراء الأعلى عائداً أولاً، والعائد يُعرض بنطاق متحفظ وأساسي ومتفائل.'],
+ ['alerts','#v-alerts .lede','تنبيهات حقيقية','أحياء ارتفعت بلاغات طرقها في آخر ربع، من بيانات 940. التنبيه لكل مقطع ينتظر بلاغات بإحداثيات.'],
+ ['recs','#v-recs .lede','أين تُصرف الميزانية','ترتيب الإجراءات بالعائد ينتظر أسعار عقود الأمانة، فلا تُعرض أرقام عائد قبلها.'],
  ['about','#pilotHood','كيف نبدأ','تجربة 3 أشهر في حي واحد مع الكلية التقنية ومتطوعي الأمانة، بتكلفة تشغيل تقديرية نحو 1,500 ر.س.']
 ];
 let tI=-1, tMark=null;
@@ -1660,16 +1627,15 @@ const upRun=(txt,name)=>{
   const body=rows.slice(0,20000); let noXY=0, off=0; const hit=[];
   body.forEach(r=>{ const la=parseFloat(r[iLa]), lo=parseFloat(r[iLo]); if(!isFinite(la)||!isFinite(lo)){noXY++;return} const s=nearSeg(la,lo); if(s<0){off++;return} hit.push(s) });
   if(!hit.length){ out.innerHTML=`<p class="am-err">لم يطابق أي بلاغ مقطعاً في الشبكة: ${N(body.length)} صفاً، ${N(off)} خارج الشبكة، ${N(noXY)} بلا إحداثيات.</p>`; return }
-  const len=r=>r[5], totKm=SEGS.rows.reduce((a,r)=>a+len(r),0), share=SEGS.rows.filter(r=>r[1]>=2).reduce((a,r)=>a+len(r),0)/totKm;
-  const onHi=hit.filter(s=>SEGS.rows[s][1]>=2).length, pHi=onHi/hit.length, lift=pHi/share, by={};
-  hit.forEach(s=>{ const n=SEGS.names[SEGS.rows[s][4]]; by[n]=by[n]||{n,c:0,hi:0}; by[n].c++; if(SEGS.rows[s][1]>=2) by[n].hi++ });
-  const top=Object.values(by).sort((a,b)=>b.c-a.c).slice(0,6);
+  const by={}, ar={};
+  hit.forEach(s=>{ const r=SEGS.rows[s], nm=SEGS.names[r[4]], a=SEGS.areas?SEGS.areas[r[6]]:'', k=(SEGS.unnamed||[]).includes(r[4])?nm+' · '+a:nm; by[k]=by[k]||{n:k,c:0}; by[k].c++; if(a){ar[a]=(ar[a]||0)+1} });
+  const top=Object.values(by).sort((a,b)=>b.c-a.c).slice(0,8), topA=Object.entries(ar).sort((a,b)=>b[1]-a[1]).slice(0,6);
   out.innerHTML=`<div class="am-up-res"><dl class="figs">${figRow([
     ['بلاغات طابقت مقطعاً',N(hit.length),'',`من ${N(body.length)} صفاً · ${N(off)} خارج الشبكة · ${N(noXY)} بلا إحداثيات`],
-    ['على مقاطع مرتفعة أو حرجة',Math.round(pHi*100),'%',`وهذه المقاطع ${Math.round(share*100)}% من طول الشبكة`],
-    ['تركيز النموذج',lift.toFixed(1),'x',lift>=1.5?'يلتقط مواقع البلاغات أكثر من الصدفة':'تركيز ضعيف: يلزم إعادة التدريب على بيانات البلدية']])}</dl>
-    <div class="tw"><table style="min-width:420px"><thead><tr><th>الشارع</th><th>بلاغات الملف</th><th>منها على مقاطع مرتفعة أو حرجة</th></tr></thead><tbody>${top.map(t=>`<tr><td>${esc(t.n)}</td><td>${N(t.c)}</td><td>${N(t.hi)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="am-cite">الملف: ${esc(name)}. كل بلاغ يُطابق بأقرب مقطع ضمن 150 م. التصنيف من النموذج الحالي المدرّب على بيانات المحاكاة.</p></div>`;
+    ['مقاطع عليها بلاغات',N(new Set(hit).size),'',`من ${N(SEGS.rows.length)} مقطعاً`],
+    ['أحياء عليها بلاغات',N(Object.keys(ar).length),'',topA.length?'أعلاها '+esc(topA[0][0]):'']])}</dl>
+    <div class="tw"><table style="min-width:420px"><thead><tr><th>الشارع</th><th>بلاغات الملف</th></tr></thead><tbody>${top.map(t=>`<tr><td>${esc(t.n)}</td><td>${N(t.c)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="am-cite">الملف: ${esc(name)}. كل بلاغ يُطابق بأقرب مقطع ضمن 150 م من شبكة OpenStreetMap.</p></div>`;
 };
 $('#upFile').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>upRun(String(rd.result).replace(/^﻿/,''),f.name); rd.readAsText(f,'utf-8'); e.target.value='' };
 </script>

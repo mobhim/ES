@@ -1,10 +1,10 @@
-// Contractor close-out view (#closeout). Demo data only.
+// Contractor close-out view (#closeout). Real reports only: those saved on this device with a real GPS fix.
 // The comparison runs on the device (js/closeout.js). For a report this device already sent to
 // the Rased server, the server compares against the estimate it stored (it does not trust the
 // device's copy) and logs the error; otherwise the device logs it.
 import { compareCloseout, closeoutStats, closeoutSummaryAr } from './closeout.js';
 import { closeoutLog, logCloseout, myReports, patchMyReport } from './device-store.js';
-import { demoReports } from './mapview.js';
+import { isRealLocation } from './mapview.js';
 import { fmtRange } from './report.js';
 import * as agentApi from './agent-client.js';
 
@@ -68,15 +68,13 @@ async function submit() {
   $('#coOut').dataset.decision = cmp.depth.within_range ? 'complete' : 'ungraded';
   $('#coDecision').textContent = cmp.depth.within_range ? 'العمق الفعلي داخل نطاق راصد' : 'العمق الفعلي خارج نطاق راصد';
   $('#coText').textContent = text;
-  $('#coMeta').textContent = `${where} الخطأ عن القيمة الوسطى ${cmp.depth.error_cm > 0 ? '+' : ''}${cmp.depth.error_cm} سم (${cmp.depth.error_pct}٪). بيانات تجريبية.`;
+  $('#coMeta').textContent = `${where} الخطأ عن القيمة الوسطى ${cmp.depth.error_cm > 0 ? '+' : ''}${cmp.depth.error_cm} سم (${cmp.depth.error_pct}٪).`;
   renderLog();
 }
 
 let wired = false;
 export async function openCloseout() {
-  const mine = myReports().filter((r) => r.estimate?.max_depth_cm && r.status !== 'closed').map((r) => ({ ...r, mine: true }));
-  const demo = (await demoReports()).filter((r) => r.estimate?.max_depth_cm);
-  reports = [...mine, ...demo];
+  reports = myReports().filter((r) => isRealLocation(r) && r.estimate?.max_depth_cm && r.status !== 'closed').map((r) => ({ ...r, mine: true }));
   const sel = $('#coReport');
   sel.replaceChildren(...reports.map((r) => { const o = document.createElement('option'); o.value = r.id; o.textContent = label(r); return o; }));
   if (!wired) {
@@ -85,5 +83,7 @@ export async function openCloseout() {
     wired = true;
   }
   showEstimate();
+  if (!reports.length) $('#coEstimate').textContent = 'لا تتوفر بيانات بعد — احفظ بلاغًا من الفحص بموقع GPS حقيقي، ثم سجّل إغلاقه هنا.';
+  $('#coSubmit').disabled = !reports.length;
   renderLog();
 }

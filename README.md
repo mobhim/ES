@@ -12,11 +12,24 @@
 | `ml/real_hood_model.py` | نموذج على مستوى الحي يتدرب ويُختبر على بلاغات 940 وتصاريح الحفريات الحقيقية (المنصة الوطنية للبيانات المفتوحة)، ويقارن بقاعدتين بسيطتين، ويكتب `data/real/hood_results.json`. يحتاج الملفات الخام محلياً في `data/real/open-data/` |
 | `ml/ingest_reports.py` | يستبدل البلاغات المحاكاة ببلاغات البلدية ويعيد التدريب بأمر واحد |
 | `data/roads_raw.json` | شبكة الطرق كما سُحبت من OpenStreetMap |
-| `data/*.csv` | البيانات المولَّدة |
-| `data/model_output.js`, `data/segments.js` | ما تقرؤه المنصة |
+| `data/*.csv` | ناتج المحاكاة (`ml/generate_data.py`) للتطوير فقط؛ لا تقرؤه المنصة. `weather.csv` و`elevation.csv` حقيقيان |
+| `data/model_output.js`, `data/segments.js` | ما تقرؤه المنصة: أرقام حقيقية فقط، يبنيها `scripts/real940/build_real.py` في مستودع راصد (انظر أدناه) |
 | `data/real/area_open_data.json` | بلاغات الطرق وتصاريح الحفريات الحقيقية مجمّعة حسب المنطقة ولكل ربع، تعرضها خريطة المخاطر وقسم الاختبار. المصدر: بيانات من المنصة الوطنية للبيانات المفتوحة (أمانة الأحساء) |
 
-## التشغيل
+## البيانات في المنصة: حقيقية فقط (منذ ديسمبر 2026)
+
+المنصة لا تعرض أي بيانات محاكاة. `data/model_output.js` يحمل أرقاماً حقيقية فقط (بلاغات 940 وتصاريح الحفريات من المنصة الوطنية للبيانات المفتوحة، والشبكة من OpenStreetMap، والطقس من Open-Meteo)، و`data/segments.js` يحمل هندسة المقاطع وأسماءها فقط. ما لم تتوفر له بيانات حقيقية (التنبؤ لكل مقطع، وPCI، والمقاولون، والمواد، والعائد) تكتب المنصة مكانه «لا تتوفر بيانات بعد» وما يلزم لتعبئته. الأقسام تملؤها `rased/js/real-page.js`، وبلاغات 940 حسب الحي على خريطة المخاطر من `rased/js/twin-map.js`.
+
+إعادة البناء (الملفات الخام محلياً في `data/real/open-data/`، غير مرفوعة):
+
+```powershell
+py -3.11 C:\Projects\ES-rased\scripts\real940\fetch_osm_hoods.py
+py -3.11 C:\Projects\ES-rased\scripts\real940\build_real.py --es C:\Projects\ES
+```
+
+تنبيه: `ml/train_model.py` و`ml/ingest_reports.py` يكتبان فوق `data/model_output.js` مخرجات مدرَّبة على المحاكاة، فلا تُشغَّل للمنصة. أعد بعدها `build_real.py`.
+
+## التشغيل (خط المحاكاة للتطوير فقط)
 
 ```powershell
 py -3.9 -m venv .venv

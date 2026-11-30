@@ -109,6 +109,8 @@ async function locateSidewalk(lat, lon) {
 
 /** Nearest pavement segment {id, muni, distance_m} at a location, once the twin is loaded. */
 export function locatePavementAt(lat, lon) { return locatePavement(lat, lon); }
+/** The asset's OSM name, or its class and place («طريق محلي رئيسي · حي النعاثل»). */
+export function displayName(a) { return E.displayName(a, D.cfg); }
 
 /** The twin link the agent bundle may carry: an asset found from a real GPS fix, or the place a
  *  public post names. The location itself never leaves the phone. */
@@ -220,9 +222,9 @@ async function renderList() {
       el('thead', {}, el('tr', {}, ['', 'الأصل', 'الحي', 'الأولوية', 'الأهمية', 'بلاغات'].map((h) => el('th', { scope: 'col', text: h })))),
       el('tbody', {}, ranked.map((r) => el('tr', {},
         el('td', { class: 'num', text: r.rank }),
-        el('td', {}, el('button', { type: 'button', class: 'linkish', text: r.name || `${D.cfg.importance.class_ar[r.cls] || r.cls} بلا اسم`, onclick: () => openAsset(r.asset_id) }),
+        el('td', {}, el('button', { type: 'button', class: 'linkish', text: E.displayName(r, D.cfg), onclick: () => openAsset(r.asset_id) }),
           el('span', { class: 'muted small tw-id', dir: 'ltr', text: ` ${r.asset_id}` })),
-        el('td', { text: r.hood || '—' }), el('td', { text: r.priority_ar || '—' }), el('td', { class: 'num', text: r.importance }),
+        el('td', { text: r.hood_ar || r.hood || '—' }), el('td', { text: r.priority_ar || '—' }), el('td', { class: 'num', text: r.importance }),
         el('td', { class: 'num', text: r.open_reports })))))) : empty('لا أصول مطابقة.'));
 }
 
@@ -274,28 +276,22 @@ function renderAsset() {
 export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBox = null, rerender = null } = {}) {
   const st = assetStateFor(a), cfg = D.cfg;
   const clsAr = cfg.importance.class_ar[a.cls] || a.cls;
+  const muniAr = D.index.municipalities[a.muni]?.ar || '';
   const head = el('header', { class: 'tw-asset-head' },
-    el('h2', { class: 'h3', id: `${prefix}AssetH`, tabindex: '-1', text: a.name || `${clsAr} بلا اسم` }),
-    el('p', { class: 'muted', text: `${st.asset_type_ar} · ${clsAr} · ${a.hood || 'حي غير معروف'} · ${D.index.municipalities[a.muni]?.ar || ''} · ${fmt(a.len_m)} م · ${a.osm ? `OpenStreetMap ${a.osm}` : ''}` }));
+    el('h2', { class: 'h3', id: `${prefix}AssetH`, tabindex: '-1', text: E.displayName(a, cfg) }),
+    el('p', { class: 'muted', text: [st.asset_type_ar, clsAr, a.hood_ar || a.hood, muniAr, `${fmt(a.len_m)} م`].filter(Boolean).join(' · ') }));
+  const summary = el('p', { class: 'tw-summary' }, summaryOf(a, st, cfg).join(' '));
   const mapBox = withMap ? el('div', { class: 'tw-map', id: `${prefix}Map`, role: 'img', 'aria-label': 'موقع الأصل على الخريطة' }) : null;
-
-  const c = st.condition;
-  const cond = block('حالة الأصل (PCI)', c.available
-    ? el('div', {}, el('p', { class: 'tw-big num', text: c.pci[1] == null ? `${c.pci[0]}` : `${c.pci[0]}–${c.pci[1]}` }),
-      el('p', { text: `${c.band_ar} · ثقة ${c.confidence_ar}` }), el('p', { class: 'muted small', text: c.range_note_ar }))
-    : empty(c.missing_ar, c.needs));
 
   const imp = st.importance;
   const impB = block('الأهمية', el('p', { class: 'tw-big num', text: `${imp.score} / 100` }),
-    el('ul', { class: 'tw-parts' }, imp.parts.map((p) => el('li', {}, el('span', { text: p.count == null ? p.ar : `${p.ar}: ${p.count}` }),
-      el('span', { class: 'tw-meter', style: `--v:${Math.min(1, p.value / 0.55)}`, 'aria-hidden': 'true' }), el('span', { class: 'num', text: `+${Math.round(p.value * 100)}` })))),
-    el('p', { class: 'muted small', text: `${imp.status}. ضمن ${imp.radius_m} م. ${imp.coverage_note_ar}` }));
+    el('p', { class: 'muted small', text: `لماذا: ${importanceWhy(imp, clsAr) || 'تصنيف الطريق وحده'}. سياسة يعتمدها المهندس.` }));
 
   const p = st.priority;
   const priB = block('الأولوية', p.available
-    ? el('div', {}, el('p', { class: 'tw-big', text: p.level_ar }), el('p', { class: 'muted small', text: `${p.formula} = ${p.index} (سياسة)` }),
-      p.days ? el('p', { text: `أصلح خلال ${p.days[0]}–${p.days[1]} يومًا (${p.days_source})` }) : empty(p.days_missing_ar))
-    : empty(p.missing_ar));
+    ? el('div', {}, el('p', { class: 'tw-big', text: p.level_ar }),
+      p.days ? el('p', { text: `أصلح خلال ${p.days[0]}–${p.days[1]} يومًا (${p.days_source})` }) : none('مدة الإصلاح تحتاج اتفاقية مستوى الخدمة من الأمانة.'))
+    : none('تمتلئ ببلاغ من راصد بموقع حقيقي على هذا المقطع.'));
 
   const hist = block('السجل والتغيّرات', st.history.length
     ? el('div', {}, el('ol', { class: 'tw-timeline' }, st.flags.map((f) => {
@@ -304,43 +300,87 @@ export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBo
         el('span', { text: ` ${r.damage_class === 'subsurface_void' ? 'تجويف' : r.severity ? `خطورة ${r.severity}` : r.damage_class}` }),
         f.flags.map((x) => el('span', { class: `tw-flag f-${x.flag}`, text: x.ar })));
     })))
-    : empty('لا بلاغات راصد بموقع حقيقي على هذا الأصل بعد.'));
+    : none('يمتلئ ببلاغات راصد بموقع حقيقي على هذا المقطع.'));
 
   const causes = block('الأسباب المرجّحة (بالأدلة)', st.root_causes.length
     ? el('ul', { class: 'tw-plain' }, st.root_causes.map((x) => el('li', {}, el('b', { text: x.ar }),
       el('ul', { class: 'tw-ev' }, x.evidence.map((e) => el('li', { class: 'muted small', text: `${e.source}: ${e.ar}${e.ids ? ` (${e.ids.join('، ')})` : ''}` }))))))
-    : empty('لا دليل على سبب بعينه بعد؛ الأسباب تُذكر فقط حين يوجد دليل حقيقي.'));
+    : none('تُذكر حين يوجد دليل: بلاغ متكرر، أو حفرية قريبة، أو انخفاض موثّق.'));
 
   const ce = E.contractorEvidence(st);
   const contr = block('المقاولون (من الأدلة فقط)', ce.available
     ? el('ul', { class: 'tw-plain' }, ce.attributed.map((x) => el('li', { text: `${x.contractor} · ${REPAIR_AR[x.treatment] || x.treatment || ''} · ${x.repair_date || ''} · بلاغات «داخل ترقيع» بعده: ${x.failed_repair_reports_after.length}` })))
-    : empty(ce.missing_ar), el('p', { class: 'muted small', text: 'يُنسب الضرر لمقاول فقط عبر سجل إصلاح حقيقي (مستورد أو مسجّل هنا) وبلاغ «داخل ترقيع سابق».' }));
+    : none('يحتاج سجل إصلاح حقيقي يسمّي المقاول.'));
 
   const repairs = block('آخر إصلاح معروف', st.repairs.length
     ? el('ul', { class: 'tw-plain' }, st.repairs.map((x) => el('li', { text: `${x.date} · ${REPAIR_AR[x.treatment] || x.treatment}${x.contractor ? ` · ${x.contractor}` : ''} · المصدر: ${x.source}` })))
-    : empty('لا إصلاح مسجّل لهذا الأصل.'), repairForm(a, prefix, () => (rerender ? rerender() : renderAssetCard(box, a, { prefix, withMap, printBox, rerender }))));
+    : none('يحتاج سجل إصلاح من الأمانة أو مسجّلًا هنا (التفاصيل الفنية).'));
 
   const rw = E.repairWindow(a, st.reports.filter((x) => st.open_report_ids.includes(x.id)), D.ctx, cfg);
   const cl = D.index.climate;
   const rain = barChart({ values: cl.months.map((m) => m.rain_mm), labels: cl.months.map((m) => String(m.m)), unit: 'مم',
     titles: cl.months.map((m) => ({ text: `${MONTHS_AR[m.m - 1]}: ${m.rain_mm} مم في المتوسط (${m.years} سنوات)` })), aria: 'متوسط المطر الشهري في الأحساء' });
   const win = block('نافذة الإصلاح',
-    rw.available ? el('p', { text: rw.rain_ar || '' }) : empty(rw.missing_ar),
+    rw.available ? el('p', { text: rw.rain_ar || '' }) : none(rw.missing_ar),
     rw.available ? el('dl', { class: 'tw-kv' },
       el('dt', { text: 'تحوّل الضرر إلى كامل العمق' }), el('dd', {}, rw.progression.available === false ? E.NO_DATA_AR : `${rw.progression.months[0]}–${rw.progression.months[1]} شهر (${rw.progression.source})`),
       el('dt', { text: 'ساعات منخفضة الحركة' }), el('dd', {}, rw.low_traffic.available === false ? E.NO_DATA_AR : rw.low_traffic),
       el('dt', { text: 'التوفير بالإصلاح الآن' }), el('dd', {}, rw.saving_sar ? `${fmt(rw.saving_sar[0])}–${fmt(rw.saving_sar[1])} ريال` : E.NO_DATA_AR)) : null,
-    el('figure', { class: 'tw-fig' }, rain, el('figcaption', { class: 'muted small', text: `${cl.rainy_definition_ar} المصدر: ${cl.source}، ${cl.period[0]} إلى ${cl.period[1]}.` })),
-    tableView('متوسط المطر الشهري', ['الشهر', 'مم'], cl.months.map((m) => [MONTHS_AR[m.m - 1], String(m.rain_mm)])));
+    el('figure', { class: 'tw-fig' }, rain, el('figcaption', { class: 'muted small', text: `${cl.rainy_definition_ar} المصدر: ${cl.source}، ${cl.period[0]} إلى ${cl.period[1]}.` })));
 
   const scen = block('ماذا لو', scenarioControls(a, st, prefix));
+
+  // technical details, collapsed: the standard and its import steps, the importance weights, repair entry, sources
+  const c = st.condition;
+  const cond = block('حالة الأصل (PCI)', c.available
+    ? el('div', {}, el('p', { class: 'tw-big num', text: c.pci[1] == null ? `${c.pci[0]}` : `${c.pci[0]}–${c.pci[1]}` }),
+      el('p', { text: `${c.band_ar} · ثقة ${c.confidence_ar}` }), el('p', { class: 'muted small', text: c.range_note_ar }))
+    : empty(c.missing_ar, c.needs));
+  const weights = block('أوزان الأهمية',
+    el('ul', { class: 'tw-parts' }, imp.parts.map((x) => el('li', {}, el('span', { text: x.count == null ? x.ar : `${x.ar}: ${x.count}` }),
+      el('span', { class: 'tw-meter', style: `--v:${Math.min(1, x.value / 0.55)}`, 'aria-hidden': 'true' }), el('span', { class: 'num', text: `+${Math.round(x.value * 100)}` })))),
+    el('p', { class: 'muted small', text: `${imp.status}. ضمن ${imp.radius_m} م. ${imp.coverage_note_ar}` }),
+    p.available ? el('p', { class: 'muted small', text: `${p.formula} = ${p.index} (سياسة)` }) : null);
+  const entry = block('تسجيل إصلاح', repairForm(a, prefix, () => (rerender ? rerender() : renderAssetCard(box, a, { prefix, withMap, printBox, rerender }))),
+    el('p', { class: 'muted small', text: 'يُنسب الضرر لمقاول فقط عبر سجل إصلاح حقيقي (مستورد أو مسجّل هنا) وبلاغ «داخل ترقيع سابق».' }));
+  const rainTable = block('المطر الشهري (جدول)', tableView('متوسط المطر الشهري', ['الشهر', 'مم'], cl.months.map((m) => [MONTHS_AR[m.m - 1], String(m.rain_mm)])),
+    el('p', { class: 'muted small', text: `المصادر: OpenStreetMap ${a.osm || ''} (ODbL)، و${cl.source}، والمنصة الوطنية للبيانات المفتوحة (أمانة الأحساء).` }));
+  const tech = el('details', { class: 'tw-tech' }, el('summary', { text: 'التفاصيل الفنية' }),
+    el('div', { class: 'tw-grid' }, cond, weights, entry, rainTable));
 
   const actions = el('div', { class: 'row' },
     el('button', { type: 'button', class: 'btn primary', text: 'تقرير الأدلة (PDF)', onclick: () => printReport(a, st, rw, printBox || box.querySelector('.tw-print') || box.appendChild(el('div', { class: 'tw-print', 'aria-hidden': 'true' }))) }));
   box.hidden = false;
-  box.replaceChildren(head, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, priB, cond, hist, causes, contr, repairs, win, scen), actions);
+  box.replaceChildren(head, summary, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, priB, hist, causes, scen, win, contr, repairs), tech, actions);
   if (mapBox) drawMap(mapBox, a, st);
   return st;
+}
+
+/** One line for an item without real data: «لا تتوفر بيانات بعد» and what data would fill it. */
+function none(what) {
+  return el('p', { class: 'tw-none' }, el('b', { text: E.NO_DATA_AR }), what ? ` — ${what}` : '');
+}
+
+/** The importance score's reasons in words, strongest first. */
+function importanceWhy(imp, clsAr) {
+  return imp.parts.filter((x) => x.value > 0).sort((x, y) => y.value - x.value).slice(0, 3)
+    .map((x) => (x.key === 'class' ? `تصنيفه ${clsAr}` : `${x.count} ${x.ar} ضمن ${imp.radius_m} م`)).join('، ');
+}
+
+/** Two or three plain sentences: what and where, why it matters, and what the evidence says. */
+function summaryOf(a, st, cfg) {
+  const clsAr = cfg.importance.class_ar[a.cls] || a.cls, imp = st.importance;
+  const place = [a.hood_ar || a.hood, D.index.municipalities[a.muni]?.ar].filter(Boolean).join('، ');
+  const out = [`${a.type === 'sidewalk' ? 'رصيف' : 'مقطع طريق'} ${clsAr} بطول ${fmt(a.len_m)} م${place ? ` في ${place}` : ''}.`];
+  const why = importanceWhy(imp, clsAr);
+  out.push(`أهميته ${imp.score} من 100${why ? ` (${why})` : ''}.`);
+  const n = st.reports.length, ar = st.area;
+  let ev = n ? `عليه ${fmt(n)} ${n === 1 ? 'بلاغ' : 'بلاغات'} من راصد بموقع حقيقي${st.priority.available ? `، والأولوية ${st.priority.level_ar}` : ''}.`
+    : 'لا بلاغات من راصد بموقع حقيقي عليه بعد، فلا أولوية ولا حالة رصف محسوبة له.';
+  const rr = ar?.available && Array.isArray(ar.road_reports) ? ar.road_reports : null;
+  if (rr && rr.length >= 2) ev += ` وفي بلدية ${ar.muni_ar} ${fmt(rr[rr.length - 2])} بلاغ طرق في ${quarterAr(ar.quarters[ar.quarters.length - 2])} (بيانات مفتوحة، على مستوى البلدية).`;
+  out.push(ev);
+  return out;
 }
 
 function scenarioControls(a, st, prefix = 'tw') {
@@ -501,7 +541,7 @@ function printReport(a, st, rw, box = $('#twPrint')) {
   const sec = (t, ...k) => el('section', {}, el('h2', { text: t }), ...k);
   const ev = (t) => el('p', { class: 'ev', text: t });
   box.replaceChildren(
-    el('header', {}, el('p', { class: 'brand', text: 'صاهود · راصد الحفر' }), el('h1', { text: `تقرير أدلة: ${a.name || 'أصل بلا اسم'}` }),
+    el('header', {}, el('p', { class: 'brand', text: 'صاهود · راصد الحفر' }), el('h1', { text: `تقرير أدلة: ${E.displayName(a, D.cfg)}` }),
       el('p', { text: `${st.asset_type_ar} · ${a.hood || ''} · ${D.index.municipalities[a.muni]?.ar || ''} · ⁦${a.id}⁩ · تاريخ البيانات ⁦${D.index.asof}⁩ · إصدار ⁦${D.index.version}⁩` })),
     sec('حالة الأصل (PCI)', el('p', { text: c.available ? `${c.pci.join('–')} (${c.band_ar})` : `${E.NO_DATA_AR}: ${c.missing_ar}` }), ev(`الطريقة: ${c.method_ar || '—'}. ${c.source || ''}`)),
     sec('الأهمية', el('p', { text: `${st.importance.score} / 100 (سياسة)` }), ...st.importance.parts.map((x) => ev(`${x.ar}${x.count == null ? '' : `: ${x.count}`} → ${x.value}`)), ev(st.importance.source)),

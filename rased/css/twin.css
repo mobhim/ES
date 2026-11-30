@@ -61,6 +61,14 @@
 :is(#v-rased, .twm-drawer) .tw-map{block-size: 260px; margin: var(--s2) 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);}
 :is(#v-rased, .twm-drawer) .tw-grid{display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s4) var(--s4);}
 :is(#v-rased, .twm-drawer) .tw-block{min-inline-size: 0;}
+/* the card: a plain summary first, one line per empty item, technical details collapsed */
+:is(#v-rased, .twm-drawer) .tw-summary{margin: var(--s2) 0 var(--s3); font-size: 16px; line-height: 1.85; max-inline-size: 64ch; color: var(--text);}
+:is(#v-rased, .twm-drawer) .tw-none{margin: 0; font-size: 14px; line-height: 1.7; color: var(--text-2);}
+:is(#v-rased, .twm-drawer) .tw-none b{font-weight: 600; color: var(--text);}
+:is(#v-rased, .twm-drawer) .tw-tech{margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s1);}
+:is(#v-rased, .twm-drawer) .tw-tech > summary{display: flex; align-items: center; min-block-size: 44px; font-weight: 600; cursor: pointer;}
+:is(#v-rased, .twm-drawer) .tw-tech > summary:focus-visible{outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px;}
+:is(#v-rased, .twm-drawer) .tw-tech[open] > .tw-grid{margin-top: var(--s2);}
 :is(#v-rased, .twm-drawer) .tw-h{font-size: 16px; font-weight: 600; margin: 0 0 var(--s1); color: var(--text);}
 :is(#v-rased, .twm-drawer) .tw-big{font-size: 28px; font-weight: 600; margin: 0 0 4px; line-height: 1.2;}
 :is(#v-rased, .twm-drawer) .tw-parts{list-style: none; margin: var(--s1) 0; padding: 0; display: grid; gap: 6px; font-size: 14px;}
