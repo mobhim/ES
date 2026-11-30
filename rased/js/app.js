@@ -9,7 +9,7 @@ import { measurePothole, scaleFromReference, DEFAULT_FOCAL_FRACTION } from './ge
 import { classifyRange, SEVERITY_AR, TREATMENT } from './rules.js';
 import { loadCosts, estimateCost } from './cost.js';
 import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } from './scale.js';
-import { ALAHSA_CREDIT, ALAHSA_DEMOS, DEMOS, loadLocalDemos, loadVppDemos, VPP_CREDIT, demoSource } from './demo.js';
+import { DEMOS, loadVppDemos, VPP_CREDIT, demoSource } from './demo.js';
 import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor, reportTexts } from './report.js';
 import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
@@ -1399,16 +1399,8 @@ function init() {
     b.addEventListener('click', () => takeDemo(d));
     return b;
   };
-  // Al-Ahsa first, each with its credit under it (a link next to the button, never inside it).
-  $('#alahsaDemos').replaceChildren(...ALAHSA_DEMOS.map((d) => {
-    const item = document.createElement('div'); item.className = 'demo-item';
-    const a = document.createElement('a'); a.className = 'credit'; a.href = d.post; a.rel = 'noopener noreferrer';
-    a.textContent = ALAHSA_CREDIT.text;
-    item.append(demoButton(d, d.title, d.size.w, d.size.h), a);
-    return item;
-  }));
-  // VPP (Balady photos, CC BY 4.0): tiles appear once the small manifest has loaded; thumbnails
-  // load lazily and each tile carries its credit link.
+  // The only examples: VPP (Balady photos, KFU, CC BY 4.0). Tiles appear once the small manifest has
+  // loaded; thumbnails load lazily and each tile carries its credit link (next to the button, never inside it).
   loadVppDemos().then((list) => {
     if (!list.length) return;
     $('#vppDemos').replaceChildren(...list.map((d) => {
@@ -1429,13 +1421,6 @@ function init() {
   startModelDownload();
   $('#sfVoid').addEventListener('change', (e) => onSurfaceToggle('void', e.target.checked));
   $('#sfPatch').addEventListener('change', (e) => onSurfaceToggle('inPatch', e.target.checked));
-  // Real Al-Ahsa photos appear only where demo_local/ exists (the presenter's machine).
-  loadLocalDemos().then((list) => {
-    if (!list.length) return;
-    $('#localDemos').replaceChildren(...list.map((d) => demoButton(d, d.title, d.size.w, d.size.h)));
-    $('#localLabel').textContent = `${list[0].label}. ${list[0].credit}`;
-    $('#localDemoBox').hidden = false;
-  });
   // In-page camera with the phone's tilt: only where the browser allows camera access (HTTPS).
   import('./camera.js').then(({ cameraSupported, openCamera }) => {
     if (!cameraSupported()) return;
