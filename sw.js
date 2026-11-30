@@ -9,7 +9,7 @@
 //   rased/models/                                     not cached here: rased/js/model-loader.js keeps
 //                                                      SHA-256-verified model files in its own cache;
 //   rased/api/, rased/demo_local/                     never cached.
-const VERSION = 'sahood-rased-2026-11-30-s1';
+const VERSION = 'sahood-rased-2026-12-01-v1';
 const SHELL = `sahood-shell-${VERSION}`, PINNED = 'sahood-pinned-v1';
 
 const R = (p) => `rased/${p}`;
@@ -23,7 +23,7 @@ const SHELL_FILES = [
   // Tile thumbnails only (146 KB); full photos are cached when first opened.
   ...['granada_04_pothole_alligator', 'granada_03_manhole_pothole', 'granada_01_manhole_crack', 'granada_02_street',
     'alahsa_x_02_void', 'alahsa_x_03_failed_patch', 'alahsa_x_01_alligator'].map((f) => R(`demo/thumbs/${f}.jpg`)),
-  R('demo/cprid-2.jpg'), R('demo/reports.json'), R('demo/golden/cprid-2.json'), R('demo/golden/cprid-2.bin'),
+  R('demo/vpp/manifest.json'), R('demo/cprid-2.jpg'), R('demo/reports.json'), R('demo/golden/cprid-2.json'), R('demo/golden/cprid-2.bin'),
   'brand/assets/logo-secondary-dark.png', 'brand/assets/favicon-192.png', 'brand/assets/favicon-512.png',
 ];
 

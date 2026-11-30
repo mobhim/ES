@@ -1,0 +1,539 @@
+{
+ "schema": "rased.vpp-examples/1",
+ "credit": {
+  "en": "Saudi Arabia Public Roads Visual Pollution Dataset (AlElaiwi et al., KFU), Mendeley Data, CC BY 4.0, doi:10.17632/bb7b8vtwry.5",
+  "ar": "المصدر: مجموعة بيانات التلوث البصري في الطرق العامة السعودية (AlElaiwi وآخرون، جامعة الملك فيصل)، Mendeley Data، رخصة CC BY 4.0",
+  "doi": "https://doi.org/10.17632/bb7b8vtwry.5",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "paper_doi": "https://doi.org/10.3390/math11010186",
+  "changes": "Selected and orientation-corrected by the owner; re-encoded as JPEG (quality 0.82) and thumbnailed for the web."
+ },
+ "picked_from": "owner selection (_rased_pick/picks/manifest.json)",
+ "excluded": [
+  {
+   "file": "vpp_05.jpg",
+   "reason": "duplicate of 3"
+  },
+  {
+   "file": "vpp_17.jpg",
+   "reason": "shallow"
+  },
+  {
+   "file": "vpp_18.jpg",
+   "reason": "utility box, not a pothole"
+  }
+ ],
+ "items": [
+  {
+   "id": "vpp-01",
+   "file": "vpp_01.jpg",
+   "thumb": "thumbs/vpp_01.jpg",
+   "size": {
+    "w": 460,
+    "h": 600
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 470
+   },
+   "box_yolo": [
+    0.559014,
+    0.48233,
+    0.34549,
+    0.54015
+   ],
+   "box": {
+    "x": 178,
+    "y": 127,
+    "w": 159,
+    "h": 324
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "none",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-08-097443!20210822T093321.869 GMT.jpg",
+   "sha256": "f083208238b38797e518d51879cd6eff20c8b3c7acfc318e74260451e59f7cac",
+   "bytes": 65766,
+   "thumb_sha256": "5267db43df8277cf9902d91269f38c8f9029aa9b32cae05dbc08797f239b3bcd",
+   "thumb_bytes": 20286,
+   "source_sha256": "4cf4a945e43608ba90e4617eee65b40183b07937c53b47af24e453c83ae20abc"
+  },
+  {
+   "id": "vpp-02",
+   "file": "vpp_02.jpg",
+   "thumb": "thumbs/vpp_02.jpg",
+   "size": {
+    "w": 460,
+    "h": 600
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 470
+   },
+   "box_yolo": [
+    0.358044,
+    0.44345,
+    0.258078,
+    0.502127
+   ],
+   "box": {
+    "x": 105,
+    "y": 115,
+    "w": 119,
+    "h": 301
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "none",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-08-011252!20210804T073536.026 GMT.jpg",
+   "sha256": "307985abeff50db2840adadc1389781d3891c8d4f41871fdedc0637789e81df8",
+   "bytes": 65514,
+   "thumb_sha256": "116204e654ba5d55ad640a4553e26f34533eded2a76cae9dba3455b003928b90",
+   "thumb_bytes": 21331,
+   "source_sha256": "a640b6525b8bc49b3924fc6240ea5036d995c0119e5559fc75670125f05d26ae"
+  },
+  {
+   "id": "vpp-03",
+   "file": "vpp_03.jpg",
+   "thumb": "thumbs/vpp_03.jpg",
+   "size": {
+    "w": 600,
+    "h": 460
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 276
+   },
+   "box_yolo": [
+    0.486043,
+    0.530357,
+    0.409883,
+    0.243477
+   ],
+   "box": {
+    "x": 169,
+    "y": 188,
+    "w": 246,
+    "h": 112
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "cw90",
+   "source_split": "val",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-08-108935!20210823T133635.347 GMT.jpg",
+   "sha256": "1a1e8115260dd7626097bd23cac335ec558737df1a39375e984ee2314d3779ba",
+   "bytes": 83625,
+   "thumb_sha256": "413e58c11fe365b1008880a455ee39e16d8eca5918268af4d9fa6807a068bec5",
+   "thumb_bytes": 16741,
+   "source_sha256": "a9bc64e067de1bcd09ff0edf8e091f5e97ebf0c089f6ea9a649df18255f7f06d"
+  },
+  {
+   "id": "vpp-04",
+   "file": "vpp_04.jpg",
+   "thumb": "thumbs/vpp_04.jpg",
+   "size": {
+    "w": 460,
+    "h": 600
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 470
+   },
+   "box_yolo": [
+    0.57981,
+    0.412037,
+    0.312324,
+    0.475376
+   ],
+   "box": {
+    "x": 195,
+    "y": 105,
+    "w": 144,
+    "h": 285
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "none",
+   "source_split": "val",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-07-082771!20210729T094246.362 GMT.jpg",
+   "sha256": "596f0df16c5eb72a09335ce08c8006556ecb61bc021f80182264d686b935eb35",
+   "bytes": 70357,
+   "thumb_sha256": "4fadc8f6963d732e8001b4960d5134d274352ccc0114df68abd28059600f2c51",
+   "thumb_bytes": 23067,
+   "source_sha256": "f290c1dd145d075cc69f6788aeeeac0bfeef02389e8515d134118708040dc518"
+  },
+  {
+   "id": "vpp-06",
+   "file": "vpp_06.jpg",
+   "thumb": "thumbs/vpp_06.jpg",
+   "size": {
+    "w": 600,
+    "h": 460
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 276
+   },
+   "box_yolo": [
+    0.463926,
+    0.33152,
+    0.645397,
+    0.257484
+   ],
+   "box": {
+    "x": 85,
+    "y": 93,
+    "w": 387,
+    "h": 118
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "cw90",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-12-111353!20211221T133531.920 GMT.jpg",
+   "sha256": "4ee290103c7a4a946d35d33c8bce599f3d26637b54e47bc5d232db9f0d4710c7",
+   "bytes": 81461,
+   "thumb_sha256": "42a7f8a3f92e160c4cacd24f75d89ce59b9faa879a659c23ae59559c8775c5ba",
+   "thumb_bytes": 13931,
+   "source_sha256": "397ef786f79bc449b9772ce450cb166e829879d0d7c1b6a677f17f88073169cb"
+  },
+  {
+   "id": "vpp-07",
+   "file": "vpp_07.jpg",
+   "thumb": "thumbs/vpp_07.jpg",
+   "size": {
+    "w": 600,
+    "h": 460
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 276
+   },
+   "box_yolo": [
+    0.593921,
+    0.481551,
+    0.566373,
+    0.250355
+   ],
+   "box": {
+    "x": 186,
+    "y": 164,
+    "w": 340,
+    "h": 115
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "cw90",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-027689!20220105T113217.710 GMT.jpg",
+   "sha256": "48f9ee774f49c1210449f08c5eb39af25226bbfa7294e41a563b0b921a2b7a4e",
+   "bytes": 72159,
+   "thumb_sha256": "ea7b890d2ea3272a8bd2235948c0c30ac299d887235e53089af1c7c257f8a008",
+   "thumb_bytes": 15500,
+   "source_sha256": "e723d7445ef3b37336faf8b0ab195863e259b2eb475ff0afdef07761c9f4e6ad"
+  },
+  {
+   "id": "vpp-08",
+   "file": "vpp_08.jpg",
+   "thumb": "thumbs/vpp_08.jpg",
+   "size": {
+    "w": 460,
+    "h": 600
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 470
+   },
+   "box_yolo": [
+    0.489391,
+    0.522493,
+    0.63819,
+    0.435071
+   ],
+   "box": {
+    "x": 78,
+    "y": 183,
+    "w": 294,
+    "h": 261
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "none",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-08-011183!20210804T070832.792 GMT.jpg",
+   "sha256": "b23bf4aec8535f3730d8ebdb864fb27eaf480137c4e17d0b4b6938f613525e27",
+   "bytes": 82110,
+   "thumb_sha256": "7034be72dcaaedf42c3b05cf877453ddd50ca1f1b2c2a9518572fb611bffc724",
+   "thumb_bytes": 27645,
+   "source_sha256": "319136a224dd767a5c0da30d5c3a47e8bb30d1cb3418891134004a158405dfa9"
+  },
+  {
+   "id": "vpp-09",
+   "file": "vpp_09.jpg",
+   "thumb": "thumbs/vpp_09.jpg",
+   "size": {
+    "w": 600,
+    "h": 460
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 276
+   },
+   "box_yolo": [
+    0.533964,
+    0.505286,
+    0.510282,
+    0.263383
+   ],
+   "box": {
+    "x": 167,
+    "y": 172,
+    "w": 306,
+    "h": 121
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "cw90",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-09-012496!20210902T100011.106 GMT.jpg",
+   "sha256": "72dc55642e9c05b3a40abc8a198562bb1c0ef7aed355711e1a3c88f83237688f",
+   "bytes": 80380,
+   "thumb_sha256": "bcfdbe358075f5275eadaa63876ebf57cbe215926a4973758bb4affe4b64303e",
+   "thumb_bytes": 17973,
+   "source_sha256": "327826fc428931b3c19692183d10b45a68b9c3ad59da012ce8d0023d32c48778"
+  },
+  {
+   "id": "vpp-10",
+   "file": "vpp_10.jpg",
+   "thumb": "thumbs/vpp_10.jpg",
+   "size": {
+    "w": 460,
+    "h": 600
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 470
+   },
+   "box_yolo": [
+    0.419938,
+    0.532405,
+    0.363735,
+    0.475431
+   ],
+   "box": {
+    "x": 110,
+    "y": 177,
+    "w": 167,
+    "h": 285
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "none",
+   "source_split": "val",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-128041!20220123T043859.104 GMT.jpg",
+   "sha256": "e5c0cadb11f56162e19344ac201b125feb234a13e93cfed07dacf33483875906",
+   "bytes": 84689,
+   "thumb_sha256": "45c8a9773bde59a2e516781eaa5b276291f0407a9d05536b95a9f533bb035ae3",
+   "thumb_bytes": 27935,
+   "source_sha256": "f840f5b8e9f3ff99dbb559ea57b28437df2572f638b4c49c6c0b747e422a85b0"
+  },
+  {
+   "id": "vpp-11",
+   "file": "vpp_11.jpg",
+   "thumb": "thumbs/vpp_11.jpg",
+   "size": {
+    "w": 460,
+    "h": 600
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 470
+   },
+   "box_yolo": [
+    0.540379,
+    0.520053,
+    0.268057,
+    0.643433
+   ],
+   "box": {
+    "x": 187,
+    "y": 119,
+    "w": 123,
+    "h": 386
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "none",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-09-037332!20210905T091707.142 GMT.jpg",
+   "sha256": "fc11bf308415d0c9a7a79cd9a0e3ff2712d4e2aa3ba78f3aae22b131581f9a8f",
+   "bytes": 82253,
+   "thumb_sha256": "64d54a6bfbe2db1a3f53e0e624f7eccad59999e4fad3e6d518c2082bb1c370e0",
+   "thumb_bytes": 29137,
+   "source_sha256": "c19e4f7aeeb41907b17ea6c1c6259d3cf933ea1913119c260d8b812c5f557d4b"
+  },
+  {
+   "id": "vpp-12",
+   "file": "vpp_12.jpg",
+   "thumb": "thumbs/vpp_12.jpg",
+   "size": {
+    "w": 600,
+    "h": 460
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 276
+   },
+   "box_yolo": [
+    0.608082,
+    0.790739,
+    0.611382,
+    0.284506
+   ],
+   "box": {
+    "x": 181,
+    "y": 298,
+    "w": 367,
+    "h": 131
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "cw90",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-08-105252!20210823T062131.698 GMT.jpg",
+   "sha256": "7ec25e89589852d9154500cd7df0f49f0dd44d28096a85799f91dc59e16cddee",
+   "bytes": 84524,
+   "thumb_sha256": "a53dc5088a90ddc7c3950dbedbcac43a96aebddf25481f0097b4cfcece9fe6b2",
+   "thumb_bytes": 19611,
+   "source_sha256": "e5a582c1f0625d3042ba455cd539bde677c2e5da9c9d57287654674b9266abb3"
+  },
+  {
+   "id": "vpp-13",
+   "file": "vpp_13.jpg",
+   "thumb": "thumbs/vpp_13.jpg",
+   "size": {
+    "w": 460,
+    "h": 600
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 470
+   },
+   "box_yolo": [
+    0.594733,
+    0.44056,
+    0.72161,
+    0.137563
+   ],
+   "box": {
+    "x": 108,
+    "y": 223,
+    "w": 332,
+    "h": 83
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "none",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-09-070033!20210908T115007.769 GMT.jpg",
+   "sha256": "29280a38cf0d1a5e9309c21f287daf2e0dde6279574863278069d154e6577f07",
+   "bytes": 70809,
+   "thumb_sha256": "e108551e384cbb3120f04c02e084e6f2e873a64205d91d6721ae21208a00dca5",
+   "thumb_bytes": 21787,
+   "source_sha256": "7d776ea6f4b36412b6316bdca354516eca026456d4973a3695f1643d7c3838a7"
+  },
+  {
+   "id": "vpp-14",
+   "file": "vpp_14.jpg",
+   "thumb": "thumbs/vpp_14.jpg",
+   "size": {
+    "w": 460,
+    "h": 600
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 470
+   },
+   "box_yolo": [
+    0.489381,
+    0.381723,
+    0.459491,
+    0.142568
+   ],
+   "box": {
+    "x": 119,
+    "y": 186,
+    "w": 211,
+    "h": 86
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "none",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-08-064793!20210817T072318.783 GMT.jpg",
+   "sha256": "e15fc21c487a3b86f07170d4b844e3c7b010a83f201f34c5311495f1b8364bca",
+   "bytes": 84346,
+   "thumb_sha256": "5e59352f811d3cba9e630a2e2046d65679a290fbf2c51ded66e6e7e3cae76d3b",
+   "thumb_bytes": 30759,
+   "source_sha256": "bc2a829de0c9cfd1f5ed694302702567a5025368db49dfb1be3d47f163be943e"
+  },
+  {
+   "id": "vpp-15",
+   "file": "vpp_15.jpg",
+   "thumb": "thumbs/vpp_15.jpg",
+   "size": {
+    "w": 600,
+    "h": 460
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 276
+   },
+   "box_yolo": [
+    0.493548,
+    0.425698,
+    0.692914,
+    0.246521
+   ],
+   "box": {
+    "x": 88,
+    "y": 139,
+    "w": 416,
+    "h": 113
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "ccw90",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-077664!20220113T111248.126 GMT.jpg",
+   "sha256": "39433c06de697742cd3dd6fdcb51ae6e7152d22f86f9562edfadae866f6223c1",
+   "bytes": 90400,
+   "thumb_sha256": "19fa5ae8d30cbb5bf611a90a954ea19ec7349df923ed759d4f345cb19bb55e8e",
+   "thumb_bytes": 17732,
+   "source_sha256": "cd513b404f0410276114e1a2a206f3f062269656a3d46a38d572fda76de9a118"
+  },
+  {
+   "id": "vpp-16",
+   "file": "vpp_16.jpg",
+   "thumb": "thumbs/vpp_16.jpg",
+   "size": {
+    "w": 600,
+    "h": 460
+   },
+   "thumb_size": {
+    "w": 360,
+    "h": 276
+   },
+   "box_yolo": [
+    0.517317,
+    0.724379,
+    0.400547,
+    0.190029
+   ],
+   "box": {
+    "x": 190,
+    "y": 290,
+    "w": 240,
+    "h": 87
+   },
+   "box_source": "VPP annotation (box_yolo), not drawn by the user",
+   "rotation_applied": "cw90",
+   "source_split": "train",
+   "source_name": "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-21-08-164302!20210829T051639.628 GMT.jpg",
+   "sha256": "067c9496036af3c80f40f1d63ebbb566f61e59b7fc24039f18f5283bdde4c76e",
+   "bytes": 63578,
+   "thumb_sha256": "25b00f076e8dbd68a1426b08dc0cb8d42c8416de4f167cf80899562d863370ef",
+   "thumb_bytes": 15056,
+   "source_sha256": "0f3477ccc80762fd21dd7cd06081055f5dbd7fe4e1ccf8e4ee026d2d79ebc010"
+  }
+ ]
+}

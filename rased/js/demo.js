@@ -35,10 +35,40 @@ export const DEMOS = [
   { id: 'cprid-2', kind: 'cprid', src: at('demo/cprid-2.jpg'), source: '883254_RS_290_290RS150131_17000', box: { x: 488, y: 145, w: 99, h: 80 } },
 ];
 
+/**
+ * VPP: Saudi Arabia Public Roads Visual Pollution Dataset v5 (AlElaiwi et al., KFU), Mendeley Data,
+ * CC BY 4.0, doi:10.17632/bb7b8vtwry.5. Balady citizen photos; the owner picked 15 and corrected
+ * their orientation. Each pothole box comes from the dataset's annotation (box_yolo), so the box is
+ * set without drawing. No phone tilt was recorded, so the scale uses the marker-free assumptions
+ * and the ranges are wider. demo/vpp/manifest.json carries the SHA-256 of every file.
+ */
+export const VPP_CREDIT = {
+  short: 'VPP · CC BY 4.0',
+  text: 'المصدر: مجموعة بيانات التلوث البصري في الطرق العامة السعودية (AlElaiwi وآخرون، جامعة الملك فيصل)، Mendeley Data، رخصة CC BY 4.0',
+  doi: 'https://doi.org/10.17632/bb7b8vtwry.5',
+};
+
+let vppPromise = null;
+/** The VPP examples from demo/vpp/manifest.json (fetched once, when the gallery is shown). */
+export function loadVppDemos() {
+  if (!vppPromise) {
+    vppPromise = fetch(at('demo/vpp/manifest.json'), { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m) => (m?.items || []).filter((it) => /^vpp_\d{2}\.jpg$/.test(it.file) && /^[0-9a-f]{64}$/.test(it.sha256)).map((it, i) => ({
+        id: it.id, kind: 'vpp', src: at(`demo/vpp/${it.file}`), thumb: at(`demo/vpp/${it.thumb}`), sha256: it.sha256,
+        title: `بلاغ بلدي ${i + 1}`, size: it.size, thumbSize: it.thumb_size, box: it.box, sourceName: it.source_name,
+      })))
+      .catch(() => []);
+  }
+  return vppPromise;
+}
+
 /** Where a demo photo comes from, for the banner, the card and the report JSON. */
 export function demoSource(demo) {
   if (!demo) return null;
   if (demo.kind === 'alahsa') return { id: 'alahsa_x_hashtag', ar: `بلاغ عام من الأحساء. ${ALAHSA_CREDIT.text}. حقوق الصورة لصاحبها.` };
+  // Short enough for one line on the report card; the full credit is in «المواصفات» and the manifest.
+  if (demo.kind === 'vpp') return { id: 'vpp_v5_cc_by_4.0', ar: 'بلاغ بلدي من مجموعة VPP (AlElaiwi وآخرون، KFU)، CC BY 4.0، doi:10.17632/bb7b8vtwry.5' };
   if (demo.kind === 'local') return { id: 'local_real_report_x_post', ar: `${demo.label}. حقوق الصورة لصاحبها.` };
   return { id: 'cprid_cc_by_4.0', ar: 'صورة من مجموعة CPRID (البرازيل، CC BY 4.0).' };
 }
