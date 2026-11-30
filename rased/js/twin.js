@@ -215,8 +215,8 @@ async function renderList() {
     const reps = deviceReports().filter((x) => E.reportType(x) === 'excavation_barrier');
     box.replaceChildren(el('h2', { class: 'h3', text: 'حواجز الحفريات' }),
       reps.length ? el('ul', { class: 'tw-plain' }, reps.map((x) => el('li', { text: `${x.created_at.slice(0, 10)} · ${x.lat.toFixed(5)}، ${x.lon.toFixed(5)}` })))
-        : empty('لا بلاغات حواجز حفريات بموقع حقيقي على هذا الجهاز. سجّل رصدًا من الأسفل، أو انتظر تفعيل كاشف VPP بعد التدريب.'),
-      el('p', { class: 'muted small', text: at.detector_status_ar }));
+        : empty('لا بلاغات حواجز حفريات بموقع حقيقي على هذا الجهاز. سجّل رصدًا من الأسفل.'));
+    void at; // the detector status stays in the config; the kind is not detected yet, so it is not shown
     return;
   }
   const assets = await assetsOf(ui.type, ui.muni);
@@ -361,10 +361,37 @@ export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBo
 
   const actions = el('div', { class: 'row' },
     el('button', { type: 'button', class: 'btn primary', text: 'تقرير الأدلة (PDF)', onclick: () => printReport(a, st, rw, printBox || box.querySelector('.tw-print') || box.appendChild(el('div', { class: 'tw-print', 'aria-hidden': 'true' }))) }));
+  // The neighbourhood's real 940 road reports (open data, neighbourhood level; never spread to streets).
+  const hoodB = block('بلاغات الحي (940)', el('p', { class: 'muted small', text: 'جارٍ التحميل…' }));
+  hoodReports(a).then((h) => hoodB.replaceChildren(hoodB.firstChild, ...h)).catch(() => hoodB.replaceChildren(hoodB.firstChild, none('تعذّر تحميل بلاغات الأحياء.')));
+  hist.querySelector('h3').textContent = 'التغيّرات من بلاغات راصد';
+
+  // The card keeps only: the name, the importance and why, the neighbourhood's real reports, and the change
+  // flags from real Rased reports. The priority, causes, contractors, repairs, repair window, «ماذا لو» and the
+  // PCI/engineering details stay in the code (and in the evidence report) but are not shown (owner, 2026-12-01).
+  void priB; void causes; void contr; void repairs; void win; void scen; void tech;
   box.hidden = false;
-  box.replaceChildren(head, summary, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, priB, hist, causes, scen, win, contr, repairs), tech, actions);
+  box.replaceChildren(head, summary, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, hoodB, hist), actions);
   if (mapBox) drawMap(mapBox, a, st);
   return st;
+}
+
+let hoodsPromise = null;
+/** The neighbourhood of an asset in the real 940 file: its road reports per quarter, or why it has none. */
+async function hoodReports(a) {
+  hoodsPromise ||= getJSON(`${D.base}hoods-940.json`);
+  const HL = await hoodsPromise;
+  const name = a.hood_ar || a.hood;
+  const norm = (s) => String(s || '').replace(/^(حي|بلدة|قرية)\s+/, '').replace(/^ال/, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '');
+  const h = name ? HL.hoods.find((x) => norm(x.name) === norm(name) || norm(x.name940) === norm(name)) : null;
+  if (!h) return [none(name ? `الحي «${name}» غير مطابق في بلاغات 940 المفتوحة.` : 'لا حي معروف لهذا المقطع في OpenStreetMap.')];
+  const qi = HL.quarters.indexOf(HL.partial) > 0 ? HL.quarters.indexOf(HL.partial) - 1 : HL.quarters.length - 1;
+  const prev = h.road.slice(0, qi), mean = prev.length ? prev.reduce((s, x) => s + x, 0) / prev.length : null;
+  return [
+    el('p', { class: 'tw-big num', text: fmt(h.road[qi]) }),
+    el('p', { text: `بلاغ طرق وأرصفة في ${h.name940 || h.name}، ${HL.quarters_ar[qi]}${mean != null ? `؛ متوسط أرباعه السابقة ${fmt(Math.round(mean))}` : ''}.` }),
+    el('p', { class: 'muted small', text: `${HL.source_ar}. ${HL.no_xy_ar}.` }),
+  ];
 }
 
 /** One line for an item without real data: «لا تتوفر بيانات بعد» and what data would fill it. */
@@ -496,11 +523,12 @@ export function renderBudgetInto(box, muni, prefix = 'tw') {
 }
 
 function renderRegistry() {
-  const types = D.cfg.asset_types.types;
+  // Shown: the active types only, and nothing about detection (no detector is trained yet). The types that need
+  // training data and the detector notes stay in the config (owner, 2026-12-01).
+  const types = Object.fromEntries(Object.entries(D.cfg.asset_types.types).filter(([, t]) => t.status !== 'needs_training_data'));
   $('#twRegistry').replaceChildren(el('h2', { class: 'h3', text: 'سجل أنواع الأصول' }),
     el('ul', { class: 'tw-plain' }, Object.entries(types).map(([k, t]) => el('li', {},
-      el('b', { text: t.ar }), el('span', { class: `tw-status s-${t.status}`, text: t.status_ar }),
-      t.detector_status_ar ? el('p', { class: 'muted small', text: t.detector_status_ar }) : null,
+      el('b', { text: t.ar }), el('span', { class: `tw-status s-${t.status}`, text: String(t.status_ar).replace(/،\s*وكشف[\s\S]*$/, '') }),
       t.steps_ar ? el('details', {}, el('summary', { text: 'خطوات الإضافة' }), el('ol', { class: 'tw-steps' }, t.steps_ar.map((s) => el('li', { text: s })))) : null))));
 }
 
@@ -589,7 +617,7 @@ export async function openTwin(opts = {}) {
   if (!muniSel.options.length) {
     for (const [k, m] of Object.entries(D.index.municipalities)) muniSel.append(el('option', { value: k, text: m.ar }));
     muniSel.value = ui.muni;
-    muniSel.addEventListener('change', () => { ui.muni = muniSel.value; ui.asset = null; $('#twAsset').hidden = true; renderArea(); renderList(); renderBudget(); });
+    muniSel.addEventListener('change', () => { ui.muni = muniSel.value; ui.asset = null; $('#twAsset').hidden = true; renderArea(); renderList(); });
     document.querySelectorAll('#twType button').forEach((b) => b.addEventListener('click', () => {
       ui.type = b.dataset.type;
       document.querySelectorAll('#twType button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -610,7 +638,7 @@ export async function openTwin(opts = {}) {
     });
   }
   $('#twAsOf').textContent = `بيانات حتى ⁦${D.index.asof}⁩ · إصدار ⁦${D.index.version}⁩`;
-  renderArea(); await renderList(); renderBudget(); renderRegistry(); renderModel(); renderObserve(); renderSources();
+  renderArea(); await renderList(); renderRegistry(); renderModel(); renderObserve(); renderSources();
   if (opts.lat != null && opts.lon != null) {
     const hit = locatePavement(opts.lat, opts.lon);
     const msg = $('#twHereMsg');
