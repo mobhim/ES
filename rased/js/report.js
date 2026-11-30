@@ -300,8 +300,10 @@ export function reportTexts(s) {
   const t = treatmentFor(s, top);
   const treatment = t ? `المعالجة المقترحة: ${t.ar}` : weak ? 'المعالجة: تحتاج صورة أقرب أولًا'
     : s.bandAr ? 'المعالجة: لا شيء الآن، دون حد التصنيف' : 'المعالجة: بعد القياس';
-  const costLine = s.cost ? `${s.cost.label_ar}: ${fmtRange(s.cost.mass_kg, 0)} كغ · الكلفة ${fmtRange(s.cost.total_sar, 0)} ريال (تقديري)`
-    : t && depthHidden ? 'لا كلفة ولا كمية خلطة دون عمق مقيس.' : '';
+  // The cost only with a measured depth; its label comes from config/costs.json (one place).
+  const measured = !!m.max_depth_cm && !depthHidden && !m.max_depth_cm.lowerBound && !weak && !isVoid;
+  const costLine = s.cost && measured ? `${s.cost.label_ar}: ${fmtRange(s.cost.mass_kg, 0)} كغ · الكلفة ${fmtRange(s.cost.total_sar, 0)} ريال — ${s.cost.status}`
+    : t ? 'لا كلفة ولا كمية خلطة دون عمق مقيس.' : '';
   const photoSource = !s.demo ? 'صورة من جوال المستخدم، حُلّلت على الجهاز.' : `عرض تجريبي · ${demoSource(s.demo).ar}`;
   return {
     top, title, sub, cells, treatment, costLine, photoSource,
@@ -402,7 +404,13 @@ export async function renderCard(s, view3d) {
   g.textAlign = 'right'; g.fillStyle = COLORS.text; g.font = `600 30px ${FONT_AR}`;
   g.fillText(T.treatment, R, y);
   g.fillStyle = COLORS.text2; g.font = `400 22px ${FONT_AR}`;
-  if (T.costLine) g.fillText(T.costLine, R, y + 40);
+  if (T.costLine) {
+    // Canvas text ignores the LTR isolate around a range, so «301–906» would read reversed: say «301 إلى 906».
+    const line = T.costLine.replace(/⁦([\d.,]+)–([\d.,]+)⁩/g, '$1 إلى $2');
+    let cfs = 22;
+    do { g.font = `400 ${cfs}px ${FONT_AR}`; cfs -= 1; } while (cfs > 15 && g.measureText(line).width > R - P);
+    g.fillText(line, R, y + 40);
+  }
 
   // Footer: scale method, demo source, inspector note.
   g.strokeStyle = COLORS.line; g.beginPath(); g.moveTo(P, H - 150); g.lineTo(R, H - 150); g.stroke();
