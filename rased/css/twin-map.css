@@ -1,0 +1,111 @@
+/* The digital twin on SAHOOD's «خريطة المخاطر» (js/twin-map.js): labels, POI icons, the layer
+   control and the drawer. SAHOOD tokens (--sh-*) with fallbacks; loaded only when the map opens. */
+
+/* ---------- labels (pane twinLabels, below the platform's pins) */
+.twm-label { background: none; border: 0; }
+.twm-label > span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+  font-family: "IBM Plex Sans Arabic", var(--sh-font-ui, system-ui), sans-serif; color: #2A1F17;
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px rgba(255, 255, 255, .9); }
+.twm-city > span { font: 700 15px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif; letter-spacing: 0; }
+.twm-hood > span { font: 600 12.5px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif; color: #4B4136; }
+.twm-hood-city > span { font-size: 14px; color: #2A1F17; }
+.twm-street > span { font: 500 11.5px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif; color: #3D352B; }
+.twm-poi-wrap { position: relative; }
+.twm-poi { position: absolute; transform: translate(-50%, -50%); inline-size: 22px; block-size: 22px; border-radius: 50%;
+  background: #FBF7EF; border: 1.5px solid var(--k, #6F4E33); display: grid; place-items: center;
+  box-shadow: 0 1px 3px rgba(42, 31, 23, .35); }
+.twm-poi.sm { position: static; transform: none; inline-size: 18px; block-size: 18px; flex: none; }
+.twm-poi .twm-ic { inline-size: 14px; block-size: 14px; stroke: var(--k, #6F4E33); }
+.twm-poi.sm .twm-ic { inline-size: 12px; block-size: 12px; }
+.twm-poi.k-school { --k: #1F5F8B; }
+.twm-poi.k-hospital { --k: #B3261E; }
+.twm-poi.k-market { --k: #8A5A00; }
+.twm-poi.k-mosque { --k: #2F6B45; }
+.twm-poi-name { position: absolute; transform: translate(-50%, 14px); display: none; white-space: nowrap;
+  font: 500 11px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif; color: #2A1F17;
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff; }
+.twm-names .twm-poi-name { display: block; }
+.twm-ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- layer control */
+.twm-ctl { background: var(--sh-surface, #F1E8D7); color: var(--sh-text, #2A1F17); border-radius: 8px;
+  font: 400 13px/1.5 "IBM Plex Sans Arabic", system-ui, sans-serif; max-inline-size: 260px; text-align: start; }
+.leaflet-touch .twm-ctl.leaflet-bar { border: 1px solid var(--sh-border, #CDBB9B); box-shadow: 0 2px 8px rgba(42, 31, 23, .18); }
+.twm-ctl-btn { display: flex; align-items: center; gap: 8px; inline-size: 100%; min-block-size: 40px; padding: 0 12px; border: 0;
+  background: none; color: inherit; font: 600 13px "IBM Plex Sans Arabic", system-ui, sans-serif; cursor: pointer; }
+.twm-ctl-btn .twm-ic { inline-size: 18px; block-size: 18px; }
+.twm-panel { padding: 4px 12px 12px; border-top: 1px solid var(--sh-border, #CDBB9B); max-block-size: 60vh; overflow: auto; }
+.twm-chk { display: flex; align-items: center; gap: 8px; min-block-size: 32px; cursor: pointer; }
+.twm-chk input { accent-color: var(--sh-text, #2A1F17); inline-size: 16px; block-size: 16px; margin: 0; }
+.twm-fs { border: 0; margin: 6px 0 0; padding: 0; }
+.twm-fs legend { font-weight: 600; padding: 0; margin-bottom: 2px; }
+.twm-field { display: grid; gap: 4px; margin-top: 8px; }
+.twm-field select { min-block-size: 36px; border: 1px solid var(--sh-border, #CDBB9B); border-radius: 6px; background: var(--sh-bg, #fff);
+  color: inherit; font: inherit; padding: 0 6px; }
+.twm-legend { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.twm-legend li { display: flex; align-items: center; gap: 8px; }
+.twm-sw { inline-size: 22px; block-size: 5px; border-radius: 3px; background: var(--c); flex: none; }
+.twm-sw.none { opacity: .6; }
+.twm-note { margin: 8px 0 0; font-size: 12px; color: var(--sh-text-secondary, #5B5141); line-height: 1.5; }
+
+/* ---------- drawer: side panel on desktop, bottom sheet on a phone */
+.twm-drawer {
+  --bg: var(--sh-bg, #E4D4BA); --surface: var(--sh-surface, #F1E8D7); --line: var(--sh-border, #CDBB9B);
+  --beige: var(--sh-primary, #2A1F17); --text: var(--sh-text, #2A1F17); --text-2: var(--sh-text-secondary, #5B5141);
+  --stable: var(--sh-text-muted, #665947); --font: "IBM Plex Sans Arabic", var(--sh-font-ui, system-ui), sans-serif;
+  --sev-low: #AD7A05; --sev-medium: #C8600F; --sev-high: #B3261E;
+  --r: 6px; --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s5: 48px; --s6: 64px; --measure: 68ch;
+  /* dir="rtl": inline-end is the left edge, away from the platform's sidebar on the right */
+  position: fixed; z-index: 1200; inset-block: 0; inset-inline-end: 0; inline-size: min(460px, 42vw);
+  display: flex; flex-direction: column; background: var(--surface); color: var(--text); font: 400 15px/1.7 var(--font);
+  border-inline-start: 1px solid var(--line); box-shadow: 8px 0 28px rgba(42, 31, 23, .18);
+}
+.twm-drawer[hidden] { display: none; }
+.twm-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+.twm-titles { flex: 1; min-inline-size: 0; }
+.twm-title { margin: 0; font: 600 19px/1.4 var(--font); text-wrap: balance; }
+.twm-title:focus { outline: none; }
+.twm-kind { margin: 2px 0 0; font-size: 13px; color: var(--text-2); }
+.twm-close { flex: none; inline-size: 40px; block-size: 40px; display: grid; place-items: center; border: 1px solid var(--line);
+  border-radius: 8px; background: none; color: var(--text); cursor: pointer; }
+.twm-close .twm-ic { inline-size: 18px; block-size: 18px; }
+.twm-close:hover { background: var(--bg); }
+.twm-body { flex: 1; overflow: auto; padding: 12px 20px 24px; overscroll-behavior: contain; }
+.twm-body .tw-grid { grid-template-columns: 1fr; gap: 20px; }
+.twm-body .tw-sec { margin-top: 28px; }
+.twm-cardimg { display: block; inline-size: 100%; block-size: auto; border-radius: 6px; border: 1px solid var(--line); margin-bottom: 12px; }
+.twm-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+@media (max-width: 720px) {
+  /* 58vh leaves a strip of the map above the sheet (js keepInView pans the tapped feature into it) */
+  .twm-drawer { inset: auto 0 0 0; inline-size: auto; block-size: 58vh; max-block-size: 58vh; border: 0;
+    border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 28px rgba(42, 31, 23, .22); }
+  .twm-head { padding: 12px 16px 10px; }
+  .twm-head::before { content: ""; position: absolute; inset-inline: 0; margin-inline: auto; inset-block-start: 6px; inline-size: 40px; block-size: 4px;
+    border-radius: 2px; background: var(--line); }
+  .twm-body { padding: 10px 16px 20px; }
+  .twm-ctl { max-inline-size: 220px; }
+}
+
+/* base controls the twin card uses (the Rased section has its own; the drawer lives in the map section) */
+.twm-drawer .muted { color: var(--text-2); font-size: 14px; line-height: 1.7; }
+.twm-drawer .small { font-size: 13px; }
+.twm-drawer .num { font-variant-numeric: tabular-nums; }
+.twm-drawer .h3 { font: 600 17px/1.4 var(--font); margin: 0 0 8px; }
+.twm-drawer .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.twm-drawer .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 44px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: 500 15px var(--font);
+  text-decoration: none; cursor: pointer; }
+.twm-drawer .btn:hover { border-color: var(--text); }
+.twm-drawer .btn.primary { background: var(--text); color: var(--surface); border-color: var(--text); font-weight: 600; }
+.twm-drawer .btn.ghost { background: none; }
+.twm-drawer .btn.small { min-block-size: 40px; font-size: 14px; }
+.twm-drawer .field { display: grid; gap: 6px; }
+.twm-drawer .field label { font-size: 14px; color: var(--text-2); }
+.twm-drawer .check { display: inline-flex; gap: 8px; align-items: center; min-block-size: 44px; }
+.twm-drawer .table-wrap { overflow-x: auto; }
+.twm-drawer table.cases { inline-size: 100%; border-collapse: collapse; font-size: 14px; }
+.twm-drawer table.cases th { text-align: start; font-weight: 500; color: var(--text-2); padding: 8px; border-bottom: 1px solid var(--line); }
+.twm-drawer table.cases td { padding: 8px; border-bottom: 1px solid var(--line); }
+.twm-drawer :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+/* the title takes focus when the drawer opens (for screen readers); it is not a control, so no ring */
+.twm-drawer .twm-title:focus-visible { outline: none; }

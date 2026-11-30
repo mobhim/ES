@@ -1,0 +1,106 @@
+// The twin layer on SAHOOD's risk map: the pure logic in js/twin-map-core.js, and the built
+// twin/v1/.../map-layer.json agreeing with the platform's segments, the twin assets and the
+// importance engine (js/twin-engine.js). Real data only: the layer carries no priority or condition.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import * as C from '../js/twin-map-core.js';
+import * as E from '../js/twin-engine.js';
+
+const base = new URL('../twin/v1/', import.meta.url);
+const index = JSON.parse(readFileSync(new URL('index.json', base), 'utf8'));
+const cfg = JSON.parse(readFileSync(new URL('config.json', base), 'utf8'));
+const dir = new URL('SA-04/alahsa/', base);
+const LY = JSON.parse(readFileSync(new URL('map-layer.json', dir), 'utf8'));
+const segsJs = readFileSync(new URL('../../data/segments.js', import.meta.url), 'utf8');
+const SEGS = JSON.parse(segsJs.slice(segsJs.indexOf('{'), segsJs.lastIndexOf('}') + 1));
+const load = (kind) => readdirSync(dir).filter((f) => f.startsWith(`${kind}-`) && f !== 'pavement-index.json')
+  .flatMap((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')).assets);
+
+test('zoom: cities, then neighbourhoods, then streets, then points of interest', () => {
+  assert.deepEqual(C.visibleAt(10), { cities: true, hoods: false, streets: false, pois: false, poiNames: false, sidewalks: false });
+  assert.equal(C.visibleAt(12).hoods, true);
+  assert.equal(C.visibleAt(13).streets, false);
+  assert.equal(C.visibleAt(14).streets, true);
+  assert.equal(C.visibleAt(14).pois, false);
+  assert.deepEqual(C.visibleAt(15), { cities: false, hoods: true, streets: true, pois: true, poiNames: false, sidewalks: true });
+  assert.equal(C.visibleAt(17).poiNames, true);
+});
+
+test('colour classes: no real data is always the neutral «لا تتوفر بيانات بعد»', () => {
+  for (const mode of Object.keys(C.MODES)) {
+    assert.equal(C.classFor(mode, { importance: null, priority: null, flags: [] }), C.NONE, mode);
+    const leg = C.legend(mode);
+    assert.equal(leg.at(-1), C.NONE);
+    assert.equal(leg.at(-1).ar, 'لا تتوفر بيانات بعد');
+    assert.equal(new Set(leg.map((c) => c.color)).size, leg.length, `${mode}: distinct colours`);
+  }
+  assert.equal(C.classFor('priority', { priority: 'p1' }).key, 'p1');
+  assert.equal(C.classFor('priority', { priority: 'p9' }), C.NONE);
+  assert.equal(C.classFor('importance', { importance: 29 }).key, 'i1');
+  assert.equal(C.classFor('importance', { importance: 30 }).key, 'i2');
+  assert.equal(C.classFor('importance', { importance: 100 }).key, 'i5');
+  assert.equal(C.classFor('flags', { flags: ['growth'] }).key, 'growth');
+  assert.equal(C.classFor('flags', { flags: ['unknown'] }), C.NONE);
+});
+
+test('hit-testing in pixels', () => {
+  const lines = [['a', [[0, 0], [100, 0]]], ['b', [[0, 20], [100, 20]]]];
+  assert.equal(C.nearestLine([50, 4], lines, 10).key, 'a');
+  assert.equal(C.nearestLine([50, 16], lines, 10).key, 'b');
+  assert.equal(C.nearestLine([50, 10], lines, 10).key, 'a', 'a tie goes to the first key');
+  assert.equal(C.nearestLine([50, 50], lines, 10), null);
+  assert.equal(C.nearestLine([130, 0], lines, 10), null, 'past the end of the line');
+  assert.equal(C.nearestPoint([3, 4], [['p', [0, 0]], ['q', [40, 40]]], 14).key, 'p');
+  assert.equal(C.nearestPoint([25, 25], [['p', [0, 0]], ['q', [40, 40]]], 14), null);
+  assert.ok(C.weightFor(0, 13) > C.weightFor(4, 13), 'motorways draw wider than tertiary roads');
+  assert.ok(C.weightFor(2, 16) > C.weightFor(2, 13) && C.weightFor(2, 10) < C.weightFor(2, 13));
+});
+
+test('map layer: one row per platform segment, importance and class equal the twin engine', () => {
+  assert.equal(LY.schema, 'rased.twin-map/1');
+  assert.equal(LY.segments.length, SEGS.rows.length);
+  assert.equal(LY.segments.length, 5383);
+  const pav = load('pavement');
+  assert.equal(pav.length, LY.segments.length);
+  for (const a of pav) {
+    const [imp, name, clsIdx] = LY.segments[a.i];
+    assert.equal(imp, E.importance(a, cfg).score, a.id);
+    assert.equal(LY.cls[clsIdx], a.cls, a.id);
+    if (a.name) assert.equal(name, a.name, a.id);
+  }
+  assert.equal(LY.radius_m, cfg.importance.radius_m);
+  const sw = load('sidewalk');
+  assert.equal(LY.sidewalks.length, sw.length);
+  assert.equal(LY.sidewalks.length, 144);
+  const swImp = new Map(LY.sidewalks.map(([id, imp]) => [id, imp]));
+  for (const a of sw) assert.equal(swImp.get(a.id), E.importance(a, cfg).score, a.id);
+});
+
+test('map layer: each POI\'s «raises» list matches the POI counts the importance score used', () => {
+  const pav = load('pavement'), sw = load('sidewalk');
+  const kinds = Object.keys(C.POI_AR);
+  const seg = pav.map(() => Object.fromEntries(kinds.map((k) => [k, 0])));
+  const side = new Map(sw.map((a) => [a.id, Object.fromEntries(kinds.map((k) => [k, 0]))]));
+  for (const [k, , la, lo, osm, segs, sws] of LY.pois) {
+    assert.ok(kinds.includes(k) && Number.isFinite(la) && Number.isFinite(lo) && /^[nwr]\d+$/.test(osm), osm);
+    for (const i of segs) seg[i][k]++;
+    for (const id of sws) side.get(id)[k]++;
+  }
+  for (const a of pav) for (const k of kinds) assert.equal(seg[a.i][k], a.poi[k] || 0, `${a.id} ${k}`);
+  for (const a of sw) for (const k of kinds) assert.equal(side.get(a.id)[k], a.poi[k] || 0, `${a.id} ${k}`);
+});
+
+test('map layer: real data only, credited, small', () => {
+  const raw = readFileSync(new URL('map-layer.json', dir), 'utf8');
+  assert.ok(raw.length < 260_000, `${raw.length} B`);
+  assert.match(JSON.stringify(LY.attribution ?? LY.source ?? ''), /OpenStreetMap/);
+  assert.match(JSON.stringify(LY.attribution ?? LY.source ?? ''), /ODbL/);
+  for (const k of ['priority', 'condition', 'pci', 'flags', 'reports']) assert.ok(!(k in LY), `no ${k} in the static layer`);
+  for (const [name, la, lo] of LY.hoods) assert.ok(name && Number.isFinite(la) && Number.isFinite(lo));
+  for (const [name, la, lo, ang, clsIdx, i] of LY.streets) {
+    assert.ok(name && Number.isFinite(la) && Number.isFinite(lo) && Math.abs(ang) <= 90, name);
+    assert.ok(clsIdx <= 3 && LY.segments[i], name);
+  }
+  assert.ok(index.version);
+});
