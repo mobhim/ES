@@ -24,7 +24,11 @@ export const ALAHSA_DEMOS = [
   { id: 'alahsa-x-02', src: 'demo/alahsa_x_02_void.jpg', title: 'تجويف تحت الأسفلت بعد معالجة خاطئة', size: { w: 918, h: 1223 }, box: { x: 290, y: 440, w: 220, h: 330 }, post: ALAHSA_CREDIT.hashtagUrl },
   { id: 'alahsa-x-03', src: 'demo/alahsa_x_03_failed_patch.jpg', title: 'ترقيع هبط وامتلأ بالتراب: معالجة خاطئة', size: { w: 899, h: 1219 }, box: { x: 295, y: 395, w: 265, h: 290 }, post: ALAHSA_CREDIT.hashtagUrl },
   { id: 'alahsa-x-01', src: 'demo/alahsa_x_01_alligator.jpg', title: 'تشقق شبكي وحفرة بجانب ترقيع قديم', size: { w: 1065, h: 940 }, box: { x: 655, y: 555, w: 335, h: 240 }, post: ALAHSA_CREDIT.hashtagUrl },
-].map((d) => ({ ...d, kind: 'alahsa', src: at(d.src), thumb: at(thumb(d.src)) }));
+].map((d) => ({ ...d, kind: 'alahsa', src: at(d.src), thumb: at(thumb(d.src)),
+  // The Granada post names its neighbourhood: real, neighbourhood-level only (no street, no GPS).
+  ...(d.post === GRANADA_POST ? { place: { muni: 'hofuf', hood: 'حي غرناطة', source: GRANADA_POST } }
+    // The hashtag posts name only the Amanah that launched it: Amanah level, no neighbourhood.
+    : { place: { level: 'amanah', source: ALAHSA_CREDIT.hashtagUrl } }) }));
 
 /**
  * CPRID frame 2 (CC BY 4.0): no longer a tile («جرّب بلا تصوير» shows Al-Ahsa only). It stays

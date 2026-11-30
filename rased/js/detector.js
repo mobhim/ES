@@ -80,6 +80,52 @@ export function decodeDetections(boxes, logits, n, c, m, W, H, max = 5) {
   return kept;
 }
 
+/** The real VPP classes (VPP v5, CC BY 4.0) and the twin asset type each one reports on. */
+export const VPP_CLASSES = {
+  pothole: { asset_type: 'pavement', ar: 'حفرة' },
+  excavation_barrier: { asset_type: 'excavation_barrier', ar: 'حاجز حفريات (ليس حفرة)' },
+  dilapidated_sidewalk: { asset_type: 'sidewalk', ar: 'رصيف متهالك' },
+};
+
+/**
+ * All classes at once: each query is labelled with its best class among the manifest's named
+ * columns (only VPP classes), kept when that class's score passes the threshold. NMS per class.
+ * @returns {Array<{box, score, label, asset_type}>} best first, at most `max` per class.
+ */
+export function decodeAssets(boxes, logits, n, c, m, W, H, max = 5) {
+  const thr = Number.isFinite(m.score_threshold) ? m.score_threshold : 0.5;
+  const named = Object.entries(m.logit_classes || {}).map(([k, name]) => [Number(k), name])
+    .filter(([k, name]) => Number.isInteger(k) && k >= 0 && k < c && Object.hasOwn(VPP_CLASSES, name));
+  if (!named.length) return [];
+  const found = [];
+  for (let q = 0; q < n; q++) {
+    let best = null;
+    for (const [k, name] of named) if (!best || logits[q * c + k] > best.v) best = { v: logits[q * c + k], name };
+    const score = sigmoid(best.v);
+    if (!(score >= thr)) continue;
+    const [cx, cy, bw, bh] = [boxes[q * 4], boxes[q * 4 + 1], boxes[q * 4 + 2], boxes[q * 4 + 3]];
+    const x0 = Math.max(0, (cx - bw / 2) * W), y0 = Math.max(0, (cy - bh / 2) * H);
+    const x1 = Math.min(W, (cx + bw / 2) * W), y1 = Math.min(H, (cy + bh / 2) * H);
+    if (!(x1 - x0 >= 8 && y1 - y0 >= 8)) continue;
+    found.push({ box: { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) }, score,
+      label: best.name, asset_type: VPP_CLASSES[best.name].asset_type });
+  }
+  found.sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const d of found) {
+    const same = kept.filter((k) => k.label === d.label);
+    if (same.length < max && same.every((k) => iou(k.box, d.box) < 0.5)) kept.push(d);
+  }
+  return kept;
+}
+
+/** Which VPP classes the installed detector can report ([] when no detector is installed). */
+export async function detectorClasses() {
+  if (!(await hasDetector())) return [];
+  const m = await manifest();
+  return [...new Set(Object.values(m.logit_classes))].filter((n) => Object.hasOwn(VPP_CLASSES, n));
+}
+
 /** RGB planes, stretched to the model input and normalised as in training (manifest mean/std). */
 function inputPlanes(canvas, m) {
   const [h, w] = m.input;
@@ -97,6 +143,18 @@ function inputPlanes(canvas, m) {
  *   detector is installed or anything fails (the user then draws the box).
  */
 export async function detectPotholes(canvas) {
+  return run(canvas, decodeDetections);
+}
+
+/**
+ * Every real VPP class the detector knows (pothole, excavation barrier, dilapidated sidewalk).
+ * @returns {Promise<Array<{box, score, label, asset_type}>>} [] when no detector is installed.
+ */
+export async function detectAssets(canvas) {
+  return run(canvas, decodeAssets);
+}
+
+async function run(canvas, decode) {
   try {
     if (!(await hasDetector())) return [];
     const m = await manifest();
@@ -105,7 +163,7 @@ export async function detectPotholes(canvas) {
     const r = await runRawModel(CONFIG.DETECTOR_MODEL_DIR, { [m.input_name]: { data: inputPlanes(canvas, m), dims: [1, 3, h, w] } });
     const b = r.outputs[m.output_boxes], l = r.outputs[m.output_logits];
     if (!b || !l || b.dims.length !== 3 || b.dims[2] !== 4 || l.dims.length !== 3 || l.dims[1] !== b.dims[1]) return [];
-    return decodeDetections(b.data, l.data, b.dims[1], l.dims[2], m, canvas.width, canvas.height);
+    return decode(b.data, l.data, b.dims[1], l.dims[2], m, canvas.width, canvas.height);
   } catch (e) {
     console.warn('detector unavailable; manual box', e);
     return [];

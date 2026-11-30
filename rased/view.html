@@ -4,6 +4,7 @@
   <a class="toplink" href="#rased" data-sub="" aria-current="page">الفحص</a>
   <a class="toplink" href="#rased" data-sub="map">الخريطة</a>
   <a class="toplink" href="#rased" data-sub="closeout">إغلاق بلاغ</a>
+  <a class="toplink" href="#rased" data-sub="twin">التوأم الرقمي</a>
   <a class="toplink" href="#rased" data-sub="specs">المواصفات</a>
 </nav>
 
@@ -226,6 +227,7 @@
     <div class="agent-out" id="agentOut" hidden aria-live="polite">
       <p class="agent-decision" id="agentDecision"></p>
       <p id="agentText"></p>
+      <p class="muted" id="agentTwin" hidden></p>
       <p class="muted small" id="agentMeta"></p>
     </div>
   </section>
@@ -409,6 +411,35 @@
     </table>
   </div>
   <div class="row"><a class="btn ghost" href="#rased" data-sub="">رجوع إلى الفحص</a></div>
+</section>
+
+<section class="rview twin" id="twinView" aria-labelledby="h-twin" hidden>
+  <h1 class="h2" id="h-twin" tabindex="-1">التوأم الرقمي لطرق الأحساء</h1>
+  <p class="lede">سجل حالة لكل أصل من بيانات حقيقية فقط: شبكة OpenStreetMap، وبلاغات راصد بموقع حقيقي، والبيانات المفتوحة لأمانة الأحساء. ما لا تتوفر له بيانات يظهر «لا تتوفر بيانات بعد».</p>
+  <p class="muted small" id="twAsOf"></p>
+  <div class="tw-ctl tw-top">
+    <div class="field"><span class="tw-label" id="twTypeL">نوع الأصل</span>
+      <div class="seg" id="twType" role="group" aria-labelledby="twTypeL">
+        <button type="button" data-type="pavement" aria-pressed="true">رصف</button>
+        <button type="button" data-type="sidewalk" aria-pressed="false">رصيف</button>
+        <button type="button" data-type="excavation_barrier" aria-pressed="false">حواجز حفريات</button>
+      </div>
+    </div>
+    <div class="field"><label for="twMuni">البلدية</label><select id="twMuni"></select></div>
+    <div class="field"><label for="twSearch">ابحث باسم الشارع أو الحي</label><input id="twSearch" type="search" autocomplete="off"></div>
+    <div class="field"><span class="tw-label" aria-hidden="true">&nbsp;</span><button type="button" class="btn" id="twHere">المقطع عند موقعي</button></div>
+  </div>
+  <p class="muted small" id="twHereMsg" role="status"></p>
+  <div class="tw-area" id="twArea" aria-live="polite"><p class="muted">جارٍ تحميل التوأم…</p></div>
+  <div id="twList"></div>
+  <article class="tw-asset" id="twAsset" hidden aria-labelledby="twAssetH"></article>
+  <div class="tw-sec" id="twBudget"></div>
+  <div class="tw-sec" id="twModel"></div>
+  <div class="tw-sec" id="twObserve"></div>
+  <div class="tw-sec" id="twRegistry"></div>
+  <div class="tw-sec" id="twSources"></div>
+  <div class="row"><a class="btn ghost" href="#rased" data-sub="">رجوع إلى الفحص</a></div>
+  <div class="tw-print" id="twPrint" aria-hidden="true"></div>
 </section>
 
 <section class="specs" id="specs" aria-labelledby="h-specs">
