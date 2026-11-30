@@ -13,10 +13,11 @@ export function visibleAt(zoom) {
   return { cities: on('cities'), hoods: on('hoods'), streets: on('streets'), pois: on('pois'), poiNames: on('poiNames'), sidewalks: on('sidewalks') };
 }
 
-/** One bright sequential ramp (light → dark) for importance and for report counts. Checked for
-    adjacent-step separation under deutan/protan/tritan simulation (ΔE ≥ 9.7) and normal vision (≥ 15);
-    every line also gets a dark casing and a width by class, so colour is never the only cue. */
-export const RAMP = ['#FFF6C2', '#FFB52E', '#F7732A', '#D62F45', '#82196C'];
+/** One vivid warm sequential ramp (pale yellow → orange → red → crimson) for importance and report
+    counts, made to pop on the satellite imagery. Checked for adjacent-step separation under
+    deutan/protan/tritan simulation (ΔE ≥ 8.7) and normal vision (≥ 15); every line also gets a dark
+    casing, a glow and a width by class and importance, so colour is never the only cue. */
+export const RAMP = ['#FFFBB8', '#FFC20E', '#FF7A00', '#E51E43', '#93104A'];
 export const CASING = '#1B1410';
 const GREY = '#8A8378'; // neutral: no real data
 
@@ -89,13 +90,36 @@ export function hoodClass(count) {
   return cl.find((c) => count < c.max) || cl[cl.length - 1];
 }
 
-/** Line width: by OSM class (motorway … tertiary, footway), widened by importance, scaled by zoom. */
+/** Line width: by OSM class (motorway … tertiary, footway), widened by importance, scaled by zoom.
+    Main roads draw thick, local roads thin. */
 export function weightFor(clsIdx, zoom, importance = null) {
-  const base = [4.2, 3.9, 3.4, 2.9, 2.4, 1.8][clsIdx] ?? 2.4;
-  const imp = Number.isFinite(importance) ? 0.75 + 0.6 * Math.min(1, Math.max(0, importance / 100)) : 0.85;
+  const base = [5, 4.6, 3.8, 3, 2.2, 1.8][clsIdx] ?? 2.2;
+  const imp = Number.isFinite(importance) ? 0.7 + 0.7 * Math.min(1, Math.max(0, importance / 100)) : 0.85;
   const z = zoom >= 16 ? 1.45 : zoom >= 15 ? 1.25 : zoom <= 11 ? 0.7 : zoom <= 12 ? 0.85 : 1;
   return Math.round(base * imp * z * 10) / 10;
 }
+
+/** Municipality totals per quarter (hundreds to thousands): their own breaks on the same ramp. */
+export const MUNI_CLASSES = [
+  { key: 'm1', ar: '1–249', color: RAMP[0], max: 250 },
+  { key: 'm2', ar: '250–499', color: RAMP[1], max: 500 },
+  { key: 'm3', ar: '500–999', color: RAMP[2], max: 1000 },
+  { key: 'm4', ar: '1,000–1,999', color: RAMP[3], max: 2000 },
+  { key: 'm5', ar: '2,000 فأكثر', color: RAMP[4], max: Infinity },
+];
+export function muniClass(count) {
+  if (!Number.isFinite(count)) return NONE;
+  if (count < 1) return MODES.hoods.classes[0];
+  return MUNI_CLASSES.find((c) => count < c.max) || MUNI_CLASSES[MUNI_CLASSES.length - 1];
+}
+
+/** Circle diameter in pixels: area grows with the count (square root), within readable bounds. */
+export function circleSize(count, kind = 'hood') {
+  const n = Math.max(0, Number(count) || 0);
+  return kind === 'muni' ? Math.round(Math.min(78, 34 + Math.sqrt(n) * 0.75)) : Math.round(Math.min(56, 24 + Math.sqrt(n) * 2.2));
+}
+/** Text on a dark or light circle: dark text on the pale steps, white on the dark ones. */
+export const inkOn = (color) => ([RAMP[0], RAMP[1], RAMP[2]].includes(color) ? '#1B1410' : '#FFFFFF');
 
 /** The legend for a mode: its classes, then the neutral «no data» entry. */
 export function legend(mode) {
