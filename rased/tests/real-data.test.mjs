@@ -2,7 +2,7 @@
 // layer agrees with the Amanah's published totals, and nothing says «بلا اسم».
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { reportsAr } from '../js/real-page.js';
 
 const ES = new URL('../../', import.meta.url);
@@ -85,6 +85,17 @@ test('940 by neighbourhood: counts add up, nothing spread to streets, the match 
   assert.equal(HL.source_ar, 'المصدر: المنصة الوطنية للبيانات المفتوحة — أمانة الأحساء');
   assert.match(HL.attribution, /OpenStreetMap/);
   assert.ok(!('segments' in HL) && !HL.hoods.some((h) => 'streets' in h), 'reports are never assigned to streets');
+});
+
+test('simulated data files are gone; assets.csv keeps only real columns', () => {
+  for (const f of ['reports.csv', 'maintenance.csv', 'state_now.csv', 'panel.csv', 'pci_monthly.csv']) {
+    assert.ok(!existsSync(new URL(`data/${f}`, ES)), `data/${f} deleted`);
+  }
+  const head = readFileSync(new URL('data/assets.csv', ES), 'utf8').replace(/^﻿/, '').split(/\r?\n/)[0].split(',');
+  for (const c of ['age', 'gw_depth', 'traffic', 'material_test', 'compaction_test', 'installer', 'mix', 'base_mat', 'supplier']) assert.ok(!head.includes(c), c);
+  for (const c of ['asset_id', 'way_id', 'osm_name', 'cls', 'district', 'length_m', 'lat', 'lon', 'hood']) assert.ok(head.includes(c), c);
+  const gi = readFileSync(new URL('.gitignore', ES), 'utf8');
+  for (const f of ['reports.csv', 'maintenance.csv', 'state_now.csv', 'panel.csv', 'pci_monthly.csv']) assert.match(gi, new RegExp(`^data/${f.replace('.', '\\.')}$`, 'm'));
 });
 
 test('Arabic count nouns', () => {
