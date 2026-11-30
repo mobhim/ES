@@ -85,6 +85,14 @@ test('940 by neighbourhood: counts add up, nothing spread to streets, the match 
   assert.equal(HL.source_ar, 'المصدر: المنصة الوطنية للبيانات المفتوحة — أمانة الأحساء');
   assert.match(HL.attribution, /OpenStreetMap/);
   assert.ok(!('segments' in HL) && !HL.hoods.some((h) => 'streets' in h), 'reports are never assigned to streets');
+  // boundary-less neighbourhoods are drawn only at their municipality's centre: every such municipality has one
+  const noCentre = new Set(HL.muni_no_centre.map((x) => x.muni));
+  for (const m of new Set(HL.unmatched.map((h) => h.muni)).values()) {
+    if (!HL.munis[m]) continue;
+    assert.ok((Array.isArray(HL.muni_ll[m]) && HL.muni_ll[m].length === 2) || noCentre.has(m), `${m}: a real centre, or listed without one`);
+    if (HL.muni_ll[m]) assert.match(HL.muni_ll_source[m], /^(page|OpenStreetMap n\d+)$/, m);
+  }
+  assert.ok(HL.unmatched.every((h) => !('pt' in h) && !('rings' in h)), 'no invented location for an unmatched neighbourhood');
 });
 
 test('simulated data files are gone; assets.csv keeps only real columns', () => {

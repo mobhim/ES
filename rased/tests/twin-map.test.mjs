@@ -86,6 +86,18 @@ test('names: class and place, never «بلا اسم»; unnamed items grouped und
   assert.deepEqual(g.groups.map((x) => [x.place, x.list.length]), [['حي ب', 2], ['الأحساء', 1]]);
 });
 
+test('report circles: municipality classes, size grows with the count, readable text', () => {
+  assert.equal(C.muniClass(3059).key, 'm5');
+  assert.equal(C.muniClass(275).key, 'm2');
+  assert.equal(C.muniClass(0).key, 'h0');
+  assert.equal(C.muniClass(null), C.NONE);
+  assert.ok(C.circleSize(200) > C.circleSize(10) && C.circleSize(10) > C.circleSize(0));
+  assert.ok(C.circleSize(3000, 'muni') > C.circleSize(300, 'muni') && C.circleSize(1e6, 'muni') <= 78);
+  assert.equal(C.inkOn(C.RAMP[0]), '#1B1410');
+  assert.equal(C.inkOn(C.RAMP[4]), '#FFFFFF');
+  assert.ok(C.MUNI_CLASSES.every((c) => C.RAMP.includes(c.color)));
+});
+
 test('label collision keeps the more important label', () => {
   const show = C.cullLabels([{ key: 'street', prio: 3, box: [0, 0, 50, 10] }, { key: 'city', prio: 10, box: [20, 0, 80, 12] }, { key: 'far', prio: 1, box: [200, 200, 240, 210] }]);
   assert.deepEqual([...show].sort(), ['city', 'far']);
