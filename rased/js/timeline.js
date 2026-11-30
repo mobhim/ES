@@ -12,6 +12,7 @@ export function localPhases(s, { bandAr, confidenceAr }) {
   const isVoid = s.surfaceInfo?.cls === 'subsurface_void', patch = s.surface?.inPatch ? ' · داخل ترقيع سابق' : '';
   const bad = isVoid ? qBad.filter((c) => c.id !== 'view_angle') : qBad;
   const lowerBound = !!m?.max_depth_cm?.lowerBound;
+  const gated = !isVoid && !!s.gate && s.gate.hidden.length > 0;
   // «إعادة الحساب: تكبير ← تصحيح المنظور ← مقارنة» — the steps that actually ran, and the winner.
   const R = s.recalc;
   // Perspective is always corrected (one factor per angle); «منظر علوي» when the full bird's-eye
@@ -21,14 +22,16 @@ export function localPhases(s, { bandAr, confidenceAr }) {
   return [
     { phase: 'quality', state: bad.length ? 'attention' : 'done', detail: bad.length ? bad[0].warn_ar.split('.')[0] : 'الإضاءة والوضوح والتأطير مقبولة' },
     { phase: 'detect', state: 'done', detail: (isVoid ? 'تجويف تحت السطح · ' : '') + BOX_SOURCE_AR[s.boxSource || 'user'] + patch },
-    { phase: 'measure', state: isVoid || r.weakSignal || lowerBound ? 'attention' : 'done',
+    { phase: 'measure', state: isVoid || r.weakSignal || lowerBound || gated ? 'attention' : 'done',
       detail: (rc ? `${rc} · ` : '') + (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
         : r.weakSignal ? (s.recalc?.on ? 'لم يظهر منخفض واضح بأي طريقة' : 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر')
+          : gated && !s.gate.depth.shown ? 'العمق غير قابل للقياس من هذه الصورة'
+          : gated ? 'الطول والعرض غير قابلين للقياس من هذه الصورة'
           : lowerBound ? 'العمق حد أدنى: قاع الحفرة غير ظاهر'
             : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}`) },
     { phase: 'report', state: s.severity.band ? 'done' : 'attention',
       detail: isVoid ? 'عالية: فحص ميداني عاجل'
-        : s.severity.band ? `${bandAr(s.severity.band)} (تقديري)` : m ? 'بلا تصنيف' : 'أعد التصوير' },
+        : s.severity.band ? `${bandAr(s.severity.band)} (${s.severity.reason === 'area_only' ? 'من المساحة ونوع الضرر فقط' : 'تقديري'})` : m ? 'بلا تصنيف' : 'أعد التصوير' },
   ];
 }
 
