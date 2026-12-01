@@ -22,6 +22,7 @@ import { localPhases, agentPhases, renderTimeline } from './timeline.js';
 import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
 import { mountDetectorEval } from './detector-eval-view.js';
+import { purgeOld, deleteAll, noticeHtml, RETENTION_DAYS } from './device-privacy.js';
 
 const $ = (s) => document.querySelector(s);
 const STEPS = ['capture', 'analyze', 'review', 'send'];
@@ -124,7 +125,7 @@ async function takePhoto(file, demo = null, sensor = null) {
     const k = demo?.size ? p.canvas.width / demo.size.w : 1;
     const scaleBox = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     Object.assign(state, {
-      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, quality: p.quality, recalc: null, refMeasure: null,
+      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null,
       photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
       box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, ref: null,
       depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
@@ -274,7 +275,8 @@ function blurredNow() {
 
 function renderPrivacyNote() {
   const els = document.querySelectorAll('[data-privacy-note]');
-  const set = (t) => els.forEach((el) => { el.textContent = t; });
+  const ex = state.exif?.exif ? `كانت الصورة تحمل بيانات EXIF${state.exif.gps ? ' بينها موقع GPS' : ''} وأُزيلت كلها؛ لا يُحفظ إلا الموقع الذي تؤكده. ` : '';
+  const set = (t) => els.forEach((el) => { el.textContent = ex + t; });
   const p = state.privacy, n = state.blurBoxes.length;
   if (!p) {
     set('قبل أي تصدير أو إرسال تُقصّ الصورة حول الحفرة، وتُطمس داخلها الوجوه واللوحات وأي نص تلقائيًا قدر الإمكان؛ راجع الصورة وطمّس يدويًا ما فات.'
@@ -1425,7 +1427,22 @@ function showInstallHint() {
 }
 
 // ---------------------------------------------------------------- wiring
+/** Privacy minimum (audit F-21): cases older than the retention limit leave the device on start; the notice and its
+ *  delete button sit under the capture step's intro. */
+function mountPrivacy() {
+  try { purgeOld(localStorage); } catch { /* storage unavailable */ }
+  const lede = $('#s-capture .lede');
+  if (!lede || $('#privacyNotice')) return;
+  lede.insertAdjacentHTML('afterend', noticeHtml());
+  $('#deleteMyData').addEventListener('click', () => {
+    if (!confirm(`حذف كل حالات راصد وسجلاتها وصورها المصغّرة والأسماء ورمز الوصول من هذا الجهاز؟ لا يمكن التراجع. (الحذف التلقائي بعد ${RETENTION_DAYS} يومًا يبقى كما هو.)`)) return;
+    const gone = deleteAll(localStorage, sessionStorage);
+    $('#deleteMyDataMsg').textContent = gone.length ? `حُذف ${gone.length} نوعًا من البيانات من هذا الجهاز.` : 'لا بيانات محفوظة على هذا الجهاز.';
+  });
+}
+
 function init() {
+  mountPrivacy();
   mountDetectorEval($('#specs'));
   stage.canvas = $('#stageCanvas');
   stage.ctx = stage.canvas.getContext('2d', { willReadFrequently: true });

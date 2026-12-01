@@ -1,6 +1,7 @@
 // Photo intake on the device: type check by magic bytes, size and pixel limits read from
 // the file header before decoding, decode with orientation, redraw into a working canvas
 // (which drops all metadata), and capture-quality checks.
+import { exifInfo } from './device-privacy.js';
 import { CONFIG } from './config.js';
 
 export class CaptureError extends Error {
@@ -97,7 +98,9 @@ export async function loadPhoto(file) {
   }
   bitmap.close();
   const sha256 = await sha256Hex(await file.arrayBuffer());
-  return { canvas, full, original, sha256, quality: assessQuality(canvas) };
+  // Only whether the file carried EXIF / GPS (to tell the inspector it was removed); the values are never read or kept.
+  const exif = exifInfo(head);
+  return { canvas, full, original, sha256, exif, quality: assessQuality(canvas) };
 }
 
 /** Capture-quality checks. Each warning names the problem and the retake. */
