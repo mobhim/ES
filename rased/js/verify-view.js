@@ -48,13 +48,14 @@ async function push(rec) {
 
 function recordTable(rec) {
   const m = rec.measure, s = rec.segment;
-  const mf = (f) => (f?.value ? `${f.method || '—'} · ثقة ${f.confidence ?? '—'}` : '');
+  const mf = (f) => (f?.value ? `${f.error_cm != null ? `(± ${f.error_cm}) · ` : ''}${f.method || '—'} · ثقة ${f.confidence ?? '—'}` : '');
   const rows = [
     ['رقم الحالة', rec.case_id], ['الحالة', CR.STATUS_AR[rec.status]],
     ['المقطع (OpenStreetMap)', s ? (s.matched ? `${s.name || '—'} · ⁦${s.osm_way || s.segment_id}⁩` : s.flag_ar) : `${NO_DATA}: التوأم غير محمّل عند الحفظ`],
     ['مطابقة الموقع', s ? `${s.method_ar} · المسافة ${s.distance_m ?? '—'} م · الحد ${s.threshold_m} م · ${s.flag_ar}` : '—'],
     ['الإحداثيات ودقة GPS', `⁦${rec.location.lat.toFixed(6)}, ${rec.location.lon.toFixed(6)}⁩ · ${rec.location.accuracy_m != null ? `دقة نحو ${rec.location.accuracy_m} م` : 'الدقة غير مسجّلة'}`],
     ['نوع الضرر والخطورة', `${rec.damage.type}${rec.damage.severity ? ` · ${rec.damage.severity}` : ''}${rec.damage.inside_earlier_patch ? ' · داخل ترقيع سابق' : ''}`],
+    ['مستوى الدقة', m.tier === 'advanced' ? 'متقدم: قياس بمرجع في الصورة' : 'أساسي: تقدير من صورة واحدة بلا مرجع'],
     ['الطول', `${fmtV(m.length_cm, 'سم')} ${mf(m.length_cm)}`], ['العرض', `${fmtV(m.width_cm, 'سم')} ${mf(m.width_cm)}`], ['العمق', `${fmtV(m.depth_cm, 'سم')} ${mf(m.depth_cm)}`],
     ['صورة قبل الإصلاح', rec.before_photo.sha256 ? `على الجهاز · ⁦sha256 ${rec.before_photo.sha256.slice(0, 16)}…⁩` : 'على الجهاز'],
     ['الإجراء الموصى به', rec.recommended_action?.ar || '—'],

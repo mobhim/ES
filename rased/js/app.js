@@ -123,7 +123,7 @@ async function takePhoto(file, demo = null, sensor = null) {
     const k = demo?.size ? p.canvas.width / demo.size.w : 1;
     const scaleBox = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     Object.assign(state, {
-      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, quality: p.quality, recalc: null,
+      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, quality: p.quality, recalc: null, refMeasure: null,
       photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
       box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, ref: null,
       depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
@@ -894,7 +894,44 @@ function damageAr(r) {
   return state.surface?.inPatch ? `${base} · داخل ترقيع سابق` : base;
 }
 
+/**
+ * «قياس بمرجع في الصورة» under the measurements (advanced tier): an A4 sheet or a ruler the inspector placed in the frame,
+ * tapped in js/reference-view.js. The result is kept beside Rased's own estimate, never mixed into it, and goes into the
+ * saved case record with its method, error and confidence. No reference → nothing here, and depth stays not measurable.
+ */
+function mountReferenceBox() {
+  const dl = $('#metrics'); if (!dl) return;
+  let box = $('#refBox');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'refBox'; box.className = 'refbox';
+    dl.after(box);
+  }
+  const r = state.refMeasure;
+  const p = (t, cls) => { const x = document.createElement('p'); if (cls) x.className = cls; x.textContent = t; return x; };
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.id = 'refOpen';
+  btn.textContent = r ? 'عدّل القياس بالمرجع' : 'قياس بمرجع في الصورة (ورقة A4 أو مسطرة)';
+  btn.addEventListener('click', async () => {
+    const [{ openReference }] = await Promise.all([import('./reference-view.js')]);
+    const out = await openReference(state.photo, state.refMeasure);
+    if (!out) return;
+    state.refMeasure = out;
+    const f = (x) => (x ? `${x.value[1]} سم (± ${x.error_cm})` : 'غير مقيس');
+    auditEdit('reference', `قاس المفتّش بمرجع في الصورة — الطول ${f(out.length_cm)}، العرض ${f(out.width_cm)}، العمق ${f(out.depth_cm)}`);
+    mountReferenceBox();
+  });
+  const kids = [p('المستوى المتقدم: قياس بمرجع', 'refbox-h')];
+  if (!r) kids.push(p('ضع ورقة A4 أو مسطرة بجانب الحفرة قبل التصوير، ثم انقر زواياها هنا: يُحسب الطول والعرض بالسنتيمتر مع تقدير الخطأ. العمق يُقاس فقط بمسطرة قائمة داخل الحفرة؛ بلا مرجع يبقى «غير قابل للقياس».', 'muted small'));
+  else {
+    const row = (label, x) => p(`${label}: ${x ? `${x.value[1]} سم (± ${x.error_cm}) · ${x.method} · ثقة ${x.confidence}` : 'غير قابل للقياس من هذه الصورة'}`);
+    kids.push(row('الطول', r.length_cm), row('العرض', r.width_cm), row('العمق', r.depth_cm), ...r.warnings_ar.map((w) => p(w, 'small refbox-warn')),
+      p('يُحفظ هذا القياس في سجل الحالة بطريقته وثقته، إلى جانب تقدير راصد لا بدلًا منه.', 'muted small'));
+  }
+  kids.push(btn);
+  box.replaceChildren(...kids);
+}
+
 async function renderReview() {
+  queueMicrotask(mountReferenceBox);
   const r = state.result, m = state.metrics, sev = state.severity, s = state.scale;
 
   // 3D.
@@ -1620,8 +1657,13 @@ async function saveReport() {
     measure: (() => {
       const hid = (k) => !m || isVoid() || !!state.gate?.hidden.includes(k) || (k === 'max_depth_cm' && !!m.max_depth_cm?.lowerBound);
       const method = state.scale ? scaleSourceAr(state.scale) : null, conf = state.scale?.confidence;
-      return { length_cm: measureField(m?.length_cm, hid('length_cm'), method, conf, 0), width_cm: measureField(m?.width_cm, hid('width_cm'), method, conf, 0),
+      const est = { length_cm: measureField(m?.length_cm, hid('length_cm'), method, conf, 0), width_cm: measureField(m?.width_cm, hid('width_cm'), method, conf, 0),
         depth_cm: measureField(m?.max_depth_cm, hid('max_depth_cm'), method, conf, 1) };
+      // A reference object in the frame (js/reference-scale.js) replaces the estimate for the numbers it measured,
+      // each with its own method, error and confidence; Rased's estimate is kept beside it for comparison.
+      const ref = state.refMeasure, pick = (k) => (ref?.[k] ? { value: ref[k].value, method: ref[k].method, confidence: ref[k].confidence, error_cm: ref[k].error_cm, note_ar: null } : null);
+      return ref ? { length_cm: pick('length_cm') || est.length_cm, width_cm: pick('width_cm') || est.width_cm, depth_cm: pick('depth_cm') || est.depth_cm,
+        tier: 'advanced', reference: ref.reference, depth_reference: ref.depth_reference, rased_estimate: est } : { ...est, tier: 'basic' };
     })(),
   };
   const { saveMyReport, saveCard } = await import('./device-store.js');
