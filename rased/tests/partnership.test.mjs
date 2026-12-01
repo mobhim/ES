@@ -13,7 +13,7 @@ const page = readFileSync(new URL('rased/js/real-page.js', ES), 'utf8');
 
 test('partnership path: Baladi first, the Amanah registers, SAHOOD adds, …, the maintenance record returns and SAHOOD learns', () => {
   assert.equal(PARTNERSHIP.length, 9);
-  assert.deepEqual(PARTNERSHIP.map((s) => s[0]), ['بلدي', 'الأمانة تسجّل البلاغ', 'صاهود يضيف', 'البلدية', 'المقاول', 'الإصلاح', 'الإغلاق', 'سجل الصيانة يعود لصاهود', 'صاهود يتعلّم ويتنبأ']);
+  assert.deepEqual(PARTNERSHIP.map((s) => s[0]), ['بلدي', 'الأمانة تسجّل البلاغ', 'صاهود يضيف', 'البلدية', 'المقاول', 'الإصلاح', 'الإغلاق', 'سجل الصيانة يعود لصاهود', 'صاهود يعيد الحساب مع كل ربع']);
   assert.match(PARTNERSHIP[1][1], /نسخة في صاهود/);
   assert.match(PARTNERSHIP[2][1], /التكرار والأولوية والسبب المحتمل/);
   // the two steps that need the Amanah's export say so; nothing the Amanah already does is claimed by SAHOOD
@@ -59,7 +59,7 @@ test('printable summary: built from the data files, tagged, with the partnership
     fc.classes.lighting.backtest.published.mae.toFixed(1), pc(al.rule_backtest.road.probability.precision), pc(al.rule_backtest.road.surge.precision), pc(al.rule_backtest.lighting.chronic.precision), n(ind.classes.roads.closure.p90_days)]) assert.ok(summary.includes(v), v);
   for (const tag of ['بيانات حقيقية', 'تحليل', 'مخطط له']) assert.ok(summary.includes(`<span class="tag">${tag}</span>`), tag);
   assert.ok(!/من تنبيهات الطرق كانت صحيحة/.test(summary), 'no single precision applied to all alerts');
-  assert.match(summary, /بلدي ← الأمانة تسجّل البلاغ ونسخة منه في صاهود ← صاهود يضيف التكرار والأولوية والسبب المحتمل ← البلدية ← المقاول ← الإصلاح ← الإغلاق ← سجل الصيانة يعود لصاهود ← صاهود يتعلّم ويتنبأ/);
+  assert.match(summary, /بلدي ← الأمانة تسجّل البلاغ ونسخة منه في صاهود ← صاهود يضيف التكرار والأولوية والسبب المحتمل ← البلدية ← المقاول ← الإصلاح ← الإغلاق ← سجل الصيانة يعود لصاهود ← صاهود يعيد الحساب مع كل ربع/);
   assert.match(summary, /لا يستبدل بلدي ولا أنظمة الأمانة/); assert.match(summary, /ملفات يومية أو أسبوعية أولًا، ثم ربطًا آليًا \(API\) لاحقًا/);
   assert.match(summary, /لا يُدَّعى تحسّن قبل قياسه/); assert.match(summary, /لا تُنشأ أسماء مقاولين/);
   assert.ok(!/244 حياً|يتفوق قليلاً/.test(summary), 'the old model sentence is gone');
