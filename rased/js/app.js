@@ -1517,6 +1517,8 @@ function init() {
   setStep('capture', false);
   if (DEMO_SAFE) startDemoSafe();
   document.documentElement.dataset.ready = '1';
+  // A task sent from an early alert (js/dispatch.js): shown above the capture step, and again whenever Rased is reopened.
+  import('./dispatch.js').then((d) => { d.mountBanner(); addEventListener('hashchange', () => d.mountBanner()); }).catch(() => {});
 }
 
 // ---------------------------------------------------------------- views (#map, #closeout)
@@ -1603,6 +1605,7 @@ async function saveReport() {
     // Only a real GPS fix may enter the digital twin; the demo spot never does.
     location_source: loc.demo ? 'demo' : 'gps', demo_location: !!loc.demo,
     approval: 'pending', // «بانتظار الاعتماد» until an inspector marks it «معتمد» on the SAHOOD risk map
+    dispatch: await import('./dispatch.js').then((d) => d.taskLink()).catch(() => null), // the early alert that sent the inspector, if any
     inspector: name, accuracy_m: loc.accuracy_m ?? null,
     // What the PDF prints later from the saved card (js/report-pdf.js): the same words as the card, nothing new.
     texts: pdfTexts(), agent_pdf: agentForPdf(),

@@ -21,7 +21,7 @@ import * as CA from './causes.js';
 
 const ROOT = new URL('../', import.meta.url); // …/rased/
 const BASE_KEY = 'sahood.twin.basemap.v2'; // v2: satellite is the default (a remembered choice is kept)
-let M = null, D = null, LY = null, HL = null, FC = null, FCALL = null;
+let M = null, D = null, LY = null, HL = null, FC = null, FCALL = null, ALERTS = null;
 const hoody = () => S.mode === 'hoods' || S.mode === 'forecast';
 const S = { on: true, labels: true, mode: C.DEFAULT_MODE, quarter: 5, base: 'imagery', fill: true, circles: true,
   pois: { school: true, hospital: true, market: true, mosque: true } };
@@ -85,6 +85,7 @@ export async function mount(LM) {
   [LY, HL] = await Promise.all([get('map-layer.json'), get('hoods-940.json')]);
   // next-quarter forecast per neighbourhood (ES-rased scripts/forecast/build_forecast.py, real 940 data); optional
   try { const r = await T.fetchRetry(new URL('../data/real/forecast-940.json', ROOT), { cache: 'no-cache' }); FC = r.ok ? await r.json() : null; } catch { FC = null; }
+  try { const r = await T.fetchRetry(new URL('../data/real/alerts-940.json', ROOT), { cache: 'no-cache' }); ALERTS = r.ok ? await r.json() : null; } catch { ALERTS = null; }
   // FCALL is the whole file (roads at the top level, lighting and sidewalks under `classes`); FC is the class the map colours by
   FCALL = FC;
   for (const d of FCALL ? [FCALL, ...Object.values(FCALL.classes || {})] : []) d.byK = new Map(d.hoods_list.filter((x) => x.k != null).map((x) => [x.k, x]));
@@ -647,10 +648,20 @@ function sidewalkBlock(doc, h) {
     el('p', { class: 'twm-fc-line', text: f ? `${fmt(f.q[0])} في الربع الأول و${fmt(f.q[1])} في الربع الثاني 2026؛ متوسطهما ${f.pred} — ثقة منخفضة، بلا نطاق.` : 'لا بلاغات أرصفة مسجّلة لهذا الحي في 2026.' }),
     el('p', { class: 'muted small', text: doc.verdict_ar }));
 }
+/** Early alerts raised for this neighbourhood (data/real/alerts-940.json): why, and the suggested preventive action. */
+function alertBlock(h) {
+  const mine = (ALERTS?.alerts || []).filter((a) => a.k === h.k);
+  if (!mine.length) return null;
+  return el('div', { class: 'twm-alerts' }, mine.map((a) => el('div', { class: `twm-alert l-${a.level}`, 'data-class': a.class },
+    el('p', {}, el('b', { text: `تنبيه مبكر (${a.level_ar}) — ${a.class_ar}` })),
+    el('ul', { class: 'small' }, a.triggers.map((t) => el('li', { text: t.ar }))),
+    el('p', { class: 'small', text: `الإجراء الوقائي المقترح: ${a.action.ar}` }))),
+    el('p', { class: 'muted small', text: ALERTS.disclaimer_ar }));
+}
 /** The neighbourhood's next-quarter forecast for the three asset classes. */
 function forecastSection(h) {
   if (!FCALL) return null;
-  return el('section', { class: 'tw-sec twm-fc' }, el('h3', { class: 'h3', text: `توقع ${FCALL.target_ar}` }),
+  return el('section', { class: 'tw-sec twm-fc' }, el('h3', { class: 'h3', text: `توقع ${FCALL.target_ar}` }), alertBlock(h),
     fcBlock(FCALL, h), FCALL.classes?.lighting ? fcBlock(FCALL.classes.lighting, h) : null, FCALL.classes?.sidewalk ? sidewalkBlock(FCALL.classes.sidewalk, h) : null);
 }
 

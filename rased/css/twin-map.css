@@ -179,3 +179,8 @@
 
 .twm-pattern { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .twm-pc-light { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+
+/* early alerts in the neighbourhood card */
+.twm-alert { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid #E0B45A; background: #FFF4DC; color: #2A1F17; }
+.twm-alert.l-high { border-color: #B3261E; background: #FDECEC; }
+.twm-alert p { margin: 0 0 4px; } .twm-alert ul { margin: 0 0 6px; padding-inline-start: 18px; line-height: 1.8; }
