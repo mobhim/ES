@@ -234,6 +234,27 @@ function wireDp() {
   addEventListener('twinmap:ready', dp);
 }
 
+/**
+ * «السبب المحتمل حسب الحي» on «لماذا تتكرر؟»: how many neighbourhoods each rule points to first, then the
+ * neighbourhoods with most road reports and their probable cause, confidence and first piece of evidence
+ * (data/real/causes-940.json, ES-rased scripts/forecast/build_causes.py). A probable cause, never a diagnosis.
+ */
+export function causesHtml(doc, linkOf = () => null) {
+  const t = doc.first_cause_tally, n = (k) => (t[k] ? t[k].low + t[k].medium : 0), med = (k) => (t[k] ? t[k].medium : 0);
+  const keys = ['excavation_reinstatement', 'water_drainage', 'recurrence_after_repair', 'unknown'];
+  const rows = doc.hoods_list.slice(0, 12);
+  return `<h2>السبب المحتمل حسب الحي</h2>
+    <p class="sub">قواعد معلنة على بلاغات 940 وتصاريح الحفريات (${esc(doc.period_ar)}) تعطي لكل حي سببًا محتملًا مع دليله ودرجة ثقة وما يلزم لتأكيده. ${esc(doc.disclaimer_ar)}</p>
+    <div class="sh-tally">${keys.map((k) => `<div><b>${fmt(n(k))}</b>${esc(doc.cause_ar[k])}${med(k) ? `<span class="sh-dim">منها ${fmt(med(k))} بثقة متوسطة</span>` : ''}</div>`).join('')}</div>
+    <p class="sh-dim">عدد الأحياء حسب سببها المحتمل الأول، من ${fmt(doc.hoods)} حيًا فيها بلاغات طرق في الفترة. «غير معروف» يعني أن البيانات المفتوحة لا تكفي للترجيح. لا ثقة «عالية» من البيانات المفتوحة وحدها.</p>
+    <div class="tw"><table><thead><tr><th>الحي</th><th>بلاغات الطرق</th><th>السبب المحتمل</th><th>الثقة</th><th>يلزم للتأكيد</th></tr></thead><tbody>${rows.map((h) => {
+      const c = h.causes[0], k = linkOf(h);
+      return `<tr><td>${k != null ? `<a class="more" href="#map" data-pc-hood="${k}">${esc(h.h)}</a>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${fmt(h.road_h1_2026)}</td>
+        <td>${esc(c.ar)}<span class="sh-ev">${esc(c.evidence[0].ar)}</span></td><td><span class="pc-conf c-${c.conf}">${esc(c.conf_ar)}</span></td><td>${esc(c.needs[0])}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    <p class="sh-dim">البطاقة الكاملة لكل حي (كل الأسباب المحتملة وأدلتها) في بطاقته على <a class="more" href="#map">خريطة المخاطر</a>. حدود القواعد إعداد سياسة يعتمده المهندس.</p>`;
+}
+
 // ---------------------------------------------------------------- لماذا تتكرر؟ (root causes)
 function causes() {
   if (!O) return;
@@ -253,6 +274,21 @@ function causes() {
     drop(ex.querySelector('.am-pick')); // the recommendation is the «الامتثال» card on the home screen
     const c = ex.querySelector('.am-cite');
     if (c) c.textContent = c.textContent.split('المصدر:')[0].trim(); // one source line per page (below)
+  }
+  // probable cause per neighbourhood: one section on this page, filled when its JSON arrives; removed if it cannot load
+  const v = $('#v-causes');
+  if (v && !$('#shCauses')) {
+    const sec = document.createElement('div'); sec.className = 'sec sh-about'; sec.id = 'shCauses';
+    sec.innerHTML = '<p class="sub">جارٍ تحميل الأسباب المحتملة…</p>';
+    (ex || $('#cBars')?.closest('.sec') || v.lastElementChild).after(sec);
+    loadJSON(new URL('../../data/real/causes-940.json', import.meta.url).href)
+      .then((doc) => { sec.innerHTML = causesHtml(doc, (h) => h.k); })
+      .catch(() => drop(sec));
+    sec.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-pc-hood]'); if (!a) return;
+      const k = Number(a.dataset.pcHood), open = () => window.__twinMap?.openHood(k);
+      if (window.__twinMap) setTimeout(open, 400); else addEventListener('twinmap:ready', () => setTimeout(open, 400), { once: true });
+    });
   }
   srcline('causes', S_940);
 }

@@ -4,6 +4,7 @@
 // «لا تتوفر بيانات بعد» and what would be needed. Numbers come from js/twin-engine.js, the same
 // engine the agent runs on the server (parity-tested).
 import * as E from './twin-engine.js';
+import * as CA from './causes.js';
 
 const BASE = new URL('../twin/v1/', import.meta.url);
 const KEY_REPORTS = 'rased.reports.v1', KEY_REPAIRS = 'rased.twin.repairs.v1';
@@ -365,13 +366,21 @@ export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBo
   const hoodB = block('بلاغات الحي (940)', el('p', { class: 'muted small', text: 'جارٍ التحميل…' }));
   hoodReports(a).then((h) => hoodB.replaceChildren(hoodB.firstChild, ...h)).catch(() => hoodB.replaceChildren(hoodB.firstChild, none('تعذّر تحميل بلاغات الأحياء.')));
   hist.querySelector('h3').textContent = 'التغيّرات من بلاغات راصد';
+  // Probable cause (rule-based, never certain): the segment's own Rased evidence with its neighbourhood's open-data card.
+  const pcB = block('السبب المحتمل', el('p', { class: 'muted small', text: 'جارٍ التحميل…' }));
+  pcB.classList.add('tw-pc');
+  CA.loadCauses().then((doc) => {
+    const pc = CA.probableCause(st.root_causes, CA.hoodCardOf(doc, a.muni, a.hood));
+    const d = el('div', { class: 'pc-card' }); d.innerHTML = CA.cardHtml(pc, doc.period_ar);
+    pcB.replaceChildren(pcB.firstChild, d);
+  }).catch(() => pcB.replaceChildren(pcB.firstChild, none('تعذّر تحميل بطاقات الأسباب المحتملة.')));
 
   // The card keeps only: the name, the importance and why, the neighbourhood's real reports, and the change
   // flags from real Rased reports. The priority, causes, contractors, repairs, repair window, «ماذا لو» and the
   // PCI/engineering details stay in the code (and in the evidence report) but are not shown (owner, 2026-12-01).
   void priB; void causes; void contr; void repairs; void win; void scen; void tech;
   box.hidden = false;
-  box.replaceChildren(head, summary, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, hoodB, hist), actions);
+  box.replaceChildren(head, summary, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, hoodB, pcB, hist), actions);
   if (mapBox) drawMap(mapBox, a, st);
   return st;
 }
