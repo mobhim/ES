@@ -143,3 +143,8 @@
 .sh-fc .sh-warn { margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: #FFF4DC; border: 1px solid #E0B45A; font-size: 14px; line-height: 1.8; }
 #shCentral .sh-empty td { color: var(--ink-2, #5B5141); }
 #shCentral .sh-zero { font-weight: 600; }
+
+/* «لماذا تتكرر؟»: patterns, climate and the cause table are three blocks of one section */
+#shCauses .sh-block { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line, #E4DAC6); }
+#shCauses tr.on td { font-weight: 600; background: var(--sh-surface-2, #F6F1E8); }
+#shCauses .pc-conf.c-wait { color: #5B5141; background: transparent; border-style: dashed; }

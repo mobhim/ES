@@ -34,6 +34,18 @@
     ],
     "hood_in_open_data": false,
     "hood": null,
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -119,6 +131,18 @@
      "h": "حي للاختبار",
      "road_h1_2026": 40
     },
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -156,6 +180,18 @@
     ],
     "hood_in_open_data": false,
     "hood": null,
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -250,6 +286,18 @@
      "h": "حي للاختبار",
      "road_h1_2026": 40
     },
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -318,6 +366,18 @@
      "h": "حي للاختبار",
      "road_h1_2026": 40
     },
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -356,7 +416,7 @@
     "available": true,
     "kind": "rule_based",
     "probable": "water_drainage",
-    "probable_ar": "مياه وتصريف",
+    "probable_ar": "مياه وأمطار وتصريف",
     "confidence": "low",
     "confidence_ar": "منخفضة",
     "causes": [
@@ -377,7 +437,7 @@
         "ar": "الأصل أخفض من محيطه بـ3.5 م"
        }
       ],
-      "ar": "مياه وتصريف",
+      "ar": "مياه وأمطار وتصريف",
       "conf_ar": "منخفضة",
       "needs": [
        "خريطة شبكة التصريف ونقاط تجمع المياه",
@@ -391,6 +451,18 @@
      "h": "حي للاختبار",
      "road_h1_2026": 40
     },
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -471,6 +543,18 @@
      "h": "حي للاختبار",
      "road_h1_2026": 40
     },
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -525,6 +609,18 @@
     ],
     "hood_in_open_data": false,
     "hood": null,
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -626,6 +722,18 @@
      "h": "حي للاختبار",
      "road_h1_2026": 40
     },
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   },
@@ -744,7 +852,7 @@
     "available": true,
     "kind": "rule_based",
     "probable": "water_drainage",
-    "probable_ar": "مياه وتصريف",
+    "probable_ar": "مياه وأمطار وتصريف",
     "confidence": "medium",
     "confidence_ar": "متوسطة",
     "causes": [
@@ -774,7 +882,7 @@
         "ar": "الأصل أخفض من محيطه بـ3.5 م"
        }
       ],
-      "ar": "مياه وتصريف",
+      "ar": "مياه وأمطار وتصريف",
       "conf_ar": "متوسطة",
       "needs": [
        "خريطة شبكة التصريف ونقاط تجمع المياه",
@@ -867,6 +975,18 @@
      "h": "حي للاختبار",
      "road_h1_2026": 40
     },
+    "needs_records": [
+     {
+      "key": "material_quality",
+      "ar": "جودة المواد",
+      "status_ar": "تحتاج سجلات الصيانة"
+     },
+     {
+      "key": "contractor_performance",
+      "ar": "أداء المقاول",
+      "status_ar": "تحتاج سجلات الصيانة"
+     }
+    ],
     "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
    }
   }

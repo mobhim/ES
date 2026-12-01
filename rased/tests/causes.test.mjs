@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as CA from '../js/causes.js';
-import { causesHtml } from '../js/real-page.js';
+import { causesHtml, patternsHtml, climateHtml } from '../js/real-page.js';
 
 const ES = new URL('../../', import.meta.url);
 const DOC = JSON.parse(readFileSync(new URL('data/real/causes-940.json', ES), 'utf8'));
@@ -32,7 +32,7 @@ test('neighbourhood cards: evidence, confidence and the data needed, for every n
     for (const c of h.causes) {
       assert.ok(KEYS.includes(c.key) && ['low', 'medium'].includes(c.conf), `${h.h} ${c.key}`);
       assert.ok(c.evidence.length && c.needs.length);
-      if (c.key === 'water_drainage') assert.match(c.evidence[0].ar, /مغمورة بالمياه/);
+      if (c.key === 'water_drainage') assert.match(c.evidence.map((e) => e.ar).join(' '), /مغمورة بالمياه|ضعف مستوى الأشهر المجاورة/);
     }
     if (h.k != null) assert.equal(HL.hoods[h.k].osm, h.osm);
   }
@@ -55,10 +55,37 @@ test('card HTML: probable cause, confidence, evidence with its level, data to co
   assert.equal(CA.hoodCardOf(DOC, ...key.split('|')), DOC.hoods_list[i]);
 });
 
+test('recurring patterns: chronic neighbourhoods per class, from the file', () => {
+  const h = patternsHtml(DOC, (x) => x.k);
+  for (const s of ['road', 'lighting']) assert.ok(h.includes(`<b>${DOC.patterns[s].chronic}</b>`), s);
+  assert.match(h, /الأنماط المتكررة/); assert.match(h, /لا إثبات أن الضرر نفسه عاد/);
+  assert.equal((h.match(/<tr><td>/g) || []).length, DOC.patterns.road.top.length + DOC.patterns.lighting.top.length);
+  for (const x of DOC.hoods_list) for (const s of ['road', 'lighting']) assert.equal(x.pattern[s].chronic, x.pattern[s].quarters_in_top20 >= 4);
+});
+
+test('climate: a named source, the findings as measured (also where there is no relation), eighteen months', () => {
+  const c = DOC.climate, h = climateHtml(DOC);
+  assert.match(c.source_ar, /Open-Meteo/); assert.equal(c.months.length, 18);
+  assert.ok(c.relation.flood.spearman_rain > 0.5 && Math.abs(c.relation.road.spearman_rain) < 0.3);
+  assert.match(h, /لا ترتبط بالمطر شهريًا/); assert.match(h, /وليست سببًا مثبتًا لحي بعينه/);
+  assert.equal((h.match(/<tr[^>]*><td>/g) || []).length, 18);
+  assert.equal((h.match(/<tr class="on">/g) || []).length, c.wet_months.length);
+});
+
+test('needs-records causes are never stated as a cause; the card lists them as waiting', () => {
+  const pc = CA.probableCause(null, DOC.hoods_list[0]);
+  assert.deepEqual(pc.needs_records.map((x) => x.key), ['material_quality', 'contractor_performance']);
+  const html = CA.cardHtml(pc, DOC.period_ar);
+  assert.equal((html.match(/تحتاج سجلات الصيانة/g) || []).length, 2);
+  assert.ok(!pc.causes.some((c) => ['material_quality', 'contractor_performance'].includes(c.key)));
+});
+
 test('«لماذا تتكرر؟»: the tally and the top neighbourhoods, as probable causes', () => {
   const html = causesHtml(DOC, (h) => h.k);
   assert.match(html, /السبب المحتمل حسب الحي/);
-  assert.equal((html.match(/<tr><td>/g) || []).length, 12);
+  assert.equal((html.split('id="shNeedsRecords"')[0].match(/<tr><td>/g) || []).length, 12);
+  assert.equal((html.match(/تحتاج سجلات الصيانة/g) || []).length, 2, 'material quality and contractor performance wait for maintenance records');
+  assert.match(html, /لا تُنشأ أسماء مقاولين/);
   assert.match(html, /وليس تشخيصًا/);
   const t = DOC.first_cause_tally.excavation_reinstatement;
   assert.ok(html.includes(`<b>${t.low + t.medium}</b>`));
