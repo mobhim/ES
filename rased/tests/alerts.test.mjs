@@ -54,7 +54,7 @@ test('each alert rule is tested on its own on quarters outside training, against
   for (const cls of ['road', 'lighting']) {
     const r = docs[cls].backtest.alert_rule;
     assert.equal(r.min_probability, AL.rules.hotspot.min_probability);
-    assert.ok(r.precision > 0.5 && r.precision <= 1 && r.recall > 0 && r.recall < 1 && r.per_quarter.length === 3);
+    assert.ok(r.precision > 0.5 && r.precision <= 1 && r.recall > 0 && r.recall < 1 && r.per_quarter.length === docs[cls].backtest.quarters.length);
     // a stricter threshold gives fewer, surer alerts
     assert.ok(r.by_threshold['0.8'].precision >= r.by_threshold['0.5'].precision && r.by_threshold['0.8'].recall <= r.by_threshold['0.5'].recall);
     const rb = AL.rule_backtest[cls];
@@ -75,6 +75,7 @@ test('each alert rule is tested on its own on quarters outside training, against
   // nothing in the recommendations or the allocation comes from the watch list
   assert.equal(AL.allocation.rows.reduce((s, t) => s + t.high + t.medium, 0), AL.total);
   assert.match(AL.disclaimer_ar, /وليس تأكيدًا لوجود ضرر/);
+  assert.equal(AL.issued, FC.issued); assert.equal(AL.data_cutoff, FC.data_cutoff); assert.equal(AL.target, FC.target);
   assert.match(AL.no_alerts_ar.sidewalk, /لا تنبيهات للأرصفة/);
 });
 
@@ -97,6 +98,7 @@ test('overview: counts, a class filter, the reasons, the action, the tested rule
   assert.match(all, /لم تتفوّق: لا تُصدر تنبيهًا/);
   if (AL.watch_total) assert.match(all, /أنماط غير مثبتة للمراقبة/);
   assert.match(all, /إعداد سياسة يعتمده المهندس/);
+  assert.ok(all.includes(AL.issue_ar), 'the alerts say when they were issued, up to which date, and which quarter');
 });
 
 test('dispatch: the task links a saved report, and its case record, to the alert that sent the inspector', () => {
