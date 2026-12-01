@@ -582,7 +582,7 @@ export const CLAIMS = [
   // why does it recur?
   ['#v-causes .sec:has(#cBars)', 'real'], ['#excSec', 'real'], ['#shPatterns', 'analysis'], ['#shClimate', 'analysis'], ['#shCauseTable', 'analysis'],
   // about
-  ['#v-about .am-hero, #v-about .sec:has(.am-hero)', 'real'], ['#shPartnership', 'planned'], ['#shTrack', 'analysis'], ['#shBaseline', 'real'], ['#shToday', 'analysis'], ['#shToday .sh-now', 'analysis'], ['#shToday .sh-next', 'planned'],
+  ['#v-about .am-hero, #v-about .sec:has(.am-hero)', 'real'], ['#shPartnership', 'planned'], ['#shPromises', 'analysis'], ['#shTrack', 'analysis'], ['#shBaseline', 'real'], ['#shToday', 'analysis'], ['#shToday .sh-now', 'analysis'], ['#shToday .sh-next', 'planned'],
   ['#shGovern', 'real'], ['#shFairness', 'analysis'], ['#shCentral', 'real'], ['#shQuality', 'real'], ['#shSources', 'real'], ['#shClaims', 'real'],
   ['#v-about .sec:has(#pilotHood)', 'planned'], ['#v-about .sec:has(.goal)', 'planned'], ['#v-about .sec:has(.am-hint)', 'analysis'],
   // Rased
@@ -632,6 +632,52 @@ export function fairnessHtml(f) {
     <p class="sub">${esc(f.why_ar)} المقياس: ${esc(f.measure_ar)} لـ${esc(f.target_ar)}.</p>
     ${block('all')}${block('main')}
     <p class="sh-dim">${esc(f.policy_ar)} المصدر: ${esc(f.source_ar)}</p>`;
+}
+
+/**
+ * «وعدنا / نفّذنا / ننتظر بيانات»: each of the seven commitments in the submission text (ES/PRODUCT.md, Mechanism and
+ * Capabilities) against what the platform does today. state: done / partial / waiting. Every number comes from the
+ * published data files; what waits for data names the data and the party that holds it. Contractor evaluation waits
+ * for the Amanah's maintenance records: no contractor name or figure is ever filled in before they arrive.
+ */
+export const PROMISE_STATE_AR = { done: 'منفَّذ', partial: 'منفَّذ جزئيًا', waiting: 'بانتظار البيانات' };
+export function promisesRows(db, fc, ca, al) {
+  const pc = (x) => `${Math.round(x * 100)}%`;
+  const lt = fc.classes.lighting, sw = fc.classes.sidewalk, rb = al.rule_backtest;
+  const passed = ['probability', 'surge', 'chronic'].filter((k) => rb.road[k].passed);
+  const tally = ca.first_cause_tally || {}, sumv = (o) => Object.values(o || {}).reduce((s, v) => s + v, 0);
+  const nCards = Object.values(tally).reduce((s, o) => s + sumv(o), 0), unknown = sumv(tally.unknown);
+  return [
+    { promise: 'قاعدة بيانات مركزية تربط البلاغات السابقة وسجلات الصيانة وأداء المقاولين والبيانات الجغرافية والمناخية', state: 'partial',
+      today: `${fmt(db.reports.total)} بلاغ 940 و${fmt(db.permits.total)} تصريح حفر و${fmt(db.links.segments)} مقطع طريق من OpenStreetMap و${fmt(db.climate.days)} يوم مناخ في نموذج بيانات واحد بمفاتيح مترابطة. جدولا سجلات الصيانة والمقاولين جاهزان وفارغان.`,
+      waits: 'سجلات الصيانة وأوامر العمل، من أمانة الأحساء (إدارة الصيانة)؛ واستضافة القاعدة لدى الأمانة بدل ملف محلي.' },
+    { promise: 'نماذج تعلّم الآلة تكتشف الأنماط المتكررة', state: 'partial',
+      today: `أنماط بقواعد عتبات معلنة لا بنموذج تعلّم آلة: ${fmt(ca.patterns.road.chronic)} حيًا مزمنًا تجمع ${pc(ca.patterns.road.chronic_share_of_reports)} من بلاغات الطرق، و${fmt(ca.patterns.lighting.chronic)} للإنارة.`,
+      waits: 'بلاغات بإحداثياتها وسجلات صيانة، من أمانة الأحساء: بها يمكن تدريب نموذج على مستوى الموقع واختباره.' },
+    { promise: 'تتنبأ بالأصول الأكثر عرضة للتلف (طرق، إنارة، أرصفة)', state: 'partial',
+      today: `توقع عدد البلاغات لكل حي لا تلف الأصل نفسه: الطرق والإنارة مختبَران على أرباع لم تدخل التدريب (${fc.method_ar}؛ خطأ ${pc(fc.backtest.published.wape)} و${pc(lt.backtest.published.wape)} من الحجم). الأرصفة: ${fmt(sw.reports_jan_jun_2026)} بلاغًا في ستة أشهر، لا تكفي.`,
+      waits: 'بلاغات بإحداثياتها، ومسح حالة الرصف، وجرد أعمدة الإنارة والأرصفة، من أمانة الأحساء.' },
+    { promise: 'تحلل السبب الجذري (مناخ، مواد، مقاول)', state: 'partial',
+      today: `سبب محتمل لكل حي بقواعد معلنة وثقة منخفضة أو متوسطة، و${fmt(unknown)} من ${fmt(nCards)} حيًا «غير معروف». المناخ مقيس من ERA5؛ المواد والمقاول لا يُقيَّمان بعد.`,
+      waits: 'سجلات الصيانة بالمواد المستعملة والمقاول المنفّذ ونتائج فحص المواد والدمك، من أمانة الأحساء (إدارة العقود والمختبرات).' },
+    { promise: 'تنبيهات مبكرة وإجراء وقائي قبل تفاقم المشكلة', state: 'done',
+      today: `${fmt(al.total)} تنبيهًا لـ${al.target_ar} من ${passed.length === 2 ? 'قاعدتين' : `${passed.length} قواعد`} تفوقتا في الاختبار، لكل منها دقتها المنشورة، مع إجراء وقائي أول خطوة فيه فحص براصد. قاعدة «ارتفاع فوق المعتاد» لم تتفوق، فأحياؤها أنماط غير مثبتة للمراقبة.`,
+      waits: 'الربع الثالث 2026 كاملًا من المنصة الوطنية للبيانات المفتوحة، لمقارنة التوقع المنشور بالفعلي.' },
+    { promise: 'تقييم أداء المقاولين بمؤشرات فعلية', state: 'waiting',
+      today: 'لا مؤشرات مقاول اليوم، ولا أسماء ولا أرقام مقاولين في المنصة. أدوات الحساب جاهزة في قاعدة البيانات وحلقة التحقق في راصد.',
+      waits: 'بانتظار سجلات الصيانة من الأمانة: أمر العمل، والمقاول المنفّذ، وتاريخ الإصلاح، وعودة البلاغ بعده (أمانة الأحساء، إدارة العقود والصيانة).' },
+    { promise: 'توصيات استباقية لتحديد الأولويات وتوزيع الموارد', state: 'done',
+      today: `لوحة المسؤول: التوقع، وتوصيات مجمّعة حسب البلدية والإجراء (${fmt(al.recommendations_total)} توصية)، وحصص جولات الفحص المقترحة (قاعدة سياسة يعتمدها المسؤول)، ومؤشرات الإغلاق على مستوى البلدية.`,
+      waits: 'سجلات الصيانة لقياس أثر كل توصية بعد تنفيذها.' },
+  ];
+}
+export function promisesHtml(db, fc, ca, al) {
+  const rows = promisesRows(db, fc, ca, al);
+  const n = (s) => rows.filter((r) => r.state === s).length;
+  return `<h2>وعدنا، نفّذنا، ننتظر بيانات</h2>
+    <p class="sub">كل التزام في نص المشاركة مقابل ما يعمل اليوم: ${n('done')} منفَّذ، و${n('partial')} منفَّذ جزئيًا، و${n('waiting')} بانتظار البيانات. ما ينتظر بيانات مكتوب معه نوعها والجهة التي تملكها.</p>
+    <div class="tw"><table id="shPromiseTable"><thead><tr><th>الالتزام في نص المشاركة</th><th>الحالة</th><th>ما يعمل اليوم</th><th>ما ينتظره ومن أين</th></tr></thead><tbody>${rows.map((r) =>
+      `<tr data-state="${r.state}"><td><b style="font-weight:500">${esc(r.promise)}</b></td><td><span class="sh-st s-${r.state}">${PROMISE_STATE_AR[r.state]}</span></td><td>${esc(r.today)}</td><td>${esc(r.waits)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 const daysAr = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n >= 3 && n <= 10 ? 'أيام' : 'يومًا');
@@ -731,6 +777,13 @@ function about() {
   if (flowSec) { flowSec.id = 'shPartnership'; flowSec.classList.add('sh-about'); flowSec.innerHTML = partnershipHtml(); }
   (flowSec || v.lastElementChild).after(track);
   // Closure time today (one place on the site): filled when its small JSON arrives; removed if it cannot load.
+  // the seven commitments of the submission text against what works today (one section; removed if a file cannot load)
+  const promises = mk('shPromises', '<p class="sub">جارٍ تحميل جدول الالتزامات…</p>');
+  track.before(promises);
+  const real = (f) => loadJSON(new URL(`../../data/real/${f}`, import.meta.url).href);
+  Promise.all(['central-db.json', 'forecast-940.json', 'causes-940.json', 'alerts-940.json'].map(real))
+    .then(([db, fc, ca, al]) => { promises.innerHTML = promisesHtml(db, fc, ca, al); })
+    .catch(() => drop(promises));
   const base = mk('shBaseline', '<p class="sub">جارٍ تحميل زمن الإغلاق…</p>');
   track.after(base);
   base.after(today);
