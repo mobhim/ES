@@ -5,6 +5,8 @@
 // engine the agent runs on the server (parity-tested).
 import * as E from './twin-engine.js';
 import * as CA from './causes.js';
+import * as SH from './segment-history.js';
+import { loadCases } from './case-record.js';
 
 const BASE = new URL('../twin/v1/', import.meta.url);
 const KEY_REPORTS = 'rased.reports.v1', KEY_REPAIRS = 'rased.twin.repairs.v1';
@@ -379,6 +381,15 @@ export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBo
   const hoodB = block('بلاغات الحي (940)', el('p', { class: 'muted small', text: 'جارٍ التحميل…' }));
   hoodReports(a).then((h) => hoodB.replaceChildren(hoodB.firstChild, ...h)).catch(() => hoodB.replaceChildren(hoodB.firstChild, none('تعذّر تحميل بلاغات الأحياء.')));
   hist.querySelector('h3').textContent = 'التغيّرات من بلاغات راصد';
+  // Digital repair history of this segment: recorded Rased cases map-matched to it (js/segment-history.js)
+  const tl = SH.segmentTimeline(a.id, loadCases()), dc = SH.dataConfidence(a.id, loadCases());
+  const histB = block('السجل الرقمي للمقطع', tl.length
+    ? el('div', {}, el('p', { class: 'small', text: `${dc.cases} حالة، ${dc.repairs} إصلاح، ${dc.recurrences} تكرار بعد إصلاح · ثقة البيانات: ${dc.level_ar} (${dc.why_ar.join('، ')})` }),
+      el('ol', { class: 'tw-timeline sh-hist' }, tl.map((e) => el('li', { 'data-kind': e.kind }, el('time', { datetime: e.at, text: String(e.at).slice(0, 10) }),
+        el('span', { text: ` ${SH.EVENT_AR[e.kind]} · ${e.ar}` }), el('span', { class: 'muted small', dir: 'ltr', text: ` ${e.case_id.slice(0, 8)}` })))))
+    : none('يمتلئ من حالات راصد المسجّلة بموقع GPS على هذا المقطع: الحالة، أمر العمل، الإصلاح، مقارنة راصد، قرار المهندس.'),
+    el('ul', { class: 'muted small tw-plain' }, SH.NOT_ON_SEGMENT_AR.map((t) => el('li', { text: t }))));
+  histB.classList.add('tw-hist');
   // Probable cause (rule-based, never certain): the segment's own Rased evidence with its neighbourhood's open-data card.
   const pcB = block('السبب المحتمل', el('p', { class: 'muted small', text: 'جارٍ التحميل…' }));
   pcB.classList.add('tw-pc');
@@ -393,7 +404,7 @@ export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBo
   // PCI/engineering details stay in the code (and in the evidence report) but are not shown (owner, 2026-12-01).
   void priB; void causes; void contr; void repairs; void win; void scen; void tech;
   box.hidden = false;
-  box.replaceChildren(head, summary, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, hoodB, pcB, hist), actions);
+  box.replaceChildren(head, summary, ...(mapBox ? [mapBox] : []), el('div', { class: 'tw-grid' }, impB, hoodB, pcB, histB, hist), actions);
   if (mapBox) drawMap(mapBox, a, st);
   return st;
 }
