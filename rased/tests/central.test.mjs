@@ -55,7 +55,7 @@ test('forecast: three asset classes, each with the verdict its own test supports
   assert.deepEqual(FC_CLASSES.map(([k]) => k), FC.class_order);
   const L = FC.classes.lighting, S = FC.classes.sidewalk;
   assert.equal(L.class, 'lighting'); assert.equal(L.target, FC.target);
-  assert.deepEqual(L.backtest.quarters, ['2025-q4', '2026-q1', '2026-q2']);
+  assert.deepEqual(L.backtest.quarters, ['2026-q1', '2026-q2']);
   for (const k of ['mae', 'spearman', 'precision_at_k', 'recall_at_k', 'pr_auc']) assert.equal(L.backtest.published[k], L.backtest.models[L.method][k], k);
   if (!L.model_beats_baseline) assert.ok(['last', 'avg_all', 'avg_2'].includes(L.method));
   assert.ok(L.backtest.prob.brier < L.backtest.prob.brier_climatology);

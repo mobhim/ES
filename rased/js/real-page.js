@@ -151,6 +151,7 @@ export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 10) {
   const watch = (doc.watch || []).filter((w) => cls === 'all' || w.class === cls);
   return `<h2>التنبيهات المبكرة</h2>
     <p class="sub">أحياء رفعتها قاعدة اختُبرت وحدها على أرباع لم تدخل التدريب وتفوقت على خط المقارنة، لـ${esc(doc.target_ar)}، ومع كل تنبيه إجراء وقائي مقترح. لكل قاعدة دقتها، ولا تنطبق نسبة واحدة على كل التنبيهات. ${esc(doc.disclaimer_ar)}</p>
+    <p class="sh-dim sh-issue" id="shAlertIssue">${esc(doc.issue_ar)}</p>
     <div class="sh-tally"><div><b>${fmt(doc.total)}</b>تنبيهًا<span class="sh-dim">${fmt(tot('road'))} للطرق و${fmt(tot('lighting'))} للإنارة</span></div>
       <div><b>${fmt((c.road?.high || 0) + (c.lighting?.high || 0))}</b>بمستوى «عالٍ»<span class="sh-dim">قاعدتان مختبَرتان فأكثر، أو احتمال ${pct(doc.rules.high.min_probability)} فأعلى</span></div>
       <div><b>${fmt((c.road?.chronic || 0) + (c.lighting?.chronic || 0))}</b>نمط مزمن<span class="sh-dim">ضمن الأعلى في ${doc.rules.chronic.min_quarters} أرباع من 6</span></div>
@@ -182,6 +183,7 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
   const chips = Object.entries(ind.classes).map(([k, x]) => `<button type="button" class="chip" aria-pressed="${k === cls}" data-ind-class="${k}">${esc(x.class_ar)}</button>`).join('');
   return `<h2>لوحة المسؤول</h2>
     <p class="sub">ما المتوقع في ${esc(fc.target_ar)}، وأين تذهب الفرق أولًا، وكيف يسير الإغلاق اليوم. كل رقم من البيانات المفتوحة الحقيقية؛ التوقع تحليل مختبَر، والتوصيات اقتراح يعتمده المسؤول.</p>
+    <p class="sh-dim sh-issue" id="shDashIssue">${esc(fc.issue_ar)}</p>
     <div class="sh-tally" id="shDashKpi">
       <div><b>${fmt(sumPred(fc))}</b>بلاغ طرق متوقَّع في ${esc(fc.target_ar)}<span class="sh-dim">في ${fmt(fc.hoods)} حيًا؛ خطأ الاختبار ${pct(fc.backtest.published.wape)} من الحجم</span></div>
       <div><b>${fmt(sumPred(light))}</b>بلاغ إنارة متوقَّع<span class="sh-dim">في ${fmt(light.hoods)} حيًا؛ خطأ الاختبار ${pct(light.backtest.published.wape)} من الحجم</span></div>
@@ -332,6 +334,7 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road') {
   const cov = b.interval_coverage.map((c) => pct(c.coverage)).join(' و');
   const road = fc.class === 'road';
   return `<div class="sh-fc" id="shForecast" data-class="${fc.class}"><h4>توقع بلاغات ${esc(fc.class_ar)} في ${esc(fc.target_ar)}</h4>${fcChips(all, fc.class)}
+    <p class="sh-dim sh-issue">${esc(fc.issue_ar || all.issue_ar || '')}</p>
     <p class="sh-dim">${road ? 'درجة أولوية الطريق' : 'درجة الأولوية'}: ترتيب ${fmt(fc.hoods)} حيًا حسب بلاغات ${esc(fc.class_ar)} المتوقعة، ${esc(fc.origin_ar)}. ${road ? 'ليست مؤشر حالة الرصف (PCI).' : 'ليست قياسًا لحالة الأعمدة.'} لوّن الخريطة بها من «تلوين الطرق حسب».</p>
     <div class="tw"><table><thead><tr><th>الحي</th><th>المتوقَّع</th><th>نطاق 80%</th><th>الدرجة</th></tr></thead><tbody>${top.map((h) => {
       const k = linkOf(h);

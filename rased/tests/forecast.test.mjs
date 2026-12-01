@@ -46,8 +46,15 @@ test('forecast: neighbourhoods on the map are the same ones as in the 940 layer,
 
 test('forecast: the published method is the one the backtest supports, stated honestly', () => {
   const b = FC.backtest;
-  assert.deepEqual(b.quarters, ['2025-q4', '2026-q1', '2026-q2']);
-  assert.equal(FC.target, '2026-q3');
+  // 2026-Q3 is published incomplete: the target is 2026-Q4, one unseen quarter after the cutoff, tested with that gap
+  assert.deepEqual(b.quarters, ['2026-q1', '2026-q2']);
+  assert.equal(FC.target, '2026-q4');
+  assert.equal(FC.data_cutoff, '2026-06-30'); assert.match(FC.issued, /^2026-\d\d-\d\d$/); assert.equal(FC.gap_months, 3);
+  for (const d of [FC, FC.classes.lighting, FC.classes.sidewalk]) {
+    assert.equal(d.target, FC.target); assert.equal(d.issue_ar, FC.issue_ar);
+  }
+  assert.match(FC.issue_ar, /صدر في/); assert.match(FC.issue_ar, /بيانات حتى/); assert.match(FC.issue_ar, /الربع الرابع 2026/);
+  assert.match(FC.q3_status_ar, /ناقص/);
   const pub = b.models[FC.method];
   for (const k of ['mae', 'spearman', 'precision_at_k']) assert.equal(b.published[k], pub[k], k);
   if (!FC.model_beats_baseline) {
