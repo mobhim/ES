@@ -417,3 +417,7 @@
 .vl .vl-status { min-block-size: 1.6em; font-weight: 500; }
 .vl .vl-caveats { margin: 10px 0 0; padding-inline-start: 18px; line-height: 1.8; }
 @media (max-width: 520px) { .vl table.vl-rec th { white-space: normal; inline-size: 40%; } }
+
+/* inspection task sent from an early alert (js/dispatch.js) */
+.dispatch-task { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #E0B45A; border-radius: 10px; background: #FFF4DC; color: #2A1F17; }
+.dispatch-task p { margin: 0 0 6px; line-height: 1.8; }

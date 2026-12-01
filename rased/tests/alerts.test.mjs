@@ -1,0 +1,87 @@
+// Early alerts (data/real/alerts-940.json, built by ES-rased scripts/forecast/build_alerts.py): every alert follows from
+// a documented threshold on the tested forecast or the recurring pattern, names a preventive action whose first step is
+// a Rased inspection, and is worded as a signal. The dispatch task links the field report back to its alert.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { alertsHtml } from '../js/real-page.js';
+import * as D from '../js/dispatch.js';
+import { newCase } from '../js/case-record.js';
+
+const ES = new URL('../../', import.meta.url);
+const read = (rel) => JSON.parse(readFileSync(new URL(rel, ES), 'utf8'));
+const AL = read('data/real/alerts-940.json'), FC = read('data/real/forecast-940.json'), CA = read('data/real/causes-940.json');
+const docs = { road: FC, lighting: FC.classes.lighting };
+const fcOf = (a) => docs[a.class].hoods_list.find((h) => h.m === a.m && h.h === a.h);
+const cardOf = (a) => CA.hoods_list.find((h) => h.m === a.m && h.h === a.h);
+
+test('every alert follows from a documented threshold, recomputed here from the forecast and the patterns', () => {
+  const R = AL.rules;
+  assert.equal(R.kind, 'policy');
+  assert.equal(AL.alerts.length, AL.total);
+  assert.ok(AL.total > 20);
+  assert.equal(new Set(AL.alerts.map((a) => a.id)).size, AL.total);
+  for (const a of AL.alerts) {
+    const f = fcOf(a), card = cardOf(a);
+    assert.ok(f, `${a.id}: the neighbourhood has a forecast`);
+    assert.ok(['road', 'lighting'].includes(a.class), 'no alerts for sidewalks');
+    const base = f.q.slice(0, 5).reduce((s, x) => s + x, 0) / 5;
+    const want = [];
+    if (f.tier === 'high' && f.p_hot >= R.hotspot.min_probability) want.push('hotspot');
+    if (base > 0 && f.q[5] >= R.surge.ratio * base && f.q[5] >= R.surge.min_reports[a.class]) want.push('surge');
+    const pat = card?.pattern?.[a.class], cause = a.class === 'road' ? card?.causes?.[0] : card?.lighting?.causes?.[0];
+    if (pat && pat.quarters_in_top20 >= R.chronic.min_quarters && cause && cause.key !== 'unknown' && cause.conf === 'medium') want.push('chronic');
+    assert.deepEqual(a.triggers.map((t) => t.key), want, a.id);
+    const high = want.length >= R.high.min_triggers || (want.includes('hotspot') && f.p_hot >= R.high.min_probability);
+    assert.equal(a.level, high ? 'high' : 'medium', a.id);
+    assert.equal(a.forecast.pred, f.pred);
+    assert.ok(a.action.ar.length > 15 && /راصد/.test(a.action.first_step_ar), `${a.id}: an action whose first step is a Rased inspection`);
+    assert.equal(a.cause.key, cause ? cause.key : 'unknown');
+  }
+  // no neighbourhood that crosses a threshold is left out
+  for (const [cls, d] of Object.entries(docs)) for (const f of d.hoods_list) {
+    if (f.tier === 'high' && f.p_hot >= R.hotspot.min_probability) assert.ok(AL.alerts.some((a) => a.class === cls && a.m === f.m && a.h === f.h), `${cls} ${f.h}`);
+  }
+});
+
+test('the probability threshold is tested on quarters outside training, and the result is published', () => {
+  for (const cls of ['road', 'lighting']) {
+    const r = AL.alert_rule_backtest[cls];
+    assert.equal(r.min_probability, AL.rules.hotspot.min_probability);
+    assert.deepEqual(r, docs[cls].backtest.alert_rule);
+    assert.ok(r.precision > 0.5 && r.precision <= 1 && r.recall > 0 && r.recall < 1 && r.per_quarter.length === 3);
+    // a stricter threshold gives fewer, surer alerts
+    assert.ok(r.by_threshold['0.8'].precision >= r.by_threshold['0.5'].precision && r.by_threshold['0.8'].recall <= r.by_threshold['0.5'].recall);
+  }
+  assert.match(AL.disclaimer_ar, /وليس تأكيدًا لوجود ضرر/);
+  assert.match(AL.no_alerts_ar.sidewalk, /لا تنبيهات للأرصفة/);
+});
+
+test('overview: counts, a class filter, the reasons, the action, the tested rule', () => {
+  const all = alertsHtml(AL, 'all', (a) => a.k), light = alertsHtml(AL, 'lighting', (a) => a.k);
+  assert.match(all, /التنبيهات المبكرة/);
+  assert.ok(all.includes(`<b>${AL.total}</b>`));
+  assert.equal((all.split('<details')[0].match(/<tr data-level=/g) || []).length, 10);
+  assert.equal((all.match(/<tr data-level=/g) || []).length, AL.total);
+  assert.equal((light.match(/<tr data-level=/g) || []).length, AL.alerts.filter((a) => a.class === 'lighting').length);
+  assert.ok(!/data-class="road"/.test(light));
+  assert.match(all, /أرسل مراقبًا براصد/); assert.match(all, /وليس تأكيدًا لوجود ضرر/);
+  assert.ok(all.includes(`${Math.round(AL.alert_rule_backtest.road.precision * 100)}%`));
+  assert.match(all, /إعداد سياسة يعتمده المهندس/);
+});
+
+test('dispatch: the task links a saved report, and its case record, to the alert that sent the inspector', () => {
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  assert.equal(D.currentTask(), null); assert.equal(D.taskLink(), null);
+  const a = AL.alerts[0];
+  sessionStorage.setItem('sahood.dispatch.v1', JSON.stringify({ id: a.id, class: a.class, class_ar: a.class_ar, m: a.m, h: a.h, k: a.k, level_ar: a.level_ar, action_ar: a.action.ar, cause_ar: a.cause.ar, at: '2026-12-01T09:00:00.000Z' }));
+  const link = D.taskLink();
+  assert.deepEqual(link, { alert_id: a.id, class: a.class, hood: a.h, muni: a.m, dispatched_at: '2026-12-01T09:00:00.000Z' });
+  assert.ok(D.taskTextAr(D.currentTask()).includes(a.h));
+  const rec = newCase({ id: 'aaaaaaaa-0001', created_at: 't', lat: 25.3, lon: 49.5, dispatch: link });
+  assert.equal(rec.dispatch.alert_id, a.id);
+  assert.equal(newCase({ id: 'aaaaaaaa-0002', created_at: 't', lat: 25.3, lon: 49.5 }).dispatch, null);
+  D.clearTask(); assert.equal(D.currentTask(), null);
+  delete globalThis.sessionStorage;
+});

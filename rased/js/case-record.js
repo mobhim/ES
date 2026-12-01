@@ -45,6 +45,8 @@ export function newCase(rep, match = null) {
     before_photo: { sha256: rep.photo_sha256 || null, kept: 'on_device' },
     recommended_action: rep.treatment || null,
     inspector: rep.inspector || null,
+    // the early alert that sent the inspector (js/dispatch.js), so the field result returns to the alert it answers
+    dispatch: rep.dispatch || null,
     work_order: null, contractor: null, warranty: null, repair_date: null,
     after_photo: null, verification: null, decision: null,
   };
