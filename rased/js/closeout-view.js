@@ -95,4 +95,6 @@ export async function openCloseout() {
   if (!reports.length) $('#coEstimate').textContent = 'لا تتوفر بيانات بعد — احفظ بلاغًا من الفحص بموقع GPS حقيقي، ثم سجّل إغلاقه هنا.';
   $('#coSubmit').disabled = !reports.length;
   renderLog();
+  // the closed repair-verification loop, below the close-out form (js/verify-view.js)
+  import('./verify-view.js').then((m) => m.openVerify()).catch((e) => console.warn('verify loop', e));
 }

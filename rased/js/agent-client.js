@@ -95,6 +95,9 @@ export const analyzeWithAgent = (bundle) => post('agent/analyze', bundle, QS.get
 export const sendReport = (report) => post('reports', report);
 export const fetchCases = () => get('cases');
 export const sendCloseout = (c) => post('closeout', c);
+/** The repair-verification loop: a case record with its audit chain (the server re-hashes the chain). */
+export const sendCase = (record, chain) => post('repair-cases', { record, chain });
+export const fetchRepairCases = () => get('repair-cases');
 
 const round = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
 

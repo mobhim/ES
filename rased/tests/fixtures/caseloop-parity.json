@@ -1,0 +1,577 @@
+{
+ "case_id": "0a1b2c3d-1111-2222-3333-444455556666",
+ "steps": [
+  {
+   "step": "capture",
+   "at": "2026-12-01T08:00:00.000Z",
+   "by": "م. اختبار",
+   "detail_ar": "صورة",
+   "data": {
+    "photo_sha256": "abababababababababababababababababababababababababababababababab"
+   }
+  },
+  {
+   "step": "measure",
+   "at": "2026-12-01T08:02:00.000Z",
+   "by": "م. اختبار",
+   "detail_ar": "قياس",
+   "data": {
+    "max_depth_cm": [
+     3,
+     4.5,
+     6
+    ],
+    "ratio": 0.1,
+    "tiny": 1e-07,
+    "big": 1.5e+21,
+    "neg": -2.0
+   }
+  },
+  {
+   "step": "submit",
+   "at": "2026-12-01T08:03:00.000Z",
+   "by": "م. اختبار",
+   "detail_ar": "حُفظ \"البلاغ\"\n",
+   "data": {
+    "lat": 25.3791234,
+    "lon": 49.5871,
+    "ok": true,
+    "none": null
+   }
+  },
+  {
+   "step": "work_order",
+   "at": "2026-12-02T08:00:00.000Z",
+   "by": "م. اختبار",
+   "detail_ar": "أمر العمل",
+   "data": {
+    "ref": "WO-1"
+   }
+  },
+  {
+   "step": "after_photo",
+   "at": "2026-12-10T09:00:00.000Z",
+   "by": "م. اختبار",
+   "detail_ar": "صورة بعد",
+   "data": {
+    "photo_sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+   }
+  },
+  {
+   "step": "verify",
+   "at": "2026-12-10T09:00:05.000Z",
+   "by": "راصد (آلي)",
+   "detail_ar": "اقتراح",
+   "data": {
+    "suggestion": "accept"
+   }
+  },
+  {
+   "step": "decide",
+   "at": "2026-12-10T10:00:00.000Z",
+   "by": "م. قرار",
+   "detail_ar": "اعتماد",
+   "data": {
+    "status": "approved"
+   }
+  }
+ ],
+ "hashes": [
+  "7c1c9cf6fb04448a8e9732239494b4560f6561af4c8f9efac61a91070693ae17",
+  "b48753163574290e930898ed05644bff0d3300a9718f84776645037e3953d797",
+  "1d0e15cbe8d598e524a518b1b88851ffec7a0eb5fa6cfa0ff99bce20dacd89d2",
+  "9a9d8b8bbfd4aafbb7db11f8a36019422473c87d7c16caf86612d38bd54d4775",
+  "93b22fd539ed5a69d40fb6b700b139836e71104119a3e89987f7daea55580ccc",
+  "69d59a6fa2b3d8dcc184e200b8c256e0812da5f528b3c555706440f39f85641e",
+  "28e42c64b7eeac138ef57dc38ba99713985275f676da2f6389e732c294e83688"
+ ],
+ "signals": [
+  {
+   "in": {
+    "quality_ok": true,
+    "depression": {
+     "found": false,
+     "score": 0
+    },
+    "void_suspect": false,
+    "patch": {
+     "found": true,
+     "contrast": 0.31
+    }
+   },
+   "out": {
+    "damage_present": false,
+    "patch_present": true,
+    "suggestion": "accept",
+    "suggestion_ar": "اقتراح راصد: قبول",
+    "why_ar": [
+     "لا انخفاض ظاهر في السطح، وظهر ترقيع مكان الضرر"
+    ],
+    "rule_ar": "قبول مقترح فقط حين تكون الصورة صالحة ولا يظهر انخفاض ويظهر ترقيع؛ وما عدا ذلك مراجعة ميدانية. القرار للمهندس.",
+    "calibration_ar": "مؤشر بصري من صورة واحدة لم تُقَس دقته ميدانيًا بعد؛ لا يُعتمد وحده."
+   }
+  },
+  {
+   "in": {
+    "quality_ok": true,
+    "depression": {
+     "found": true,
+     "score": 0.45
+    },
+    "void_suspect": false,
+    "patch": {
+     "found": true,
+     "contrast": 0.3
+    }
+   },
+   "out": {
+    "damage_present": true,
+    "patch_present": true,
+    "suggestion": "review",
+    "suggestion_ar": "اقتراح راصد: مراجعة ميدانية",
+    "why_ar": [
+     "خريطة العمق ما زالت تُظهر انخفاضًا في السطح"
+    ],
+    "rule_ar": "قبول مقترح فقط حين تكون الصورة صالحة ولا يظهر انخفاض ويظهر ترقيع؛ وما عدا ذلك مراجعة ميدانية. القرار للمهندس.",
+    "calibration_ar": "مؤشر بصري من صورة واحدة لم تُقَس دقته ميدانيًا بعد؛ لا يُعتمد وحده."
+   }
+  },
+  {
+   "in": {
+    "quality_ok": true,
+    "depression": {
+     "found": true,
+     "score": 0.1
+    },
+    "void_suspect": false,
+    "patch": {
+     "found": true,
+     "contrast": 0.2
+    }
+   },
+   "out": {
+    "damage_present": false,
+    "patch_present": true,
+    "suggestion": "accept",
+    "suggestion_ar": "اقتراح راصد: قبول",
+    "why_ar": [
+     "لا انخفاض ظاهر في السطح، وظهر ترقيع مكان الضرر"
+    ],
+    "rule_ar": "قبول مقترح فقط حين تكون الصورة صالحة ولا يظهر انخفاض ويظهر ترقيع؛ وما عدا ذلك مراجعة ميدانية. القرار للمهندس.",
+    "calibration_ar": "مؤشر بصري من صورة واحدة لم تُقَس دقته ميدانيًا بعد؛ لا يُعتمد وحده."
+   }
+  },
+  {
+   "in": {
+    "quality_ok": false,
+    "depression": {
+     "found": false,
+     "score": 0
+    },
+    "void_suspect": false,
+    "patch": {
+     "found": true,
+     "contrast": 0.3
+    }
+   },
+   "out": {
+    "damage_present": false,
+    "patch_present": true,
+    "suggestion": "review",
+    "suggestion_ar": "اقتراح راصد: مراجعة ميدانية",
+    "why_ar": [
+     "جودة الصورة لا تكفي للمقارنة"
+    ],
+    "rule_ar": "قبول مقترح فقط حين تكون الصورة صالحة ولا يظهر انخفاض ويظهر ترقيع؛ وما عدا ذلك مراجعة ميدانية. القرار للمهندس.",
+    "calibration_ar": "مؤشر بصري من صورة واحدة لم تُقَس دقته ميدانيًا بعد؛ لا يُعتمد وحده."
+   }
+  },
+  {
+   "in": {
+    "quality_ok": true,
+    "depression": {
+     "found": false,
+     "score": 0
+    },
+    "void_suspect": true,
+    "patch": {
+     "found": true,
+     "contrast": 0.3
+    }
+   },
+   "out": {
+    "damage_present": true,
+    "patch_present": true,
+    "suggestion": "review",
+    "suggestion_ar": "اقتراح راصد: مراجعة ميدانية",
+    "why_ar": [
+     "فتحة داكنة بلا قاع ظاهر"
+    ],
+    "rule_ar": "قبول مقترح فقط حين تكون الصورة صالحة ولا يظهر انخفاض ويظهر ترقيع؛ وما عدا ذلك مراجعة ميدانية. القرار للمهندس.",
+    "calibration_ar": "مؤشر بصري من صورة واحدة لم تُقَس دقته ميدانيًا بعد؛ لا يُعتمد وحده."
+   }
+  },
+  {
+   "in": {
+    "quality_ok": true,
+    "depression": {
+     "found": false,
+     "score": 0
+    },
+    "void_suspect": false,
+    "patch": {
+     "found": false,
+     "contrast": 0
+    }
+   },
+   "out": {
+    "damage_present": false,
+    "patch_present": false,
+    "suggestion": "review",
+    "suggestion_ar": "اقتراح راصد: مراجعة ميدانية",
+    "why_ar": [
+     "لم يظهر ترقيع واضح في الصورة"
+    ],
+    "rule_ar": "قبول مقترح فقط حين تكون الصورة صالحة ولا يظهر انخفاض ويظهر ترقيع؛ وما عدا ذلك مراجعة ميدانية. القرار للمهندس.",
+    "calibration_ar": "مؤشر بصري من صورة واحدة لم تُقَس دقته ميدانيًا بعد؛ لا يُعتمد وحده."
+   }
+  },
+  {
+   "in": {
+    "quality_ok": true,
+    "depression": {
+     "found": false,
+     "score": 0
+    },
+    "void_suspect": false,
+    "patch": {
+     "found": true,
+     "contrast": 0.05
+    }
+   },
+   "out": {
+    "damage_present": false,
+    "patch_present": false,
+    "suggestion": "review",
+    "suggestion_ar": "اقتراح راصد: مراجعة ميدانية",
+    "why_ar": [
+     "لم يظهر ترقيع واضح في الصورة"
+    ],
+    "rule_ar": "قبول مقترح فقط حين تكون الصورة صالحة ولا يظهر انخفاض ويظهر ترقيع؛ وما عدا ذلك مراجعة ميدانية. القرار للمهندس.",
+    "calibration_ar": "مؤشر بصري من صورة واحدة لم تُقَس دقته ميدانيًا بعد؛ لا يُعتمد وحده."
+   }
+  }
+ ],
+ "indicator_cases": [
+  {
+   "schema": "rased.case/1",
+   "case_id": "aaaaaaaa-0001",
+   "created_at": "2026-01-01T08:00:00Z",
+   "status": "approved",
+   "location": {
+    "lat": 25.3,
+    "lon": 49.58,
+    "accuracy_m": 5,
+    "source": "gps"
+   },
+   "segment": null,
+   "damage": {
+    "type": "pothole",
+    "severity": "medium",
+    "inside_earlier_patch": false
+   },
+   "measure": {},
+   "before_photo": {
+    "sha256": "abababababababababababababababababababababababababababababababab",
+    "kept": "on_device"
+   },
+   "recommended_action": null,
+   "inspector": "م. اختبار",
+   "work_order": null,
+   "contractor": {
+    "name": "أ"
+   },
+   "warranty": {
+    "days": 365,
+    "starts": "2026-01-10",
+    "ends": "2027-01-10"
+   },
+   "repair_date": "2026-01-10",
+   "after_photo": {
+    "sha256": null,
+    "at": "2026-01-10T10:00:00.000Z"
+   },
+   "verification": null,
+   "decision": {
+    "status": "approved",
+    "reason": "سبب",
+    "by": "م",
+    "at": "2026-01-10T12:00:00.000Z"
+   }
+  },
+  {
+   "schema": "rased.case/1",
+   "case_id": "aaaaaaaa-0002",
+   "created_at": "2026-03-01T08:00:00Z",
+   "status": "open",
+   "location": {
+    "lat": 25.30005,
+    "lon": 49.58,
+    "accuracy_m": 5,
+    "source": "gps"
+   },
+   "segment": null,
+   "damage": {
+    "type": "pothole",
+    "severity": "medium",
+    "inside_earlier_patch": false
+   },
+   "measure": {},
+   "before_photo": {
+    "sha256": "abababababababababababababababababababababababababababababababab",
+    "kept": "on_device"
+   },
+   "recommended_action": null,
+   "inspector": "م. اختبار",
+   "work_order": null,
+   "contractor": null,
+   "warranty": null,
+   "repair_date": null,
+   "after_photo": null,
+   "verification": null,
+   "decision": null
+  },
+  {
+   "schema": "rased.case/1",
+   "case_id": "aaaaaaaa-0003",
+   "created_at": "2026-01-02T08:00:00Z",
+   "status": "rejected",
+   "location": {
+    "lat": 25.31,
+    "lon": 49.58,
+    "accuracy_m": 5,
+    "source": "gps"
+   },
+   "segment": null,
+   "damage": {
+    "type": "pothole",
+    "severity": "medium",
+    "inside_earlier_patch": false
+   },
+   "measure": {},
+   "before_photo": {
+    "sha256": "abababababababababababababababababababababababababababababababab",
+    "kept": "on_device"
+   },
+   "recommended_action": null,
+   "inspector": "م. اختبار",
+   "work_order": null,
+   "contractor": {
+    "name": "أ"
+   },
+   "warranty": null,
+   "repair_date": "2026-01-10",
+   "after_photo": {
+    "sha256": null,
+    "at": "2026-01-10T10:00:00.000Z"
+   },
+   "verification": null,
+   "decision": {
+    "status": "rejected",
+    "reason": "سبب",
+    "by": "م",
+    "at": "2026-01-10T12:00:00.000Z"
+   }
+  },
+  {
+   "schema": "rased.case/1",
+   "case_id": "aaaaaaaa-0004",
+   "created_at": "2026-01-03T08:00:00Z",
+   "status": "verified",
+   "location": {
+    "lat": 25.32,
+    "lon": 49.58,
+    "accuracy_m": 5,
+    "source": "gps"
+   },
+   "segment": null,
+   "damage": {
+    "type": "pothole",
+    "severity": "medium",
+    "inside_earlier_patch": false
+   },
+   "measure": {},
+   "before_photo": {
+    "sha256": "abababababababababababababababababababababababababababababababab",
+    "kept": "on_device"
+   },
+   "recommended_action": null,
+   "inspector": "م. اختبار",
+   "work_order": null,
+   "contractor": {
+    "name": "أ"
+   },
+   "warranty": null,
+   "repair_date": "2026-01-10",
+   "after_photo": {
+    "sha256": null,
+    "at": "2026-01-10T10:00:00.000Z"
+   },
+   "verification": null,
+   "decision": null
+  },
+  {
+   "schema": "rased.case/1",
+   "case_id": "aaaaaaaa-0005",
+   "created_at": "2026-01-04T08:00:00Z",
+   "status": "approved",
+   "location": {
+    "lat": 25.33,
+    "lon": 49.58,
+    "accuracy_m": 5,
+    "source": "gps"
+   },
+   "segment": null,
+   "damage": {
+    "type": "pothole",
+    "severity": "medium",
+    "inside_earlier_patch": false
+   },
+   "measure": {},
+   "before_photo": {
+    "sha256": "abababababababababababababababababababababababababababababababab",
+    "kept": "on_device"
+   },
+   "recommended_action": null,
+   "inspector": "م. اختبار",
+   "work_order": null,
+   "contractor": {
+    "name": "ب"
+   },
+   "warranty": {
+    "days": 365,
+    "starts": "2026-01-10",
+    "ends": "2026-02-09"
+   },
+   "repair_date": "2026-01-10",
+   "after_photo": {
+    "sha256": null,
+    "at": "2026-01-10T10:00:00.000Z"
+   },
+   "verification": null,
+   "decision": {
+    "status": "approved",
+    "reason": "سبب",
+    "by": "م",
+    "at": "2026-01-10T12:00:00.000Z"
+   }
+  },
+  {
+   "schema": "rased.case/1",
+   "case_id": "aaaaaaaa-0006",
+   "created_at": "2026-06-01T08:00:00Z",
+   "status": "open",
+   "location": {
+    "lat": 25.33003,
+    "lon": 49.58,
+    "accuracy_m": 5,
+    "source": "gps"
+   },
+   "segment": null,
+   "damage": {
+    "type": "pothole",
+    "severity": "medium",
+    "inside_earlier_patch": false
+   },
+   "measure": {},
+   "before_photo": {
+    "sha256": "abababababababababababababababababababababababababababababababab",
+    "kept": "on_device"
+   },
+   "recommended_action": null,
+   "inspector": "م. اختبار",
+   "work_order": null,
+   "contractor": null,
+   "warranty": null,
+   "repair_date": null,
+   "after_photo": null,
+   "verification": null,
+   "decision": null
+  },
+  {
+   "schema": "rased.case/1",
+   "case_id": "aaaaaaaa-0007",
+   "created_at": "2026-06-02T08:00:00Z",
+   "status": "open",
+   "location": {
+    "lat": 25.4,
+    "lon": 49.58,
+    "accuracy_m": 5,
+    "source": "gps"
+   },
+   "segment": null,
+   "damage": {
+    "type": "pothole",
+    "severity": "medium",
+    "inside_earlier_patch": false
+   },
+   "measure": {},
+   "before_photo": {
+    "sha256": "abababababababababababababababababababababababababababababababab",
+    "kept": "on_device"
+   },
+   "recommended_action": null,
+   "inspector": "م. اختبار",
+   "work_order": null,
+   "contractor": {
+    "name": "ج"
+   },
+   "warranty": null,
+   "repair_date": null,
+   "after_photo": null,
+   "verification": null,
+   "decision": null
+  }
+ ],
+ "indicators": [
+  {
+   "contractor": "أ",
+   "repairs": 3,
+   "approved": 1,
+   "rejected": 1,
+   "pending": 1,
+   "pass_rate": 0.5,
+   "recurrences": 1,
+   "recurrences_in_warranty": 1,
+   "median_days_to_recurrence": 50,
+   "small_sample": true
+  },
+  {
+   "contractor": "ب",
+   "repairs": 1,
+   "approved": 1,
+   "rejected": 0,
+   "pending": 0,
+   "pass_rate": 1.0,
+   "recurrences": 1,
+   "recurrences_in_warranty": 0,
+   "median_days_to_recurrence": 142,
+   "small_sample": true
+  }
+ ],
+ "caveats_ar": [
+  "مؤشر من الحالات المسجّلة في راصد فقط، وليس حكمًا على المقاول ولا تقييمًا تعاقديًا.",
+  "تكرار الضرر قد يأتي من خارج نطاق عمل المقاول: حفرية جديدة، أو مياه، أو حمل مروري، أو أساس الطريق.",
+  "يُحسب التكرار ضمن الضمان فقط حين يُدخل المستخدم مدة الضمان وتاريخ الإصلاح من العقد.",
+  "أقل من 10 إصلاحات مسجّلة لا تكفي للمقارنة بين المقاولين."
+ ],
+ "policy": {
+  "kind": "policy",
+  "match_max_m": 25,
+  "gps_poor_m": 20,
+  "duplicate_m": 8,
+  "recurrence_m": 15,
+  "depression_score": 0.2,
+  "patch_contrast": 0.12
+ }
+}

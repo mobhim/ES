@@ -400,3 +400,20 @@
   html.rased-printing .rs-print .sign .line{flex: 1; border-bottom: 1px solid #DFC7A2; block-size: 1.2em;}
   html.rased-printing .rs-print footer{margin-top: 14pt; color: #BDB1A1; font-size: 8.5pt;}
 }
+
+/* repair-verification loop (js/verify-view.js) */
+.vl { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+.vl .vl-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 12px 0; }
+.vl .vl-f { display: grid; gap: 4px; font-size: 13.5px; }
+.vl .vl-f input, .vl .vl-f select { inline-size: 100%; min-block-size: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.vl .vl-fs { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; min-inline-size: 0; }
+.vl .vl-fs legend { padding: 0 6px; font-weight: 600; font-size: 14.5px; }
+.vl table.vl-rec { min-inline-size: 0; font-size: 13.5px; }
+.vl table.vl-rec th { text-align: start; font-weight: 600; white-space: nowrap; vertical-align: top; inline-size: 34%; }
+.vl table.vl-rec td { overflow-wrap: anywhere; }
+.vl .vl-sug { display: inline-block; margin: 8px 0; padding: 4px 12px; border-radius: 999px; font-weight: 600; border: 1px solid currentColor; }
+.vl .vl-sug.s-accept { color: #1F6B3A; background: #E6F4EA; } .vl .vl-sug.s-review { color: #7A3E00; background: #FFE9C2; }
+.vl .vl-thumb { display: block; max-inline-size: min(100%, 320px); border-radius: 8px; border: 1px solid var(--line); }
+.vl .vl-status { min-block-size: 1.6em; font-weight: 500; }
+.vl .vl-caveats { margin: 10px 0 0; padding-inline-start: 18px; line-height: 1.8; }
+@media (max-width: 520px) { .vl table.vl-rec th { white-space: normal; inline-size: 40%; } }

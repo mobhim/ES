@@ -13,6 +13,7 @@ import { DEMOS, loadVppDemos, VPP_CREDIT, demoSource } from './demo.js';
 import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor, reportTexts } from './report.js';
 import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
+import { measureField } from './case-record.js';
 import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR } from './plausibility.js';
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
@@ -1609,6 +1610,16 @@ async function saveReport() {
       ...(m?.max_depth_cm ? { max_depth_cm: [m.max_depth_cm.lo, m.max_depth_cm.mid, m.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) } : {}),
       ...(state.cost ? { mix_kg: [Math.round(state.cost.mass_kg.lo), Math.round(state.cost.mass_kg.hi)] } : {}),
     },
+    // The case record (js/case-record.js): each number with its method and confidence; a number the photo cannot
+    // support stays «غير قابل للقياس» (the plausibility gate, a void, or no measurement at all).
+    photo_sha256: state.sha256 || null,
+    treatment: (() => { const t = treatmentFor(state, top); return t ? { code: t.code ?? null, ar: t.ar ?? null } : null; })(),
+    measure: (() => {
+      const hid = (k) => !m || isVoid() || !!state.gate?.hidden.includes(k) || (k === 'max_depth_cm' && !!m.max_depth_cm?.lowerBound);
+      const method = state.scale ? scaleSourceAr(state.scale) : null, conf = state.scale?.confidence;
+      return { length_cm: measureField(m?.length_cm, hid('length_cm'), method, conf, 0), width_cm: measureField(m?.width_cm, hid('width_cm'), method, conf, 0),
+        depth_cm: measureField(m?.max_depth_cm, hid('max_depth_cm'), method, conf, 1) };
+    })(),
   };
   const { saveMyReport, saveCard } = await import('./device-store.js');
   if (!saveMyReport(rep)) { out.textContent = 'تعذّر الحفظ على هذا الجهاز (التخزين غير متاح). نزّل ملف التقرير بدلًا من ذلك.'; return; }
@@ -1618,6 +1629,15 @@ async function saveReport() {
   audit.store(rep.id, chain);
   state.savedChain = chain; state.auditChain = chain;
   refreshAudit();
+  // The repair-verification loop starts here: the case record, map-matched to an OSM segment when the twin loads.
+  if (!rep.demo) {
+    try {
+      const [CR, T] = await Promise.all([import('./case-record.js'), import('./twin.js')]);
+      let match = null;
+      try { await T.load(); match = CR.matchSegment(rep.lat, rep.lon, rep.accuracy_m, T.pavementCandidates(rep.lat, rep.lon)); } catch { match = null; }
+      CR.saveCase(CR.newCase(rep, match));
+    } catch (e) { console.warn('case record not created', e); }
+  }
   // The card (already cropped and blurred) as a small JPEG, for the link on the SAHOOD risk map.
   if (state.cardBlob) {
     try {
