@@ -517,6 +517,81 @@ export function qualityRows(o) {
     ],
   };
 }
+/**
+ * The partnership path: SAHOOD sits inside the Amanah's existing report flow and works with its records; it does not
+ * replace Baladi or the Amanah's systems. Each step says who does it and whether it runs today.
+ * state: 'amanah' = exists today at the Amanah; 'today' = SAHOOD does it today on the published open data;
+ *        'export' = needs the regular export the partnership asks for.
+ */
+export const PARTNERSHIP = [
+  ['بلدي', 'المواطن يرفع البلاغ عبر بلدي أو 940.', 'amanah'],
+  ['الأمانة تسجّل البلاغ', 'ويُحفظ منه نسخة في صاهود.', 'export'],
+  ['صاهود يضيف', 'التكرار والأولوية والسبب المحتمل لكل بلاغ وحي.', 'today'],
+  ['البلدية', 'توجّه العمل بالأولوية والتنبيهات المبكرة.', 'amanah'],
+  ['المقاول', 'ينفّذ أمر العمل.', 'amanah'],
+  ['الإصلاح', 'يُوثَّق بصورة قبل وبعد في راصد، ويعتمده المهندس.', 'today'],
+  ['الإغلاق', 'يُغلق البلاغ في نظام الأمانة.', 'amanah'],
+  ['سجل الصيانة يعود لصاهود', 'ماذا أُصلح وأين ومتى ومن نفّذ.', 'export'],
+  ['صاهود يتعلّم ويتنبأ', 'أين سيأتي الضرر بعد ذلك، ليقلّ مع الوقت.', 'today'],
+];
+export const PARTNER_STATE_AR = { amanah: 'قائم لدى الأمانة', today: 'يعمل اليوم على البيانات المفتوحة', export: 'يحتاج تصديرًا دوريًا' };
+export const PARTNERSHIP_NOTES = [
+  'صاهود يعمل مع سجلات الأمانة القائمة، ولا يستبدل بلدي ولا أنظمة الأمانة.',
+  'اليوم تعمل المنصة على البيانات المفتوحة المنشورة فقط: ملفات ربع سنوية على مستوى الحي، بلا إحداثيات وبلا سجلات صيانة.',
+  'الشراكة تحتاج تصديرًا دوريًا للبلاغات وسجلات الصيانة: ملفات يومية أو أسبوعية أولًا، ثم ربطًا آليًا (API) لاحقًا.',
+];
+export function partnershipHtml() {
+  return `<h2>مسار الشراكة: صاهود داخل مسار بلاغات الأمانة</h2>
+    <p class="sub">شراكة داخل المسار القائم، لا نظامًا منفصلًا. كل خطوة مكتوب من يقوم بها وهل تعمل اليوم.</p>
+    <ol class="sh-path" id="shPath">${PARTNERSHIP.map(([t, d, s], i) => `<li data-state="${s}"><span class="sh-i">${i + 1}</span><b>${t}</b><span>${d}</span><em class="sh-st s-${s}">${PARTNER_STATE_AR[s]}</em></li>`).join('')}</ol>
+    <ul class="sh-plain" id="shPathNotes">${PARTNERSHIP_NOTES.map((t) => `<li>${t}</li>`).join('')}</ul>`;
+}
+
+/**
+ * Every statement on the platform belongs to one of four kinds, shown as a small tag beside each section's title:
+ *   real = published or recorded real data, shown as it is;   analysis = computed from real data (forecast, rule, estimate);
+ *   demo = an illustration (example photos, a policy setting shown for discussion);   planned = not built or not available yet.
+ * CLAIMS maps each section of the five pages to its kind; scripts/rased_in_sahood/claimsprobe.mjs fails on an untagged section.
+ */
+export const CLAIM_AR = { real: 'بيانات حقيقية', analysis: 'تحليل', demo: 'عرض توضيحي', planned: 'مخطط له' };
+export const CLAIMS = [
+  // overview
+  ['.sh-gov', 'real'], ['.sh-guide', 'demo'], ['#v-overview .sec:has(#arc1)', 'real'], ['#shDashboard', 'analysis'], ['#shAlerts', 'analysis'],
+  // risk map
+  ['#v-map .sec:has(#map)', 'real'], ['#dp', 'real'], ['#shRising', 'real'], ['#shForecast', 'analysis'], ['#shFcQuality', 'analysis'],
+  // why does it recur?
+  ['#v-causes .sec:has(#cBars)', 'real'], ['#excSec', 'real'], ['#shPatterns', 'analysis'], ['#shClimate', 'analysis'], ['#shCauseTable', 'analysis'],
+  // about
+  ['#v-about .am-hero, #v-about .sec:has(.am-hero)', 'real'], ['#shPartnership', 'planned'], ['#shTrack', 'analysis'], ['#shBaseline', 'real'], ['#shToday', 'real'],
+  ['#shGovern', 'real'], ['#shCentral', 'real'], ['#shQuality', 'real'], ['#shSources', 'real'], ['#shClaims', 'real'],
+  ['#v-about .sec:has(#pilotHood)', 'planned'], ['#v-about .sec:has(.goal)', 'planned'], ['#v-about .sec:has(.am-hint)', 'analysis'],
+  // Rased
+  ['#v-rased #s-capture', 'demo'], ['#v-rased #s-analyze', 'analysis'], ['#v-rased #s-review', 'analysis'], ['#v-rased #s-send', 'analysis'],
+  ['#v-rased #mapView', 'real'], ['#v-rased #closeoutView', 'real'], ['#verifyLoop', 'real'], ['#v-rased #twinView', 'analysis'], ['#v-rased #specsView', 'analysis'],
+];
+/** Tag a container's own title (its first h1/h2/h3/h4). Idempotent. */
+function tagOne(box, tag) {
+  const h = box.matches('h1,h2,h3,h4') ? box : box.querySelector('h1, h2, h3, h4');
+  if (!h || h.querySelector(':scope > .sh-claim')) return !!h;
+  const s = document.createElement('span');
+  s.className = `sh-claim c-${tag}`; s.dataset.claim = tag; s.textContent = CLAIM_AR[tag];
+  h.append(' ', s);
+  return true;
+}
+export function tagClaims(root = document) {
+  for (const [sel, tag] of CLAIMS) { let list = []; try { list = root.querySelectorAll(sel); } catch { list = []; } list.forEach((b) => tagOne(b, tag)); }
+  // any other section title on the five pages that no rule names: left visibly untagged for the probe to catch
+}
+export function claimsLegendHtml() {
+  return `<h2>تصنيف كل معلومة في المنصة</h2><p class="sub">بجانب عنوان كل قسم وسمٌ يقول ما نوع ما فيه. لا يُعرض تحليل على أنه بيانات، ولا مخطط على أنه قائم.</p>
+    <div class="tw"><table id="shClaimTable"><tbody>
+      <tr><td><span class="sh-claim c-real">${CLAIM_AR.real}</span></td><td>أرقام منشورة أو مسجّلة كما هي: بلاغات 940، تصاريح الحفريات، شبكة OpenStreetMap، المناخ اليومي، حالات راصد المسجّلة.</td></tr>
+      <tr><td><span class="sh-claim c-analysis">${CLAIM_AR.analysis}</span></td><td>محسوب من البيانات الحقيقية: التوقع واختباره، التنبيهات، الأنماط، السبب المحتمل، قياس راصد من الصورة، درجات الأولوية. ليس حقيقة مقيسة في الميدان.</td></tr>
+      <tr><td><span class="sh-claim c-demo">${CLAIM_AR.demo}</span></td><td>للتوضيح فقط: صور الأمثلة المنشورة (VPP)، وشرح طريقة الاستخدام. لا يدخل في أي رقم.</td></tr>
+      <tr><td><span class="sh-claim c-planned">${CLAIM_AR.planned}</span></td><td>غير منفّذ أو غير متوفر بعد: التصدير الدوري من الأمانة، التجربة الميدانية، التنبؤ مقطعًا مقطعًا، مؤشرات المقاولين.</td></tr>
+    </tbody></table></div>`;
+}
+
 const daysAr = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n >= 3 && n <= 10 ? 'أيام' : 'يومًا');
 const Q_AR = { 'q1': 'الربع الأول', 'q2': 'الربع الثاني', 'q3': 'الربع الثالث', 'q4': 'الربع الرابع' };
 const qAr = (q) => `${Q_AR[q.slice(5)]} ${q.slice(0, 4)}`;
@@ -574,6 +649,8 @@ function about() {
         <li>قياس الحفرة من صورة الجوال بنطاق صادق، وتقرير وكيل Azure بمصدره.</li>
         <li>اعتماد كل حالة وإغلاق إصلاحها بقياسه، مع سجل تدقيق مختوم بـ SHA-256 لكل خطوة.</li>
         <li>تقرير PDF لكل حالة: الصورة المطموسة والمجسّم والقياسات والسجل وتوقيع المفتّش.</li>
+        <li>تنبيهات مبكرة بإجراء وقائي مقترح، ولوحة للمسؤول بالتوصيات ومؤشرات الأداء على مستوى البلدية.</li>
+        <li>حلقة تحقق من الإصلاح بصورة قبل وبعد وقرار المهندس، وقياس بمرجع في الصورة (ورقة A4 أو مسطرة).</li>
       </ul></div>
       <div><h3 class="am-h3" style="margin-top:0">الخطوة التالية</h3><ul class="sh-plain">
         <li>التنبؤ مقطعًا مقطعًا: يحتاج بلاغات بإحداثياتها ومسح حالة الرصف.</li>
@@ -599,6 +676,8 @@ function about() {
   const sources = mk('shSources', `<h2>المصادر</h2><p class="sub">كل مصدر في المنصة، والجهة، والفترة، وأين يظهر.</p>
     <div class="tw"><table><thead><tr><th>البيانات</th><th>الجهة والمصدر</th><th>الفترة</th><th>أين تظهر</th></tr></thead><tbody>${SOURCES.map(([a, b, c, d]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div>
     <p class="am-cite"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>`);
+  // the partnership path replaces the older «كيف تعمل المنظومة» diagram
+  if (flowSec) { flowSec.id = 'shPartnership'; flowSec.classList.add('sh-about'); flowSec.innerHTML = partnershipHtml(); }
   (flowSec || v.lastElementChild).after(track);
   // Closure time today (one place on the site): filled when its small JSON arrives; removed if it cannot load.
   const base = mk('shBaseline', '<p class="sub">جارٍ تحميل زمن الإغلاق…</p>');
@@ -616,6 +695,7 @@ function about() {
     .then((db) => { central.innerHTML = centralHtml(db); })
     .catch(() => drop(central));
   quality.after(sources);
+  gov.after(mk('shClaims', claimsLegendHtml()));
   // planned («مخطط») rows have no real content
   v.querySelectorAll('tr').forEach((tr) => { if ([...tr.querySelectorAll('.sev.s-high')].some((s) => s.textContent.trim() === 'مخطط')) tr.remove(); });
   srcline('about', '<a class="more" href="#shSources">المصادر كاملة في هذه الصفحة</a>');
@@ -630,5 +710,9 @@ export async function run() {
   document.querySelectorAll('.view > .srcline:not(.sh-srcline)').forEach((x) => x.remove());
   document.documentElement.classList.add('sh-real');
   window.__shReal = { dp, purgeMap, ready: true };
+  // claim tags beside every section title; sections fill later (JSON, lazy views), so tag again whenever the page changes
+  tagClaims();
+  let t = 0;
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => tagClaims(), 250); }).observe(document.body, { childList: true, subtree: true });
 }
 if (typeof document !== 'undefined') run();
