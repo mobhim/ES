@@ -98,3 +98,30 @@ test('patch cue: a compact darker, smoother region is a patch; plain road and a 
   assert.equal(patchCue(streak, W, H).found, false);
   assert.equal(patchCue(new Float32Array(16), 4, 4).found, false);
 });
+
+// ---- the segment's digital repair history (js/segment-history.js)
+import * as SH from '../js/segment-history.js';
+
+test('segment history: cases matched to the segment in time order, recurrence, duplicate, data confidence', () => {
+  const seg = (id, flag = 'ok') => ({ matched: true, segment_id: id, osm_way: 'w1', name: 'طريق', distance_m: 3, flag });
+  const mk = (id, created, dLat = 0, extra = {}) => ({ ...CR.newCase({ ...rep, id, created_at: created, lat: rep.lat + dLat / 110540 }, seg('S1-1')), ...extra });
+  const first = mk('aaaaaaaa-0001', '2026-01-05T08:00:00.000Z', 0, { work_order: { ref: 'WO-1', at: '2026-01-06T08:00:00.000Z' }, contractor: { name: 'م' }, repair_date: '2026-01-10',
+    after_photo: { sha256: null, at: '2026-01-10T09:00:00.000Z' }, verification: { suggestion: 'accept', suggestion_ar: 'اقتراح راصد: قبول', at: '2026-01-10T09:01:00.000Z' },
+    decision: { status: 'approved', by: 'م. قرار', reason: null, at: '2026-01-11T08:00:00.000Z' } });
+  const again = mk('aaaaaaaa-0002', '2026-03-01T08:00:00.000Z', 4);              // 4 m away, after the repair date: a recurrence
+  const dup = mk('aaaaaaaa-0003', '2026-03-02T08:00:00.000Z', 6);                // 2 m from the open case above: a duplicate
+  const elsewhere = { ...CR.newCase({ ...rep, id: 'aaaaaaaa-0004', created_at: '2026-02-01T08:00:00.000Z' }, seg('S2-1')) };
+  const unmatched = { ...CR.newCase({ ...rep, id: 'aaaaaaaa-0005', created_at: '2026-02-02T08:00:00.000Z' }, { matched: false, segment_id: null, flag: 'unmatched' }) };
+  const all = [dup, elsewhere, again, unmatched, first];
+  const tl = SH.segmentTimeline('S1-1', all);
+  assert.deepEqual(tl.map((e) => e.kind), ['case', 'work_order', 'repair', 'verification', 'decision', 'recurrence', 'duplicate']);
+  assert.equal(tl[5].of, 'aaaaaaaa-0001'); assert.equal(tl[6].of, 'aaaaaaaa-0002');
+  assert.equal(SH.casesOn('S1-1', all).length, 3);
+  const dc = SH.dataConfidence('S1-1', all);
+  assert.deepEqual([dc.level, dc.cases, dc.repairs, dc.decided, dc.recurrences], ['high', 3, 1, 1, 1]);
+  assert.equal(SH.dataConfidence('S1-1', [first]).level, 'low');                 // a single case
+  assert.equal(SH.dataConfidence('S1-1', [first, { ...again, segment: seg('S1-1', 'low_accuracy') }]).level, 'low');
+  assert.equal(SH.dataConfidence('S9-9', all).level, 'none');
+  assert.deepEqual(SH.segmentsWithHistory(all).map((s) => [s.segment_id, s.cases]), [['S1-1', 3], ['S2-1', 1]]);
+  assert.ok(SH.NOT_ON_SEGMENT_AR[0].includes('بلاغات 940') && SH.NOT_ON_SEGMENT_AR[1].includes('تصاريح الحفريات'), '940 reports and permits stay at neighbourhood level');
+});
