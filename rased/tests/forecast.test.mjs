@@ -79,7 +79,18 @@ test('side panel: real backtest numbers, the verdict as tested, and an honest em
   assert.match(h, /ما دقة التوقع؟/);
   assert.ok(h.includes(FC.backtest.published.mae.toFixed(1)));
   assert.ok(h.includes(`${Math.round(FC.backtest.published.precision_at_k * 100)}%`));
-  if (!FC.model_beats_baseline) assert.match(h, /لم يتفوق تعلّم الآلة/);
+  if (!FC.model_beats_baseline) assert.ok(h.includes('اختبرنا نماذج تعلّم آلة متعددة على أرباع لم تدخل التدريب، ونُشر الأدق، وهو المتوسط التاريخي. النماذج الأعقد تحتاج سجلات صيانة أكثر لتتفوق.'));
+  assert.ok(!/الذكاء الاصطناعي (يتنبأ|يتوقع)|يتنبأ الذكاء/.test(h), 'the page never says AI does the forecasting');
+  // the three checks: error against volume (WAPE, mean reports), the simplest baseline, the creation dates
+  const p = FC.backtest.published, v = FC.backtest.vs_last, d = FC.date_check;
+  assert.ok(Math.abs(p.wape - p.mae / p.mean_actual) < 0.05 && p.wape > 0 && p.wape < 1);
+  assert.ok(h.includes(`${Math.round(p.wape * 100)}%`) && h.includes(p.mean_actual.toFixed(1)));
+  assert.deepEqual(v.last.mae, FC.backtest.models.last.mae);
+  assert.ok(Math.abs(v.mae_cut_pct - 100 * (1 - p.mae / v.last.mae)) < 0.11 && v.mae_cut_pct > 0);
+  assert.match(h, /الربع السابق فقط/); assert.ok(h.includes(v.last.mae.toFixed(2)));
+  assert.equal(d.all_ok, true); assert.equal(d.files_checked, 7);
+  assert.ok(Math.abs(d.ambiguous_share_2025_q1_q3 - d.expected_ambiguous_share) < 0.02, 'ambiguous dates are as frequent as the calendar makes them');
+  assert.ok(h.includes(d.ambiguous_2025_q1_q3.toLocaleString('en-US')));
   assert.match(h, /درجة أولوية الطريق/);
   assert.equal((h.match(/<tr><td><i class="sh-tier/g) || []).length, 10);
   assert.match(forecastHtml(null), /لا تتوفر بيانات بعد/);
