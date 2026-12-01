@@ -297,20 +297,55 @@ function wireDp() {
  * neighbourhoods with most road reports and their probable cause, confidence and first piece of evidence
  * (data/real/causes-940.json, ES-rased scripts/forecast/build_causes.py). A probable cause, never a diagnosis.
  */
+const TREND_AR = { rising: 'صاعد', falling: 'هابط', steady: 'مستقر', new: 'جديد', none: '—' };
+const MONTH_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const monthAr = (m) => `${MONTH_AR[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+
+/** Recurring patterns per neighbourhood and asset class (18 complete months): the chronic neighbourhoods and their share. */
+export function patternsHtml(doc, linkOf = () => null) {
+  const P = doc.patterns, pct = (x) => `${Math.round(x * 100)}%`;
+  const table = (s) => `<div class="tw"><table><thead><tr><th>الحي</th><th>أرباع ضمن أعلى 20% (من 6)</th><th>أشهر فيها بلاغات (من 18)</th><th>الاتجاه</th><th>البلاغات في الأرباع الستة</th></tr></thead><tbody>${P[s].top.map((h) => {
+    const k = linkOf(h);
+    return `<tr><td>${k != null ? `<a class="more" href="#map" data-pc-hood="${k}">${esc(h.h)}</a>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${h.quarters_in_top20}</td><td class="sh-n">${h.months_with_reports}</td><td>${TREND_AR[h.trend]}</td><td class="sh-n"><bdi dir="ltr">${h.quarters.map(fmt).join(' · ')}</bdi></td></tr>`;
+  }).join('')}</tbody></table></div>`;
+  return `<h2>الأنماط المتكررة</h2>
+    <p class="sub">لكل حي ولكل فئة أصول، من يناير 2025 إلى يونيو 2026: هل يتكرر ظهوره بين الأعلى بلاغات ربعًا بعد ربع؟ ${esc(P.rule_ar)}</p>
+    <div class="sh-tally">${['road', 'lighting'].map((s) => `<div><b>${fmt(P[s].chronic)}</b>حيًا مزمنًا في بلاغات ${esc(P[s].class_ar)}<span class="sh-dim">تجمع ${pct(P[s].chronic_share_of_reports)} من بلاغات الفئة، من ${fmt(P[s].hoods)} حيًا</span></div>
+      <div><b>${fmt(P[s].trends.rising || 0)}</b>حيًا اتجاه بلاغات ${esc(P[s].class_ar)} فيه صاعد<span class="sh-dim">و${fmt(P[s].trends.falling || 0)} هابط، و${fmt(P[s].every_month)} فيها بلاغ في كل شهر</span></div>`).join('')}</div>
+    <h3 class="am-h3">الأحياء المزمنة في بلاغات الطرق</h3>${table('road')}
+    <details class="sh-more"><summary>الأحياء المزمنة في بلاغات الإنارة</summary>${table('lighting')}</details>
+    <p class="sh-dim">التكرار هنا تكرار بلاغات في الحي نفسه، لا إثبات أن الضرر نفسه عاد: البلاغات بلا إحداثيات. الأرصفة غير مشمولة لأن بياناتها ستة أشهر فقط.</p>`;
+}
+
+/** Climate against the reports, as measured: the findings in words (including where there is no relation), then the months. */
+export function climateHtml(doc) {
+  const c = doc.climate;
+  return `<h2>المناخ والبلاغات</h2>
+    <p class="sub">${esc(c.source_ar)}. ${esc(c.wet_rule_ar)}؛ الأشهر الماطرة في الفترة: ${c.wet_months.map(monthAr).join('، ')}.</p>
+    <ul class="sh-plain" id="shClimateFindings">${c.findings_ar.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    <details class="sh-more"><summary>الأرقام شهرًا شهرًا</summary>
+      <div class="tw"><table><thead><tr><th>الشهر</th><th>المطر (ملم)</th><th>أيام 43° فأكثر</th><th>بلاغات الطرق</th><th>بلاغات الإنارة</th><th>بلاغات تجمع المياه والسيول</th></tr></thead><tbody>${c.months.map((m) =>
+        `<tr${c.wet_months.includes(m.month) ? ' class="on"' : ''}><td>${monthAr(m.month)}</td><td class="sh-n">${m.rain_mm.toFixed(1)}</td><td class="sh-n">${fmt(m.hot_days_43)}</td><td class="sh-n">${fmt(m.roads)}</td><td class="sh-n">${fmt(m.lighting)}</td><td class="sh-n">${fmt(m.ponding)}</td></tr>`).join('')}</tbody></table></div>
+    </details>`;
+}
+
 export function causesHtml(doc, linkOf = () => null) {
   const t = doc.first_cause_tally, n = (k) => (t[k] ? t[k].low + t[k].medium : 0), med = (k) => (t[k] ? t[k].medium : 0);
   const keys = ['excavation_reinstatement', 'water_drainage', 'recurrence_after_repair', 'unknown'];
   const rows = doc.hoods_list.slice(0, 12);
   return `<h2>السبب المحتمل حسب الحي</h2>
-    <p class="sub">قواعد معلنة على بلاغات 940 وتصاريح الحفريات (${esc(doc.period_ar)}) تعطي لكل حي سببًا محتملًا مع دليله ودرجة ثقة وما يلزم لتأكيده. ${esc(doc.disclaimer_ar)}</p>
+    <p class="sub">قواعد معلنة على بلاغات 940 وتصاريح الحفريات والمناخ اليومي تعطي لكل حي سببًا محتملًا لبلاغات طرقه، مع دليله ودرجة ثقة وما يلزم لتأكيده. ${esc(doc.disclaimer_ar)}</p>
     <div class="sh-tally">${keys.map((k) => `<div><b>${fmt(n(k))}</b>${esc(doc.cause_ar[k])}${med(k) ? `<span class="sh-dim">منها ${fmt(med(k))} بثقة متوسطة</span>` : ''}</div>`).join('')}</div>
-    <p class="sh-dim">عدد الأحياء حسب سببها المحتمل الأول، من ${fmt(doc.hoods)} حيًا فيها بلاغات طرق في الفترة. «غير معروف» يعني أن البيانات المفتوحة لا تكفي للترجيح. لا ثقة «عالية» من البيانات المفتوحة وحدها.</p>
+    <p class="sh-dim">عدد الأحياء حسب سببها المحتمل الأول، من ${fmt(doc.hoods)} حيًا فيها بلاغات طرق في النصف الأول من 2026. «غير معروف» يعني أن البيانات المفتوحة لا تكفي للترجيح. لا ثقة «عالية» من البيانات المفتوحة وحدها. ${esc(doc.rules.climate.note_ar)}</p>
     <div class="tw"><table><thead><tr><th>الحي</th><th>بلاغات الطرق</th><th>السبب المحتمل</th><th>الثقة</th><th>يلزم للتأكيد</th></tr></thead><tbody>${rows.map((h) => {
       const c = h.causes[0], k = linkOf(h);
       return `<tr><td>${k != null ? `<a class="more" href="#map" data-pc-hood="${k}">${esc(h.h)}</a>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${fmt(h.road_h1_2026)}</td>
         <td>${esc(c.ar)}<span class="sh-ev">${esc(c.evidence[0].ar)}</span></td><td><span class="pc-conf c-${c.conf}">${esc(c.conf_ar)}</span></td><td>${esc(c.needs[0])}</td></tr>`;
     }).join('')}</tbody></table></div>
-    <p class="sh-dim">البطاقة الكاملة لكل حي (كل الأسباب المحتملة وأدلتها) في بطاقته على <a class="more" href="#map">خريطة المخاطر</a>. حدود القواعد إعداد سياسة يعتمده المهندس.</p>`;
+    <h3 class="am-h3">أسباب لا تُقيَّم بعد</h3>
+    <div class="tw"><table id="shNeedsRecords"><thead><tr><th>السبب</th><th>الوضع</th><th>الأداة وما تحتاجه</th></tr></thead><tbody>${doc.needs_records.map((x) =>
+      `<tr><td><b style="font-weight:500">${esc(x.ar)}</b></td><td><span class="pc-conf c-wait">${esc(x.status_ar)}</span></td><td>${esc(x.tool_ar)}<span class="sh-ev">يلزم: ${x.needs.map(esc).join('، ')}.</span></td></tr>`).join('')}</tbody></table></div>
+    <p class="sh-dim">البطاقة الكاملة لكل حي (كل الأسباب المحتملة وأدلتها، للطرق والإنارة) في بطاقته على <a class="more" href="#map">خريطة المخاطر</a>. حدود القواعد إعداد سياسة يعتمده المهندس.</p>`;
 }
 
 // ---------------------------------------------------------------- لماذا تتكرر؟ (root causes)
@@ -340,7 +375,7 @@ function causes() {
     sec.innerHTML = '<p class="sub">جارٍ تحميل الأسباب المحتملة…</p>';
     (ex || $('#cBars')?.closest('.sec') || v.lastElementChild).after(sec);
     loadJSON(new URL('../../data/real/causes-940.json', import.meta.url).href)
-      .then((doc) => { sec.innerHTML = causesHtml(doc, (h) => h.k); })
+      .then((doc) => { sec.innerHTML = `<div id="shPatterns">${patternsHtml(doc, (h) => h.k)}</div><div id="shClimate" class="sh-block">${climateHtml(doc)}</div><div id="shCauseTable" class="sh-block">${causesHtml(doc, (h) => h.k)}</div>`; })
       .catch(() => drop(sec));
     sec.addEventListener('click', (e) => {
       const a = e.target.closest('[data-pc-hood]'); if (!a) return;

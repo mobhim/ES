@@ -603,7 +603,19 @@ function causeSection(h) {
   CA.loadCauses().then((doc) => {
     const card = doc.hoods_list.find((x) => x.k === h.k) || null;
     const d = el('div', { class: 'pc-card' }); d.innerHTML = CA.cardHtml(CA.probableCause(null, card), doc.period_ar);
-    sec.replaceChildren(sec.firstChild, d);
+    const kids = [sec.firstChild, d];
+    if (card?.pattern) {   // recurring pattern (18 months) and the lighting card, from the same file
+      const TR = { rising: 'صاعد', falling: 'هابط', steady: 'مستقر', new: 'جديد', none: 'غير محدد' };
+      const line = (s, ar) => { const p = card.pattern[s]; return `${ar}: ضمن أعلى 20% في ${p.quarters_in_top20} من 6 أرباع${p.chronic ? ' (نمط مزمن)' : ''}، بلاغات في ${p.months_with_reports} من 18 شهرًا، الاتجاه ${TR[p.trend]}.`; };
+      kids.push(el('div', { class: 'twm-pattern' }, el('h4', { class: 'twm-fc-h', text: 'النمط المتكرر' }), el('p', { class: 'small', text: line('road', 'الطرق') }), el('p', { class: 'small', text: line('lighting', 'الإنارة') }),
+        card.pattern.road.repeated_subs?.length ? el('p', { class: 'muted small', text: `أنواع تكررت في ربعي 2026: ${card.pattern.road.repeated_subs.map((x) => `${x.sub} (${x.q1} ثم ${x.q2})`).join('، ')}.` }) : null));
+      if (card.lighting?.causes?.length) {
+        const l = el('div', { class: 'pc-card twm-pc-light' });
+        l.innerHTML = `<h4 class="twm-fc-h">الإنارة: السبب المحتمل</h4>${CA.cardHtml({ ...CA.probableCause(null, { ...card, causes: card.lighting.causes }), needs_records: [] }, '')}`;
+        kids.push(l);
+      }
+    }
+    sec.replaceChildren(...kids);
   }).catch(() => sec.replaceChildren(sec.firstChild, el('p', { class: 'muted', text: `${C.NO_DATA_AR}: تعذّر تحميل بطاقات الأسباب المحتملة.` })));
   return sec;
 }
