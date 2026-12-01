@@ -153,6 +153,54 @@ export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 10) {
     <p class="sh-dim">اختبار حد الاحتمال على ثلاثة أرباع لم تدخل التدريب — ${rule('road', 'الطرق')}. ${rule('lighting', 'الإنارة')}. ${esc(doc.no_alerts_ar.sidewalk)}</p>`;
 }
 
+/**
+ * «لوحة المسؤول» on the overview: what is expected next quarter, the proactive recommendations (alerts grouped by
+ * municipality and action, with a suggested split of inspection rounds), and the performance indicators computed today
+ * at municipality level (data/real/indicators-940.json, ES-rased scripts/central/build_indicators.py). The contractor
+ * level and the verification pass rate say plainly what they wait for. Also the before/after baseline and its method.
+ */
+export function dashboardHtml(al, ind, fc, cls = 'roads') {
+  const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`), v = (x) => (x == null ? '—' : fmt(x));
+  const c = ind.classes[cls], light = fc.classes.lighting;
+  const sumPred = (d) => d.hoods_list.reduce((s, h) => s + h.pred, 0);
+  const high = (al.counts.road?.high || 0) + (al.counts.lighting?.high || 0);
+  const chips = Object.entries(ind.classes).map(([k, x]) => `<button type="button" class="chip" aria-pressed="${k === cls}" data-ind-class="${k}">${esc(x.class_ar)}</button>`).join('');
+  return `<h2>لوحة المسؤول</h2>
+    <p class="sub">ما المتوقع في ${esc(fc.target_ar)}، وأين تذهب الفرق أولًا، وكيف يسير الإغلاق اليوم. كل رقم من البيانات المفتوحة الحقيقية؛ التوقع تحليل مختبَر، والتوصيات اقتراح يعتمده المسؤول.</p>
+    <div class="sh-tally" id="shDashKpi">
+      <div><b>${fmt(sumPred(fc))}</b>بلاغ طرق متوقَّع في ${esc(fc.target_ar)}<span class="sh-dim">في ${fmt(fc.hoods)} حيًا؛ خطأ الاختبار ${pct(fc.backtest.published.wape)} من الحجم</span></div>
+      <div><b>${fmt(sumPred(light))}</b>بلاغ إنارة متوقَّع<span class="sh-dim">في ${fmt(light.hoods)} حيًا؛ خطأ الاختبار ${pct(light.backtest.published.wape)} من الحجم</span></div>
+      <div><b>${fmt(high)}</b>تنبيهًا بمستوى «عالٍ»<span class="sh-dim">من ${fmt(al.total)} تنبيهًا مبكرًا</span></div>
+      <div><b>${v(ind.classes.roads.closure.median_days)}</b>أيام وسيط إغلاق بلاغ الطرق اليوم<span class="sh-dim">و${v(ind.classes.lighting.closure.median_days)} لبلاغ الإنارة (خط الأساس)</span></div></div>
+    <h3 class="am-h3">التوصيات الاستباقية</h3>
+    <div class="tw"><table id="shRecs"><thead><tr><th>البلدية</th><th>الفئة</th><th>الإجراء المقترح</th><th>أحياء</th><th>منها عالٍ</th><th>أمثلة</th></tr></thead><tbody>${al.recommendations.slice(0, 8).map((r) =>
+      `<tr><td>${esc(r.m)}</td><td>${esc(r.class_ar)}</td><td>${esc(r.action)}<span class="sh-ev">السبب المحتمل الغالب: ${esc(r.cause_ar)}</span></td><td class="sh-n">${fmt(r.alerts)}</td><td class="sh-n">${fmt(r.high)}</td><td>${r.hoods.map(esc).join('، ')}${r.hoods_more ? ` و${fmt(r.hoods_more)} أخرى` : ''}</td></tr>`).join('')}</tbody></table></div>
+    <h3 class="am-h3">توزيع جولات الفحص المقترح</h3>
+    <div class="tw"><table id="shAlloc"><thead><tr><th>البلدية</th><th>تنبيهات عالية</th><th>تنبيهات متوسطة</th><th>طرق</th><th>إنارة</th><th>الحصة المقترحة</th></tr></thead><tbody>${al.allocation.rows.map((r) =>
+      `<tr><td>${esc(r.m)}</td><td class="sh-n">${fmt(r.high)}</td><td class="sh-n">${fmt(r.medium)}</td><td class="sh-n">${fmt(r.road)}</td><td class="sh-n">${fmt(r.lighting)}</td><td class="sh-n">${pct(r.share)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="sh-dim">${esc(al.allocation.rule_ar)}</p>
+    <h3 class="am-h3">مؤشرات الأداء</h3>
+    <p class="sh-dim">${esc(ind.level_ar)}. ${esc(ind.period.excluded_ar)}</p>
+    <div class="sh-cls" role="group" aria-label="فئة الأصول">${chips}</div>
+    <div class="tw"><table id="shInd"><thead><tr><th>البلدية</th><th>بلاغات</th><th>وسيط مدة الإغلاق (يوم)</th><th>90% خلال (يوم)</th><th>أُغلق خلال 7 أيام</th><th>تكرار خلال 30 يومًا من الإغلاق</th><th>وسيط أيام العودة</th></tr></thead><tbody>
+      ${Object.entries(c.by_municipality).map(([m, x]) => `<tr><td>${esc(m)}</td><td class="sh-n">${fmt(x.reports)}</td><td class="sh-n">${v(x.closure.median_days)}</td><td class="sh-n">${v(x.closure.p90_days)}</td><td class="sh-n">${pct(x.closure.within_7_days)}</td><td class="sh-n">${pct(x.repeat.repeat_within_30_days)}</td><td class="sh-n">${v(x.repeat.median_days_to_next)}</td></tr>`).join('')}
+      <tr class="on"><td>الأحساء كلها</td><td class="sh-n">${fmt(c.reports)}</td><td class="sh-n">${v(c.closure.median_days)}</td><td class="sh-n">${v(c.closure.p90_days)}</td><td class="sh-n">${pct(c.closure.within_7_days)}</td><td class="sh-n">${pct(c.repeat.repeat_within_30_days)}</td><td class="sh-n">${v(c.repeat.median_days_to_next)}</td></tr></tbody></table></div>
+    <p class="sh-dim" id="shIndCaveat">${esc(ind.repeat_caveat_ar)} حسب حجم الحي: ${c.repeat_by_neighbourhood_size.map((b) => `${esc(b.band_ar)} ${pct(b.repeat_within_30_days)}`).join('؛ ')}.</p>
+    <div class="tw"><table id="shIndWait"><tbody>
+      <tr><td><b style="font-weight:500">نسبة اجتياز التحقق (راصد)</b></td><td>${ind.verification.pass_rate == null ? esc(ind.verification.status_ar) : `${pct(ind.verification.pass_rate)} من ${fmt(ind.verification.decided)} حالة`}</td></tr>
+      <tr><td><b style="font-weight:500">المؤشرات الأربعة لكل مقاول</b></td><td>${esc(ind.contractor_level.status_ar)}</td></tr></tbody></table></div>
+    <details class="sh-more" id="shImpact"><summary>قياس الأثر قبل وبعد: خط الأساس والطريقة</summary>
+      <p class="sh-dim">خط الأساس اليوم من بيانات الأمانة المنشورة، قبل أي تطبيق: وسيط إغلاق بلاغ الطرق ${v(ind.classes.roads.closure.median_days)} أيام و90% خلال ${v(ind.classes.roads.closure.p90_days)} يومًا؛ التكرار خلال 30 يومًا من الإغلاق ${pct(ind.classes.roads.repeat.repeat_within_30_days)} على مستوى الحي. لا يُدَّعى تحسّن: لم يُقَس شيء بعد التطبيق.</p>
+      <ol class="sh-plain">
+        <li>يُختار حي التجربة مع الأمانة من التنبيهات المبكرة، ويثبَّت قبل البدء.</li>
+        <li>تُحدَّد قبل البدء ثلاثة إلى خمسة أحياء مقارنة من البلدية نفسها، سلسلة بلاغاتها أقرب ما يكون لحي التجربة، وتبقى على الإجراء المعتاد.</li>
+        <li>في حي التجربة يمر كل إصلاح بحلقة التحقق في راصد (صورة قبل، أمر عمل، صورة بعد، قرار المهندس) ربعًا كاملًا على الأقل.</li>
+        <li>بعد نشر الربع التالي تُعاد المؤشرات نفسها بالسكربت نفسه للمجموعتين: مدة الإغلاق، التكرار بعد الإغلاق، أيام العودة، وعدد البلاغات مقابل نطاق التوقع المنشور مسبقًا.</li>
+        <li>الحكم بفرق الفروق: (التجربة بعد − قبل) − (المقارنة بعد − قبل)، لأن المطر والنمو العام يحركان المجموعتين معًا.</li>
+        <li>ربع واحد في حي واحد عيّنة صغيرة: تُنشر الأرقام بأعدادها، ولا تُعمَّم وفورات منها.</li>
+      </ol></details>`;
+}
+
 // ---------------------------------------------------------------- overview: the one quarterly chart
 function overview() {
   if (!O) return;
@@ -172,7 +220,16 @@ function overview() {
     (arc.closest('.sec') || v.lastElementChild).after(sec);
     let doc = null, cls = 'all';
     const paint = () => { sec.innerHTML = alertsHtml(doc, cls, (a) => a.k); };
-    loadJSON(new URL('../../data/real/alerts-940.json', import.meta.url).href).then((d) => { doc = d; paint(); }).catch(() => drop(sec));
+    // the manager's dashboard above the alerts: needs the alerts, the indicators and the forecast; removed if any cannot load
+    const dash = document.createElement('div'); dash.className = 'sec sh-about'; dash.id = 'shDashboard';
+    dash.innerHTML = '<p class="sub">جارٍ تحميل لوحة المسؤول…</p>';
+    sec.before(dash);
+    let ind = null, fcd = null, icls = 'roads';
+    const paintDash = () => { if (doc && ind && fcd) dash.innerHTML = dashboardHtml(doc, ind, fcd, icls); };
+    Promise.all([loadJSON(new URL('../../data/real/indicators-940.json', import.meta.url).href), loadJSON(new URL('../../data/real/forecast-940.json', import.meta.url).href)])
+      .then(([a, b]) => { ind = a; fcd = b; paintDash(); }).catch(() => drop(dash));
+    dash.addEventListener('click', (e) => { const c = e.target.closest('[data-ind-class]'); if (c) { icls = c.dataset.indClass; paintDash(); } });
+    loadJSON(new URL('../../data/real/alerts-940.json', import.meta.url).href).then((d) => { doc = d; paint(); paintDash(); }).catch(() => { drop(sec); drop(dash); });
     sec.addEventListener('click', (e) => {
       const c = e.target.closest('[data-alert-class]'); if (c) { cls = c.dataset.alertClass; paint(); return; }
       const d = e.target.closest('[data-dispatch]');
