@@ -170,3 +170,14 @@
 #shDashboard tr.on td { font-weight: 600; background: var(--sh-surface-2, #F6F1E8); }
 #shDashboard #shIndWait td:first-child { white-space: nowrap; vertical-align: top; }
 @media (max-width: 720px) { #shDashboard .sh-tally { grid-template-columns: repeat(2, minmax(0, 1fr)); } #shDashboard #shIndWait td:first-child { white-space: normal; } }
+
+/* partnership path and claim tags */
+.sh-path { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: none; }
+.sh-path li { display: grid; gap: 4px; align-content: start; padding: 12px; border: 1px solid var(--line, #E4DAC6); border-radius: 10px; font-size: 13.5px; line-height: 1.7; position: relative; }
+.sh-path .sh-i { display: inline-grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; background: var(--ink, #2A1F17); color: #fff; font: 600 13px/1 Inter, system-ui, sans-serif; }
+.sh-path b { font-weight: 600; font-size: 14.5px; }
+.sh-path .sh-st { font-style: normal; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; justify-self: start; }
+.sh-path .s-amanah { color: #5B5141; } .sh-path .s-today { color: #1F6B3A; background: #E6F4EA; } .sh-path .s-export { color: #7A3E00; background: #FFE9C2; }
+@media (max-width: 720px) { .sh-path { grid-template-columns: 1fr; } }
+.sh-claim { display: inline-block; margin-inline-start: 8px; padding: 0 8px; border-radius: 999px; font: 600 11.5px/1.7 "IBM Plex Sans Arabic", system-ui, sans-serif; letter-spacing: 0; border: 1px solid currentColor; vertical-align: middle; white-space: nowrap; }
+.sh-claim.c-real { color: #1F6B3A; } .sh-claim.c-analysis { color: #0B5C8E; } .sh-claim.c-demo { color: #6B5B3E; border-style: dashed; } .sh-claim.c-planned { color: #7A3E00; border-style: dashed; }

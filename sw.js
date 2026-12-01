@@ -9,7 +9,7 @@
 //   rased/models/                                     not cached here: rased/js/model-loader.js keeps
 //                                                      SHA-256-verified model files in its own cache;
 //   rased/api/, rased/demo_local/                     never cached.
-const VERSION = 'sahood-rased-2026-12-01-h9';
+const VERSION = 'sahood-rased-2026-12-01-h10';
 const SHELL = `sahood-shell-${VERSION}`, PINNED = 'sahood-pinned-v1';
 
 const R = (p) => `rased/${p}`;
