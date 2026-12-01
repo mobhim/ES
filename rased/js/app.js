@@ -22,6 +22,7 @@ import { localPhases, agentPhases, renderTimeline } from './timeline.js';
 import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
 import { mountDetectorEval } from './detector-eval-view.js';
+import { mountBench } from './bench-view.js';
 import { purgeOld, deleteAll, noticeHtml, RETENTION_DAYS } from './device-privacy.js';
 
 const $ = (s) => document.querySelector(s);
@@ -125,7 +126,7 @@ async function takePhoto(file, demo = null, sensor = null) {
     const k = demo?.size ? p.canvas.width / demo.size.w : 1;
     const scaleBox = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     Object.assign(state, {
-      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null,
+      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null, scanMeasure: null,
       photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
       box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, ref: null,
       depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
@@ -933,8 +934,55 @@ function mountReferenceBox() {
   box.replaceChildren(...kids);
 }
 
+/** Engineering tier: a 3D scan of the same pothole (Scaniverse PLY / OBJ, metres, +Y up) measured on the device by
+ *  js/scan3d.js, the math validated on LiDAR point clouds (docs/bench). Kept beside Rased's photo estimate. */
+const SCAN_MAX_MB = 200, SCAN_MAX_POINTS = 1_500_000, SCAN_CONFIDENCE = 0.95; // confidence: policy for the engineer, not measured
+function mountScanBox() {
+  const ref = $('#refBox'); if (!ref) return;
+  let box = $('#scanBox');
+  if (!box) { box = document.createElement('div'); box.id = 'scanBox'; box.className = 'refbox'; ref.after(box); }
+  const s = state.scanMeasure;
+  const p = (t, cls) => { const x = document.createElement('p'); if (cls) x.className = cls; x.textContent = t; return x; };
+  const input = document.createElement('input'); input.type = 'file'; input.accept = '.ply,.obj'; input.id = 'scanFile'; input.className = 'vh';
+  const lab = document.createElement('label'); lab.className = 'btn'; lab.htmlFor = 'scanFile'; lab.textContent = s ? 'استبدل ملف المسح' : 'استورد مسحًا ثلاثي الأبعاد (PLY أو OBJ)';
+  const msg = p('', 'muted small'); msg.setAttribute('role', 'status');
+  input.addEventListener('change', async () => {
+    const f = input.files?.[0]; input.value = '';
+    if (!f) return;
+    if (f.size > SCAN_MAX_MB * 1024 * 1024) { msg.textContent = `الملف أكبر من ${SCAN_MAX_MB} م.ب.`; return; }
+    msg.textContent = 'قراءة المسح وقياسه على جهازك…';
+    try {
+      const [S3, buf] = await Promise.all([import('./scan3d.js'), f.arrayBuffer()]);
+      let P = S3.parseScan(buf, f.name);
+      const n = P.length / 3, step = Math.ceil(n / SCAN_MAX_POINTS);
+      if (step > 1) { const q = new Float64Array(Math.floor(n / step) * 3); for (let i = 0, j = 0; j < q.length; i += step, j += 3) q.set(P.subarray(3 * i, 3 * i + 3), j); P = q; }
+      const m = S3.measureScan(P, { up: [0, 1, 0] });
+      const d = await crypto.subtle.digest('SHA-256', buf), sha = [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
+      delete m.inPothole;
+      state.scanMeasure = { ...m, file: f.name, sha256: sha, points_read: n, subsampled: step > 1 ? step : null };
+      auditEdit('scan', m.found ? `قاس المفتّش من مسح ثلاثي الأبعاد (${f.name}) — أقصى عمق ${m.max_depth_cm[1]} سم، المساحة ${m.area_m2} م²، الحجم ${m.volume_l} لتر`
+        : `استورد المفتّش مسحًا ثلاثي الأبعاد (${f.name}) ولم يظهر فيه انخفاض واضح`);
+      mountScanBox();
+    } catch (e) {
+      msg.textContent = /not_ply_or_obj|bad_ply|no_vertices|no_xyz|too_few/.test(String(e.message)) ? 'الملف ليس مسحًا مدعومًا: صدّر من Scaniverse بصيغة PLY أو OBJ.' : 'تعذّر قراءة المسح على هذا الجهاز.';
+    }
+  });
+  const kids = [p('المستوى الهندسي: مسح ثلاثي الأبعاد', 'refbox-h')];
+  if (!s) kids.push(p('صوّر الحفرة بمسح ثلاثي الأبعاد (مثل Scaniverse على جوال فيه LiDAR) وصدّره PLY أو OBJ بوحدة المتر، ثم استورده هنا: يُحسب أقصى العمق والمساحة والحجم من سطح الطريق حول الحفرة. لا يُرفع الملف إلى أي خادم.', 'muted small'));
+  else if (!s.found) kids.push(p(`لم يظهر في المسح انخفاض أعمق من ${s.tau_mm} مم بمساحة 100 سم² فأكثر. تأكد أن المسح يشمل الحفرة وما حولها من الطريق.`));
+  else {
+    const e = (s.max_depth_cm[2] - s.max_depth_cm[1]).toFixed(1);
+    kids.push(p(`أقصى العمق: ${s.max_depth_cm[1]} سم (± ${e}) · المساحة: ${s.area_m2} م² · الحجم: ${s.volume_l} لتر · الطول ${s.length_cm} سم والعرض ${s.width_cm} سم`),
+      p(`سطح الطريق من ${s.road_points.toLocaleString('en-US')} نقطة، انحرافه ${s.plane_sd_mm} مم؛ ${s.points.toLocaleString('en-US')} نقطة${s.subsampled ? ` (نقطة من كل ${s.subsampled})` : ''}. الملف: ${s.file}.`, 'muted small'),
+      p('يُحفظ في سجل الحالة بطريقة «مسح ثلاثي الأبعاد» إلى جانب تقدير راصد من الصورة لا بدلًا منه. طريقة الحساب متحقق منها على سحب نقاط LiDAR (المواصفات).', 'muted small'));
+  }
+  kids.push(input, lab, msg);
+  box.replaceChildren(...kids);
+}
+
 async function renderReview() {
   queueMicrotask(mountReferenceBox);
+  queueMicrotask(mountScanBox);
   const r = state.result, m = state.metrics, sev = state.severity, s = state.scale;
 
   // 3D.
@@ -1444,6 +1492,7 @@ function mountPrivacy() {
 function init() {
   mountPrivacy();
   mountDetectorEval($('#specs'));
+  mountBench($('#specs'));
   stage.canvas = $('#stageCanvas');
   stage.ctx = stage.canvas.getContext('2d', { willReadFrequently: true });
   renderStages();
@@ -1681,6 +1730,15 @@ async function saveReport() {
       // A reference object in the frame (js/reference-scale.js) replaces the estimate for the numbers it measured,
       // each with its own method, error and confidence; Rased's estimate is kept beside it for comparison.
       const ref = state.refMeasure, pick = (k) => (ref?.[k] ? { value: ref[k].value, method: ref[k].method, confidence: ref[k].confidence, error_cm: ref[k].error_cm, note_ar: null } : null);
+      // A 3D scan of the pothole (engineering tier, js/scan3d.js) replaces both for the numbers it measured.
+      const sc = state.scanMeasure;
+      if (sc?.found) {
+        const e = +(sc.max_depth_cm[2] - sc.max_depth_cm[1]).toFixed(2), cell = sc.cell_cm, M = 'مسح ثلاثي الأبعاد';
+        const f = (v, err) => ({ value: [Math.max(0, v - err), v, v + err].map((x) => +x.toFixed(1)), method: M, confidence: SCAN_CONFIDENCE, error_cm: err, note_ar: null });
+        return { length_cm: f(sc.length_cm, cell), width_cm: f(sc.width_cm, cell), depth_cm: f(sc.max_depth_cm[1], e), area_m2: sc.area_m2, volume_l: sc.volume_l,
+          tier: 'engineering', scan: { file: sc.file, sha256: sc.sha256, points: sc.points, plane_sd_mm: sc.plane_sd_mm, cell_cm: cell, rules: sc.rules },
+          ...(ref ? { reference: ref.reference } : {}), rased_estimate: est };
+      }
       return ref ? { length_cm: pick('length_cm') || est.length_cm, width_cm: pick('width_cm') || est.width_cm, depth_cm: pick('depth_cm') || est.depth_cm,
         tier: 'advanced', reference: ref.reference, depth_reference: ref.depth_reference, rased_estimate: est } : { ...est, tier: 'basic' };
     })(),
