@@ -41,7 +41,9 @@ export function newCase(rep, match = null) {
     location: { lat: rep.lat, lon: rep.lon, accuracy_m: rep.accuracy_m ?? null, source: rep.location_source || 'gps' },
     segment: match,
     damage: { type: rep.damage_class || 'pothole', severity: rep.severity ?? null, inside_earlier_patch: !!rep.failed_repair },
-    measure: { length_cm: m.length_cm || measureField(null, true), width_cm: m.width_cm || measureField(null, true), depth_cm: m.depth_cm || measureField(null, true) },
+    // tier 'basic' = Rased's estimate from one photo; 'advanced' = a reference object in the frame (js/reference-scale.js)
+    measure: { tier: m.tier || 'basic', length_cm: m.length_cm || measureField(null, true), width_cm: m.width_cm || measureField(null, true), depth_cm: m.depth_cm || measureField(null, true),
+      ...(m.reference ? { reference: m.reference } : {}), ...(m.depth_reference ? { depth_reference: m.depth_reference } : {}), ...(m.rased_estimate ? { rased_estimate: m.rased_estimate } : {}) },
     before_photo: { sha256: rep.photo_sha256 || null, kept: 'on_device' },
     recommended_action: rep.treatment || null,
     inspector: rep.inspector || null,

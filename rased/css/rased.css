@@ -421,3 +421,20 @@
 /* inspection task sent from an early alert (js/dispatch.js) */
 .dispatch-task { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #E0B45A; border-radius: 10px; background: #FFF4DC; color: #2A1F17; }
 .dispatch-task p { margin: 0 0 6px; line-height: 1.8; }
+
+/* reference-object measurement (js/reference-view.js) */
+.refbox { margin: 14px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
+.refbox p { margin: 0 0 6px; } .refbox .refbox-h { font-weight: 600; } .refbox .refbox-warn { color: #7A3E00; }
+/* the dialog is appended to <body>, outside the Rased section's own variables: explicit fallbacks */
+.refdlg { inline-size: min(96vw, 900px); max-block-size: 94vh; padding: 16px; border: 1px solid var(--line, #CDBB9B); border-radius: 12px; background: var(--sh-surface, #F3EADB); color: var(--sh-ink, #2A1F17); overflow: auto; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
+.refdlg [hidden] { display: none !important; }
+.refdlg .chip[aria-pressed="true"] { font-weight: 600; outline: 2px solid #2A1F17; }
+.refdlg::backdrop { background: rgba(0, 0, 0, .55); }
+.refdlg-modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.refdlg-f { display: grid; gap: 4px; max-inline-size: 260px; margin: 8px 0; font-size: 13.5px; }
+.refdlg-f input { min-block-size: 44px; padding: 8px 10px; border: 1px solid var(--line, #CDBB9B); border-radius: 8px; background: #fff; color: #2A1F17; font: inherit; }
+.refdlg-chk { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.refdlg-hint { margin: 10px 0 6px; padding: 8px 12px; border-radius: 8px; background: #FFF4DC; color: #2A1F17; font-weight: 500; }
+.refdlg-stage { overflow: auto; border: 1px solid var(--line, #CDBB9B); border-radius: 8px; max-block-size: 60vh; }
+.refdlg-cv { display: block; inline-size: 100%; block-size: auto; cursor: crosshair; touch-action: manipulation; }
+.refdlg-out p { margin: 6px 0; } .refdlg-warn { color: #7A3E00; }
