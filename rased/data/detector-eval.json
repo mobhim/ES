@@ -1,0 +1,34 @@
+{
+ "schema": "rased.detector-eval/1",
+ "dataset": "Saudi Arabia Public Roads Visual Pollution Dataset (VPP) v5, doi 10.17632/bb7b8vtwry.5, CC BY 4.0",
+ "split_rule": {
+  "train": "images/train",
+  "test": "images/val where int(sha256(file name), 16) is even",
+  "valid": "the rest of images/val",
+  "leakage": "a test image whose content hash is also in train or valid is dropped"
+ },
+ "split": {
+  "train": 24553,
+  "test": 2992,
+  "valid": 3661
+ },
+ "test_boxes": {
+  "pothole": 2467,
+  "dilapidated_sidewalk": 664,
+  "excavation_barrier": 749
+ },
+ "test_set_sha256": "1fab239cfc037a486b64a3ad769e8d56ce91f0ec52babd56180817a6b94834ae",
+ "test_dropped_as_duplicates": 589,
+ "wire_rule": {
+  "pothole_precision": 0.7,
+  "pothole_recall": 0.5,
+  "class_precision": 0.6
+ },
+ "class_ar": {
+  "pothole": "حفرة",
+  "excavation_barrier": "حاجز حفريات",
+  "dilapidated_sidewalk": "رصيف متهالك"
+ },
+ "status": "not_trained",
+ "status_ar": "لا تتوفر بيانات بعد: لم يُدرَّب الكاشف بعد. عينة الاختبار المحجوزة جاهزة ومثبّتة ببصمتها، والتدريب يجري على Colab (وحدة رسوميات مجانية) لأن التدريب على معالج هذا الجهاز بطيء جدًا."
+}

@@ -1,0 +1,36 @@
+// «دقة كاشف الأضرار» in Rased's specifications: the trained detector's numbers on a held-out test split that it never
+// saw, with the model hash (rased/data/detector-eval.json, written by ES-rased scripts/detector/ingest_eval.py). Until a
+// training run is brought back, it says so and shows the reserved test split, never a number.
+
+const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const n = (x) => (x == null ? '—' : Number(x).toLocaleString('en-US'));
+
+export function detectorEvalHtml(d) {
+  const split = `عينة اختبار محجوزة: ${n(d.split.test)} صورة من مجموعة VPP لم تدخل التدريب ولا اختيار النموذج (${n(d.split.train)} للتدريب و${n(d.split.valid)} للتحقق)، `
+    + `مثبّتة ببصمة <code dir="ltr">${esc(d.test_set_sha256.slice(0, 16))}…</code>؛ استُبعدت ${n(d.test_dropped_as_duplicates)} صورة مكررة المحتوى.`;
+  if (d.status !== 'evaluated') {
+    return `<h3 class="h3">دقة كاشف الأضرار</h3><p>${esc(d.status_ar)}</p><p class="muted small">${split}</p>`;
+  }
+  const rows = Object.entries(d.per_class).map(([c, v]) => `<tr><td>${esc(d.class_ar[c] || c)}</td><td class="num">${pct(v.ap50)}</td><td class="num">${pct(v.precision)}</td><td class="num">${pct(v.recall)}</td><td class="num">${n(v.gt_boxes)}</td></tr>`).join('');
+  const dec = d.decision;
+  return `<h3 class="h3">دقة كاشف الأضرار</h3>
+    <p>${esc(d.model)} مدرَّب على مجموعة VPP، ومقيس مرة واحدة على عينة الاختبار المحجوزة: mAP@0.5 ${pct(d.map50)}، وmAP@0.5:0.95 ${pct(d.map50_95)}. الدقة والاسترجاع عند عتبة ثقة ${d.threshold} اختيرت على عينة التحقق.</p>
+    <div class="table-wrap"><table class="cases"><thead><tr><th>الفئة</th><th>AP@0.5</th><th>الدقة</th><th>الاسترجاع</th><th>مربعات الاختبار</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="muted small">${split} بصمة النموذج (ONNX): <code dir="ltr">${esc(d.onnx_sha256)}</code>.</p>
+    <p class="muted small">${dec.wire ? `يُقترح المربع تلقائيًا في راصد للفئات: ${dec.suggest_classes.map((c) => esc(d.class_ar[c] || c)).join('، ')}؛ ويبقى تأكيد النوع للمفتّش.` : `لا يُوصل بالراصد: ${esc(dec.why_ar)}. يبقى المربع يرسمه المفتّش.`}
+      قاعدة الربط مكتوبة قبل النتيجة: دقة الحفر ${pct(d.wire_rule.pothole_precision)} فأعلى واسترجاعها ${pct(d.wire_rule.pothole_recall)} فأعلى. الأرقام على صور بلدي المنشورة، لا على صور الأحساء الميدانية.</p>`;
+}
+
+/** Mount under the specifications (idempotent). Missing file: the block is simply not shown. */
+export async function mountDetectorEval(box) {
+  if (!box || box.querySelector('#detectorEval')) return;
+  try {
+    const r = await fetch(new URL('../data/detector-eval.json', import.meta.url));
+    if (!r.ok) return;
+    const div = document.createElement('div');
+    div.className = 'spec'; div.id = 'detectorEval';
+    div.innerHTML = detectorEvalHtml(await r.json());
+    box.append(div);
+  } catch { /* offline or missing: nothing shown */ }
+}

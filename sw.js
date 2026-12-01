@@ -9,7 +9,7 @@
 //   rased/models/                                     not cached here: rased/js/model-loader.js keeps
 //                                                      SHA-256-verified model files in its own cache;
 //   rased/api/, rased/demo_local/                     never cached.
-const VERSION = 'sahood-rased-2026-12-01-h10';
+const VERSION = 'sahood-rased-2026-12-01-h11';
 const SHELL = `sahood-shell-${VERSION}`, PINNED = 'sahood-pinned-v1';
 
 const R = (p) => `rased/${p}`;
@@ -24,9 +24,9 @@ const SHELL_FILES = [
     'depth-worker', 'detector', 'device-store', 'fast-depth', 'geometry', 'golden', 'hologram', 'map', 'mapview',
     'outbox', 'privacy', 'report', 'rules', 'scale', 'timeline', 'viewer3d', 'closeout', 'closeout-view',
     'model-files', 'model-loader', 'surface', 'recalc', 'rectify', 'twin', 'twin-engine', 'twin-map', 'twin-map-core', 'real-page',
-    'audit', 'report-pdf', 'causes', 'case-record', 'verify', 'verify-view', 'dispatch', 'reference-scale', 'reference-view', 'segment-history'].map((m) => R(`js/${m}.js`)),
+    'audit', 'report-pdf', 'causes', 'case-record', 'verify', 'verify-view', 'dispatch', 'reference-scale', 'reference-view', 'segment-history', 'detector-eval-view'].map((m) => R(`js/${m}.js`)),
   R('css/twin.css'), R('css/twin-map.css'), R('css/real-page.css'), R('twin/v1/index.json'), R('twin/v1/config.json'),
-  R('img/home-map.jpg'), R('img/home-holo.jpg'), 'data/real/forecast-940.json', 'data/real/causes-940.json', 'data/real/central-db.json', 'data/real/alerts-940.json', 'data/real/indicators-940.json',
+  R('img/home-map.jpg'), R('img/home-holo.jpg'), 'data/real/forecast-940.json', 'data/real/causes-940.json', 'data/real/central-db.json', 'data/real/alerts-940.json', 'data/real/indicators-940.json', R('data/detector-eval.json'),
   // The VPP examples' manifest; their thumbnails and photos are cached when first opened.
   R('demo/vpp/manifest.json'), R('demo/cprid-2.jpg'), R('demo/golden/cprid-2.json'), R('demo/golden/cprid-2.bin'),
   'brand/assets/logo-secondary-dark.png', 'brand/assets/favicon-192.png', 'brand/assets/favicon-512.png',

@@ -21,6 +21,7 @@ import { detectPotholes } from './detector.js';
 import { localPhases, agentPhases, renderTimeline } from './timeline.js';
 import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
+import { mountDetectorEval } from './detector-eval-view.js';
 
 const $ = (s) => document.querySelector(s);
 const STEPS = ['capture', 'analyze', 'review', 'send'];
@@ -1425,6 +1426,7 @@ function showInstallHint() {
 
 // ---------------------------------------------------------------- wiring
 function init() {
+  mountDetectorEval($('#specs'));
   stage.canvas = $('#stageCanvas');
   stage.ctx = stage.canvas.getContext('2d', { willReadFrequently: true });
   renderStages();
