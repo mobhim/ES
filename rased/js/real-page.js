@@ -583,7 +583,7 @@ export const CLAIMS = [
   ['#v-causes .sec:has(#cBars)', 'real'], ['#excSec', 'real'], ['#shPatterns', 'analysis'], ['#shClimate', 'analysis'], ['#shCauseTable', 'analysis'],
   // about
   ['#v-about .am-hero, #v-about .sec:has(.am-hero)', 'real'], ['#shPartnership', 'planned'], ['#shTrack', 'analysis'], ['#shBaseline', 'real'], ['#shToday', 'analysis'], ['#shToday .sh-now', 'analysis'], ['#shToday .sh-next', 'planned'],
-  ['#shGovern', 'real'], ['#shCentral', 'real'], ['#shQuality', 'real'], ['#shSources', 'real'], ['#shClaims', 'real'],
+  ['#shGovern', 'real'], ['#shFairness', 'analysis'], ['#shCentral', 'real'], ['#shQuality', 'real'], ['#shSources', 'real'], ['#shClaims', 'real'],
   ['#v-about .sec:has(#pilotHood)', 'planned'], ['#v-about .sec:has(.goal)', 'planned'], ['#v-about .sec:has(.am-hint)', 'analysis'],
   // Rased
   ['#v-rased #s-capture', 'demo'], ['#v-rased #s-analyze', 'analysis'], ['#v-rased #s-review', 'analysis'], ['#v-rased #s-send', 'analysis'],
@@ -610,6 +610,28 @@ export function claimsLegendHtml() {
       <tr><td><span class="sh-claim c-demo">${CLAIM_AR.demo}</span></td><td>للتوضيح فقط: صور الأمثلة المنشورة (VPP)، وشرح طريقة الاستخدام. لا يدخل في أي رقم.</td></tr>
       <tr><td><span class="sh-claim c-planned">${CLAIM_AR.planned}</span></td><td>غير منفّذ أو غير متوفر بعد: التصدير الدوري من الأمانة، التجربة الميدانية، التنبؤ مقطعًا مقطعًا، مؤشرات المقاولين.</td></tr>
     </tbody></table></div>`;
+}
+
+/**
+ * «العدالة في الأولوية» (audit F-20): the neighbourhood ranking by expected reports beside two normalised rankings,
+ * reports per km of OSM road and per km of main road (data/real/fairness-940.json, ES-rased
+ * scripts/forecast/build_fairness.py), and how far they agree. A second view shown beside the count, not a replacement.
+ */
+export function fairnessHtml(f) {
+  const lst = (a) => (a.length ? a.map(esc).join('، ') : 'لا أحد');
+  const top = (o, key, val) => o[key].map((x) => `<li>${esc(x.h)} <span class="sh-dim">· ${esc(x.m)} · ${val(x)}</span></li>`).join('');
+  const block = (b) => {
+    const o = f[b];
+    return `<div data-basis="${b}"><h3 class="am-h3">لكل كيلومتر من ${esc(f.basis_ar[b])}</h3>
+      <p>${fmt(o.hoods)} حيًا بحدود معروفة وطول ${o.min_km} كم فأكثر. تطابق الترتيبين (سبيرمان) ${o.spearman_count_vs_per_km}؛ بقي ${fmt(o.top20_kept)} من ${fmt(o.k)} أحياء في الأعلى 20% بالطريقتين.</p>
+      <p class="sh-dim">يدخل الأعلى بالنسبة لكل كم: ${lst(o.top20_new)}. ويخرج منه: ${lst(o.top20_left)}.</p>
+      <div class="cols" style="margin-top:0"><div><b style="font-weight:500">الأعلى بالعدد</b><ol class="sh-plain">${top(o, 'top_by_count', (x) => `${fmt(Math.round(x.pred))} بلاغ`)}</ol></div>
+        <div><b style="font-weight:500">الأعلى لكل كم</b><ol class="sh-plain">${top(o, 'top_by_per_km', (x) => `${x.per_km} بلاغ/كم على ${x['km_' + b]} كم`)}</ol></div></div></div>`;
+  };
+  return `<h2>العدالة في الأولوية: العدد ولكل كيلومتر</h2>
+    <p class="sub">${esc(f.why_ar)} المقياس: ${esc(f.measure_ar)} لـ${esc(f.target_ar)}.</p>
+    ${block('all')}${block('main')}
+    <p class="sh-dim">${esc(f.policy_ar)} المصدر: ${esc(f.source_ar)}</p>`;
 }
 
 const daysAr = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n >= 3 && n <= 10 ? 'أيام' : 'يومًا');
@@ -690,6 +712,7 @@ function about() {
     <div class="tw"><table><thead><tr><th>فئة المسار</th><th>في صاهود اليوم</th><th>الخطوة التالية</th></tr></thead><tbody>${TRACK.map(([a, b, c]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>`);
   const gov = mk('shGovern', `<h2>حوكمة البيانات والقرار</h2><p class="sub">ما يُطبَّق اليوم في المنصة.</p>
     <div class="tw"><table><thead><tr><th>المبدأ</th><th>كيف يُطبَّق</th></tr></thead><tbody>
+      <tr><td><b style="font-weight:500">العدالة في الأولوية</b></td><td>الترتيب بعدد البلاغات يُعرض بجانبه ترتيب البلاغات لكل كيلومتر طريق، لأن الحي الذي يبلّغ أكثر لا يعني أنه الأسوأ. المقارنة في هذه الصفحة.</td></tr>
       <tr><td><b style="font-weight:500">الإنسان يقرر</b></td><td>المنصة ترتّب وتقيس، والمفتّش وحده يعتمد الحالة ويغلقها، باسمه.</td></tr>
       <tr><td><b style="font-weight:500">سجل تدقيق لا يُعدَّل بصمت</b></td><td>كل خطوة في حالة راصد (الالتقاط، التعديلات، القياس، الاعتماد، الإغلاق) مختومة بـ SHA-256 مع بصمة الخطوة السابقة، فأي تغيير يكسر السلسلة ويظهر.</td></tr>
       <tr><td><b style="font-weight:500">الصدق في البيانات</b></td><td>بيانات حقيقية فقط، وكل رقم مرة واحدة مع مصدره، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</td></tr>
@@ -724,6 +747,12 @@ function about() {
     .catch(() => drop(central));
   quality.after(sources);
   gov.after(mk('shClaims', claimsLegendHtml()));
+  // fairness of the priority (audit F-20): the count beside reports per km of road; removed if its file cannot load
+  const fair = mk('shFairness', '<p class="sub">جارٍ تحميل مقارنة الأولوية…</p>');
+  gov.after(fair);
+  loadJSON(new URL('../../data/real/fairness-940.json', import.meta.url).href)
+    .then((f) => { fair.innerHTML = fairnessHtml(f); })
+    .catch(() => drop(fair));
   // planned («مخطط») rows have no real content
   v.querySelectorAll('tr').forEach((tr) => { if ([...tr.querySelectorAll('.sev.s-high')].some((s) => s.textContent.trim() === 'مخطط')) tr.remove(); });
   srcline('about', '<a class="more" href="#shSources">المصادر كاملة في هذه الصفحة</a>');
