@@ -69,17 +69,18 @@ const S_940 = `<a class="more" href="${ODURL}" target="_blank" rel="noopener">ب
 
 // ---------------------------------------------------------------- home
 /** The three cards, titled by the smart-government track's categories: a title, its real number, one line.
- *  Each number appears only here. No time-saved figure: none has been measured. */
+ *  Each number appears only here. No time-saved figure: none has been measured. Each card carries its own claim tag
+ *  (`tag`): the first is real data, the second an estimate from a photo, the third a recommendation from real data. */
 export function govCards(o) {
   const all = sum(o.reports_by_quarter), road = sum(o.road_by_quarter);
   const st = o.road_subtypes_2026, exc = sum(EXCAVATION.map((k) => st[k] || 0));
   return [
-    { k: 'resources', title: 'توجيه الموارد بالبيانات', n: fmt(all), unit: `بلاغ (${fmt(road)} طرق)`,
+    { k: 'resources', tag: 'real', title: 'توجيه الموارد بالبيانات', n: fmt(all), unit: `بلاغ (${fmt(road)} طرق)`,
       t: 'أولويات الصيانة حيًا حيًا من بلاغات 940 الحقيقية، لتذهب الفرق حيث يتكرر الضرر.' },
-    { k: 'triage', title: 'تصنيف وتوجيه آلي', n: '1', unit: 'صورة جوال لكل حالة',
-      t: 'يصنّف راصد نوع الضرر وخطورته ومعالجته من صورة واحدة دون زيارة فرز مسبقة، ويدمج البلاغات المكررة في حالة واحدة، ويعتمدها المفتّش.' },
-    { k: 'evidence', title: 'قرار مبني على الدليل', n: fmt(exc), unit: 'بلاغ حفريات مباشر في 2026',
-      t: 'التوصية: لا يُغلق تصريح الحفر إلا بعد فحص سطح الطريق بعد الردم، مع سجل تدقيق لكل حالة ومساءلة المقاول.' },
+    { k: 'triage', tag: 'analysis', title: 'تصنيف وتوجيه آلي', n: '1', unit: 'صورة جوال لكل حالة',
+      t: 'يقدّر راصد خطورة الحفرة ومعالجتها من صورة الجوال بنطاق تقديري، ويحدّد المفتّش نوع الضرر ويعتمد الحالة، ويدمج البلاغات المكررة في حالة واحدة. دقة القياس لم تُقَس ميدانيًا بعد.' },
+    { k: 'evidence', tag: 'analysis', title: 'قرار مبني على الدليل', n: fmt(exc), unit: 'بلاغ حفريات مباشر في 2026',
+      t: 'التوصية: لا يُغلق تصريح الحفر إلا بعد فحص سطح الطريق بعد الردم، مع سجل تدقيق لكل حالة.' },
   ];
 }
 export const GUIDE = [
@@ -111,7 +112,7 @@ function home() {
   box.className = 'sh-home';
   box.innerHTML = `
     <section class="sh-gov" aria-label="الحوكمة في ثلاثة أرقام">${govCards(O).map((c) => `
-      <div class="sh-card" data-k="${c.k}"><h2>${c.title}</h2><p class="sh-num"><b>${c.n}</b><span>${c.unit}</span></p><p>${c.t}</p></div>`).join('')}</section>
+      <div class="sh-card" data-k="${c.k}" data-claim-kind="${c.tag}"><h2>${c.title}</h2><p class="sh-num"><b>${c.n}</b><span>${c.unit}</span></p><p>${c.t}</p></div>`).join('')}</section>
     <section class="sec sh-guide" aria-labelledby="shGuideH"><h2 id="shGuideH">كيف تستخدمه</h2>
       <ol class="sh-stepper">${GUIDE.map(([t, s, href, label, sub], i) => `
         <li><span class="sh-i">${i + 1}</span><b>${t}</b><span>${s}</span><a class="more" href="${href}"${sub ? ` data-sh-sub="${sub}"` : ''}>${label}</a></li>`).join('')}</ol></section>`;
@@ -550,7 +551,7 @@ export const PARTNERSHIP = [
   ['الإصلاح', 'يُوثَّق بصورة قبل وبعد في راصد، ويعتمده المهندس.', 'today'],
   ['الإغلاق', 'يُغلق البلاغ في نظام الأمانة.', 'amanah'],
   ['سجل الصيانة يعود لصاهود', 'ماذا أُصلح وأين ومتى ومن نفّذ.', 'export'],
-  ['صاهود يتعلّم ويتنبأ', 'أين سيأتي الضرر بعد ذلك، ليقلّ مع الوقت.', 'today'],
+  ['صاهود يعيد الحساب مع كل ربع', 'التوقع والتنبيهات والأنماط من جديد، ويُختبر كل ذلك على ما لم يره.', 'today'],
 ];
 export const PARTNER_STATE_AR = { amanah: 'قائم لدى الأمانة', today: 'يعمل اليوم على البيانات المفتوحة', export: 'يحتاج تصديرًا دوريًا' };
 export const PARTNERSHIP_NOTES = [
@@ -574,13 +575,14 @@ export function partnershipHtml() {
 export const CLAIM_AR = { real: 'بيانات حقيقية', analysis: 'تحليل', demo: 'عرض توضيحي', planned: 'مخطط له' };
 export const CLAIMS = [
   // overview
-  ['.sh-gov', 'real'], ['.sh-guide', 'demo'], ['#v-overview .sec:has(#arc1)', 'real'], ['#shDashboard', 'analysis'], ['#shAlerts', 'analysis'],
+  ['.sh-gov .sh-card[data-k="resources"]', 'real'], ['.sh-gov .sh-card[data-k="triage"]', 'analysis'], ['.sh-gov .sh-card[data-k="evidence"]', 'analysis'],
+  ['.sh-guide', 'demo'], ['#v-overview .sec:has(#arc1)', 'real'], ['#shDashboard', 'analysis'], ['#shAlerts', 'analysis'],
   // risk map
   ['#v-map .sec:has(#map)', 'real'], ['#dp', 'real'], ['#shRising', 'real'], ['#shForecast', 'analysis'], ['#shFcQuality', 'analysis'],
   // why does it recur?
   ['#v-causes .sec:has(#cBars)', 'real'], ['#excSec', 'real'], ['#shPatterns', 'analysis'], ['#shClimate', 'analysis'], ['#shCauseTable', 'analysis'],
   // about
-  ['#v-about .am-hero, #v-about .sec:has(.am-hero)', 'real'], ['#shPartnership', 'planned'], ['#shTrack', 'analysis'], ['#shBaseline', 'real'], ['#shToday', 'real'],
+  ['#v-about .am-hero, #v-about .sec:has(.am-hero)', 'real'], ['#shPartnership', 'planned'], ['#shTrack', 'analysis'], ['#shBaseline', 'real'], ['#shToday', 'analysis'], ['#shToday .sh-now', 'analysis'], ['#shToday .sh-next', 'planned'],
   ['#shGovern', 'real'], ['#shCentral', 'real'], ['#shQuality', 'real'], ['#shSources', 'real'], ['#shClaims', 'real'],
   ['#v-about .sec:has(#pilotHood)', 'planned'], ['#v-about .sec:has(.goal)', 'planned'], ['#v-about .sec:has(.am-hint)', 'analysis'],
   // Rased
@@ -633,7 +635,7 @@ export function baselineHtml(ct) {
 /** SAHOOD against the smart-government track's four categories: what works today, and what comes next. */
 export const TRACK = [
   ['أتمتة الإجراءات', 'تقرير الحالة من صورة الجوال آليًا: القياس والبطاقة وملف PDF، وسجل تدقيق يُختم لكل خطوة، ومقارنة الإغلاق بالتقدير.', 'تصدير الحالات المعتمدة إلى نظام أوامر العمل في الأمانة.'],
-  ['التصنيف والتوجيه الآلي للطلبات', 'يصنّف راصد نوع الضرر وخطورته ومعالجته من صورة واحدة، ويدمج البلاغات المكررة ضمن 8 م في حالة واحدة بأولوية محسوبة على الخريطة.', 'توجيه الحالة إلى فريق البلدية المختص حسب نوعها وموقعها.'],
+  ['التصنيف والتوجيه الآلي للطلبات', 'يقدّر راصد خطورة الحفرة ومعالجتها من صورة واحدة بنطاق تقديري، ويحدّد المفتّش نوع الضرر، ويدمج البلاغات المكررة ضمن 8 م في حالة واحدة بأولوية محسوبة على الخريطة.', 'توجيه الحالة إلى فريق البلدية المختص حسب نوعها وموقعها.'],
   ['النماذج التنبؤية لتوزيع الموارد', 'توقع بلاغات الطرق لكل حي في الربع التالي بنطاق وفئة ودرجة أولوية، مختبَر على أرباع لم يرها؛ أرقام الاختبار على خريطة المخاطر. اختُبرت نماذج تعلّم آلة متعددة على أرباع لم تدخل التدريب، ونُشر الأدق، وهو المتوسط التاريخي.', 'التنبؤ مقطعًا مقطعًا حين تصل البلاغات بإحداثياتها.'],
   ['دعم القرار المبني على البيانات', 'خريطة المخاطر ببلاغات 940، وعلاقة الحفريات بالبلاغات، وجودة البيانات معلنة، ومصدر لكل رقم.', 'ربط سجلات الصيانة والعقود لقياس أثر كل قرار.'],
 ];
@@ -652,6 +654,10 @@ function about() {
   const v = $('#v-about'); if (!v || !O || v.querySelector('#shQuality')) return;
   drop($('#probSec'));                    // budget table out; its figures are on the home screen or the map
   drop($('#caps')?.closest('.sec'));      // repeated the home screen's guide
+  const pitch = $('#v-about .pitch p');
+  if (pitch && /ويصنّف كل حالة/.test(pitch.textContent)) {
+    pitch.textContent = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل. اليوم يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويقدّر راصد الحفر خطورة الحفرة ومعالجتها من صورة جوال واحدة ويؤكد المفتّش نوع الضرر، ويغلق كل إصلاح بقياسه مع سجل تدقيق لكل خطوة. التنبؤ مقطعاً مقطعاً خطوة تالية حين تصل البلاغات بإحداثياتها.';
+  }
   const ph = $('#pilotHood');
   if (ph) ph.innerHTML = 'يُختار الحي مع فريق الأمانة من أعلى الأحياء في بلاغات الطرق على <a class="more" href="#map">خريطة المخاطر</a>.';
   // one trial method across the product (IMPACT_MEASUREMENT.md, the dashboard): difference in differences
@@ -666,7 +672,7 @@ function about() {
 
   const today = mk('shToday', `<h2>ماذا يعمل اليوم، وماذا بعد</h2>
     <div class="cols" style="margin-top:0">
-      <div><h3 class="am-h3" style="margin-top:0">يعمل اليوم</h3><ul class="sh-plain sh-ticks">
+      <div class="sh-now"><h3 class="am-h3" style="margin-top:0">يعمل اليوم</h3><ul class="sh-plain sh-ticks">
         <li>ترتيب أولويات الأحياء وتوقع بلاغات الربع التالي لكل حي من بلاغات 940 الحقيقية، على خريطة الأمانة.</li>
         <li>قياس الحفرة من صورة الجوال بنطاق صادق، وتقرير وكيل Azure بمصدره.</li>
         <li>اعتماد كل حالة وإغلاق إصلاحها بقياسه، مع سجل تدقيق مختوم بـ SHA-256 لكل خطوة.</li>
@@ -674,7 +680,7 @@ function about() {
         <li>تنبيهات مبكرة بإجراء وقائي مقترح، ولوحة للمسؤول بالتوصيات ومؤشرات الأداء على مستوى البلدية.</li>
         <li>حلقة تحقق من الإصلاح بصورة قبل وبعد وقرار المهندس، وقياس بمرجع في الصورة (ورقة A4 أو مسطرة).</li>
       </ul></div>
-      <div><h3 class="am-h3" style="margin-top:0">الخطوة التالية</h3><ul class="sh-plain">
+      <div class="sh-next"><h3 class="am-h3" style="margin-top:0">الخطوة التالية</h3><ul class="sh-plain">
         <li>التنبؤ مقطعًا مقطعًا: يحتاج بلاغات بإحداثياتها ومسح حالة الرصف.</li>
         <li>النماذج الأعقد على مستوى الحي: تحتاج سجلات صيانة أكثر لتتفوق على المتوسط التاريخي؛ يُعاد الاختبار مع كل ربع جديد يُنشر.</li>
         <li>أوزان الأسباب الجذرية: تحتاج سجلات الصيانة.</li>
@@ -688,7 +694,7 @@ function about() {
       <tr><td><b style="font-weight:500">سجل تدقيق لا يُعدَّل بصمت</b></td><td>كل خطوة في حالة راصد (الالتقاط، التعديلات، القياس، الاعتماد، الإغلاق) مختومة بـ SHA-256 مع بصمة الخطوة السابقة، فأي تغيير يكسر السلسلة ويظهر.</td></tr>
       <tr><td><b style="font-weight:500">الصدق في البيانات</b></td><td>بيانات حقيقية فقط، وكل رقم مرة واحدة مع مصدره، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</td></tr>
       <tr><td><b style="font-weight:500">صدق القياس</b></td><td>كل رقم من صورة نطاق تقديري، وما لا تكفي له الصورة «غير مقيس»، والعمق الذي لا يظهر قاعه حدّ أدنى.</td></tr>
-      <tr><td><b style="font-weight:500">الخصوصية</b></td><td>تُطمس الوجوه ولوحات السيارات قبل أن تغادر الصورة الجهاز.</td></tr>
+      <tr><td><b style="font-weight:500">الخصوصية</b></td><td>تُطمس الوجوه واللوحات والنصوص تلقائيًا قدر الإمكان قبل أن تغادر الصورة الجهاز، ثم يراجع المفتّش الصورة ويطمس يدويًا ما فات. كاشف اللوحات مدرَّب على لوحات غير سعودية، واسترجاعه على اللوحات السعودية لم يُقَس بعد.</td></tr>
     </tbody></table></div>`);
   const q = qualityRows(O);
   const quality = mk('shQuality', `<h2>جودة البيانات</h2><p class="sub">ما طابقناه، وما ينقص، والجهة التي تملك كل نوع ناقص. أرقام حقيقية فقط.</p>
