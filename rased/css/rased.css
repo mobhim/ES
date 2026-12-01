@@ -438,3 +438,7 @@
 .refdlg-stage { overflow: auto; border: 1px solid var(--line, #CDBB9B); border-radius: 8px; max-block-size: 60vh; }
 .refdlg-cv { display: block; inline-size: 100%; block-size: auto; cursor: crosshair; touch-action: manipulation; }
 .refdlg-out p { margin: 6px 0; } .refdlg-warn { color: #7A3E00; }
+/* privacy notice in the capture step (js/device-privacy.js) */
+.rv-privacy { margin: 10px 0 14px; border: 1px solid var(--line, #CDBB9B); border-radius: 8px; padding: 8px 12px; font-size: 14px; line-height: 1.7; }
+.rv-privacy summary { cursor: pointer; font-weight: 600; min-block-size: 32px; display: flex; align-items: center; }
+.rv-privacy ul { margin: 6px 0; padding-inline-start: 18px; }
