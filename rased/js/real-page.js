@@ -651,6 +651,10 @@ function about() {
   drop($('#caps')?.closest('.sec'));      // repeated the home screen's guide
   const ph = $('#pilotHood');
   if (ph) ph.innerHTML = 'يُختار الحي مع فريق الأمانة من أعلى الأحياء في بلاغات الطرق على <a class="more" href="#map">خريطة المخاطر</a>.';
+  // one trial method across the product (IMPACT_MEASUREMENT.md, the dashboard): difference in differences
+  for (const li of ph?.closest('.sec')?.querySelectorAll('li') || []) {
+    if (/الربع نفسه من العام السابق/.test(li.textContent)) li.textContent = 'مقارنة الحي بثلاثة إلى خمسة أحياء مقارنة تُحدَّد قبل البدء، بفرق الفروق: (الحي بعد − قبل) − (المقارنة بعد − قبل)، مع عدد الإصلاحات المغلقة بقياسها.';
+  }
   const secs = [...v.querySelectorAll(':scope > .sec')];
   const flowSec = $('.flow', v)?.closest('.sec');
   const goalsSec = secs.find((s) => /أهداف أمانة الأحساء/.test(s.querySelector('h2')?.textContent || ''));

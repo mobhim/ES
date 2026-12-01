@@ -244,9 +244,18 @@ export function areaContext(asset, ctx) {
   Object.assign(out, { available: true, quarters: od.quarters, road_reports: od.road_reports[mi.open_data] ?? null,
     partial_last_quarter: od.partial_last_quarter ?? null, permits: od.permits[mi.open_data] ?? null, source: od.source,
     level_ar: 'على مستوى البلدية، لا المقطع' });
-  const fc = ((ctx.model || {}).forecast || {})[mi.open_data];
-  out.forecast = fc || missing('لا توقع لهذه البلدية.');
+  const model = ctx.model || {};
+  const fc = (model.forecast || {})[mi.open_data];
+  out.forecast = fc || missing('لا توقع منشور لهذه البلدية.');
+  const hf = (model.hood_forecast || {})[`${mk}|${asset.hood_ar ?? asset.hood}`];
+  out.hood_forecast = hf || missing('لا توقع منشور لهذا الحي: اسمه غير مطابق لحي في البيانات المفتوحة.');
   return out;
+}
+
+/** The calendar quarter that contains the date `months` after the as-of date, as 2026-Q4. */
+export function quarterAfter(asof, months) {
+  const k = Number(asof.slice(0, 4)) * 12 + Number(asof.slice(5, 7)) - 1 + months;
+  return `${Math.floor(k / 12)}-Q${Math.floor((k % 12) / 3) + 1}`;
 }
 
 // ---------------------------------------------------------------- priority, causes, window, scenarios
@@ -339,12 +348,12 @@ export function scenario(asset, reps, ctx, cfg, { delay_months = 0, repair = 'no
   const P = cfg.params, n = Math.trunc(clip(delay_months, 0, P.scenarios.max_delay_months));
   const out = { delay_months: n, repair, rainy, permit, kind: 'scenario' };
   const area = areaContext(asset, ctx), model = ctx.model || {};
-  const h = n ? Math.max(1, Math.ceil(n / 3)) : 1;
-  let fc = null;
-  if (area.available) fc = ((model.forecast_by_h || {})[String(h)] || {})[ctx.municipalities[asset.muni].open_data] || null;
-  out.area_forecast = fc ? { ...fc, horizon_quarters: h, level_ar: 'بلاغات الطرق المتوقعة في البلدية (كل الأنواع)، لا المقطع' }
-    : missing(`لا توقع حقيقي لهذا الأفق أو لهذه المنطقة (النموذج مختبر حتى ${Object.keys(model.forecast_by_h || {}).length} أرباع).`);
-  if (rainy != null) out.season_effect = model.season_effect || missing('لا أثر موسمي مقدَّر من البيانات.');
+  const q = quarterAfter(ctx.asof, n);
+  const fc = area.available ? area.forecast : null;
+  if (fc && fc.mean != null && fc.target === q) out.area_forecast = { ...fc, quarter: q, level_ar: 'بلاغات الطرق المتوقعة في أحياء البلدية، لا المقطع' };
+  else if (fc && fc.mean != null) out.area_forecast = missing(`لا توقع منشور لـ${q}: التوقع المنشور على الموقع يخص ${fc.target} وحده.`);
+  else out.area_forecast = missing('لا توقع منشور لهذه المنطقة.');
+  if (rainy != null) out.season_effect = missing(model.season_missing_ar || 'لا أثر موسمي مقدَّر من البيانات.');
   if (permit) out.permit_association = P.scenarios.permit_association;
   out.asset_deterioration = missing(P.deterioration.missing_ar);
   if (repair !== 'none') {
