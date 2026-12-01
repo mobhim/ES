@@ -44,3 +44,25 @@ test('real data only: demo locations never count, missing data says so', () => {
   assert.equal(c.status_ar, 'لا تتوفر بيانات بعد');
   assert.equal(E.budgetItems([], fx.ctx, fx.cfgs.real).available, false);
 });
+
+// One forecast engine (audit F-05): the twin card's and the agent's figure is the site's published forecast.
+test('the twin forecast is the site forecast: same target, method, municipality total and neighbourhood figure', () => {
+  const site = JSON.parse(readFileSync(new URL('../../data/real/forecast-940.json', import.meta.url), 'utf8'));
+  const index = JSON.parse(readFileSync(new URL('../twin/v1/index.json', import.meta.url), 'utf8'));
+  const m = index.model;
+  assert.equal(m.same_as_site, true);
+  assert.equal(m.target, site.target.replace('-q', '-Q'));
+  assert.equal(m.method, site.method);
+  assert.ok(!('forecast_by_h' in m), 'no second model');
+  for (const [mu, f] of Object.entries(m.forecast)) {
+    const hs = site.hoods_list.filter((h) => h.m === mu);
+    assert.equal(f.mean, Math.round(hs.reduce((s, h) => s + h.pred, 0)), mu);
+    assert.equal(f.last_quarter_reports, hs.reduce((s, h) => s + h.q[h.q.length - 1], 0), mu);
+  }
+  const ctx = { ...fx.ctx, model: m, municipalities: index.municipalities };
+  const [key, hf] = Object.entries(m.hood_forecast)[0];
+  const [mk, hood] = [key.split('|')[0], key.slice(key.indexOf('|') + 1)];
+  const area = E.areaContext({ type: 'pavement', muni: mk, hood, hood_ar: hood }, ctx);
+  assert.equal(area.forecast.mean, m.forecast[index.municipalities[mk].open_data].mean);
+  assert.equal(area.hood_forecast.pred, site.hoods_list.find((h) => h.h === hf.h && h.m === index.municipalities[mk].open_data).pred);
+});

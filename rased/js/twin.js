@@ -204,23 +204,25 @@ function renderArea() {
     el('p', { class: 'muted', text: `${fmt(mi.segments)} مقطع طريق (${fmt(mi.network_km)} كم من OpenStreetMap)، و${fmt(mi.sidewalks)} رصيفًا مسجّلًا في OpenStreetMap.` }));
   const area = E.areaContext({ type: 'pavement', muni: ui.muni }, D.ctx);
   if (!area.available) { box.replaceChildren(head, empty(area.missing_ar)); return; }
-  const od = D.index.open_data, rr = area.road_reports, fc = area.forecast;
-  const partial = od.partial_last_quarter;
+  const fc = area.forecast;
+  // one basis: the neighbourhoods' observed quarters and the forecast published on the site (forecast-940.json)
+  const qs = fc?.quarters || [], rr = fc?.series || [];
   const chart = barChart({
-    values: rr, labels: od.quarters.map(qLabel), unit: 'بلاغ',
-    titles: od.quarters.map((q, i) => ({ partial: q === partial, text: `${quarterAr(q)}: ${fmt(rr[i])} بلاغ${q === partial ? ' (ربع جزئي في المصدر)' : ''}` })),
-    extra: fc?.mean != null ? { lo: fc.lo, mean: fc.mean, hi: fc.hi, label: qLabel(fc.target), title: `المتوقع ${quarterAr(fc.target)}: ${fmt(fc.lo)}–${fmt(fc.hi)} بلاغ (90%)` } : null,
-    aria: `بلاغات الطرق في بلدية ${mi.ar} لكل ربع، والتوقع`,
+    values: rr, labels: qs.map(qLabel), unit: 'بلاغ',
+    titles: qs.map((q, i) => ({ partial: false, text: `${quarterAr(q)}: ${fmt(rr[i])} بلاغ في أحياء البلدية` })),
+    extra: fc?.mean != null ? { lo: 0, mean: fc.mean, hi: fc.mean, label: qLabel(fc.target), title: `المتوقع ${quarterAr(fc.target)}: نحو ${fmt(fc.mean)} بلاغ (التوقع المنشور، ${fc.method_ar})` } : null,
+    aria: `بلاغات الطرق في أحياء بلدية ${mi.ar} لكل ربع، والتوقع المنشور`,
   });
   const facts = el('dl', { class: 'tw-facts' },
-    el('div', {}, el('dt', { text: `بلاغات الطرق، ${quarterAr(od.quarters[od.quarters.length - 2])}` }), el('dd', { class: 'num', text: fmt(rr[rr.length - 2]) })),
-    fc?.mean != null ? el('div', {}, el('dt', { text: `المتوقع، ${quarterAr(fc.target)}` }), el('dd', { class: 'num' }, `${fmt(fc.lo)}–${fmt(fc.hi)}`), el('dd', { class: 'muted small', text: 'نطاق 90%، تقديري' })) : null,
+    fc?.mean != null ? el('div', {}, el('dt', { text: `بلاغات الطرق في أحيائها، ${quarterAr(fc.last_complete)}` }), el('dd', { class: 'num', text: fmt(fc.last_quarter_reports) })) : null,
+    fc?.mean != null ? el('div', {}, el('dt', { text: `المتوقع، ${quarterAr(fc.target)}` }), el('dd', { class: 'num', text: `نحو ${fmt(fc.mean)}` }),
+      el('dd', { class: 'muted small', text: `التوقع المنشور على الموقع (${fc.method_ar})` })) : null,
     area.permits ? el('div', {}, el('dt', { text: 'تصاريح الحفريات (2025 – منتصف 2026)' }), el('dd', { class: 'num', text: fmt(area.permits.permits) }),
       el('dd', { class: 'muted small', text: `${fmt(area.permits.trench_km)} كم أطوال حفر` })) : null);
   box.replaceChildren(head, facts, el('figure', { class: 'tw-fig' }, chart,
-    el('figcaption', { class: 'muted small' }, `بلاغات 940 فئة «الطرق والأرصفة» على مستوى البلدية. المصدر: ${area.source}. `,
-      `${quarterAr(partial)} جزئي في المصدر (مظلَّل). المستطيل الأخير نطاق التوقع 90% والخط متوسطه.`)),
-  tableView('بلاغات الطرق لكل ربع', ['الربع', 'البلاغات'], od.quarters.map((q, i) => [quarterAr(q) + (q === partial ? ' (جزئي)' : ''), fmt(rr[i])])));
+    el('figcaption', { class: 'muted small' }, `بلاغات 940 فئة «الطرق والأرصفة» في أحياء البلدية المعروفة: البيانات نفسها التي يتنبأ منها الموقع. المصدر: ${area.source}. `,
+      `العمود الأخير التوقع المنشور على الموقع لـ${fc?.target ? quarterAr(fc.target) : 'الربع المستهدف'}.`)),
+  tableView('بلاغات الطرق لكل ربع', ['الربع', 'البلاغات'], qs.map((q, i) => [quarterAr(q), fmt(rr[i])])));
 }
 
 // ---------------------------------------------------------------- asset list
@@ -467,9 +469,8 @@ function scenarioControls(a, st, prefix = 'tw') {
       { delay_months: n, repair: repair.value, rainy: rainy.checked ? true : null, permit: permit.checked });
     const rows = [];
     const f = s.area_forecast;
-    rows.push(['بلاغات الطرق المتوقعة في البلدية', f.available === false ? f.missing_ar : `${fmt(f.lo)}–${fmt(f.hi)} في ${quarterAr(f.target)} (90%، ${f.level_ar})`]);
-    if (s.season_effect) rows.push(['أثر الموسم الشتوي (من البيانات)', s.season_effect.available === false ? E.NO_DATA_AR
-      : `${s.season_effect.ratio} ضعف (90%: ${s.season_effect.ci90[0]}–${s.season_effect.ci90[1]}): البلاغات في الربعين الشتويين أقل لا أكثر`]);
+    rows.push(['بلاغات الطرق المتوقعة في البلدية', f.available === false ? f.missing_ar : `نحو ${fmt(f.mean)} في ${quarterAr(f.target)} (التوقع المنشور، ${f.level_ar})`]);
+    if (s.season_effect) rows.push(['أثر الموسم الشتوي', s.season_effect.available === false ? s.season_effect.missing_ar : E.NO_DATA_AR]);
     if (s.permit_association) rows.push(['تصريح حفر قريب', s.permit_association.note_ar]);
     rows.push(['تدهور الأصل نفسه', s.asset_deterioration.missing_ar]);
     if (s.refail_12m) rows.push(['احتمال الانهيار مجددًا خلال 12 شهرًا', s.refail_12m.available === false ? s.refail_12m.missing_ar : `${s.refail_12m.rate}`]);
@@ -566,16 +567,13 @@ function renderRegistry() {
 }
 
 function renderModel() {
+  // one forecast engine (audit F-05): the twin shows the forecast the site publishes, with the site's own test
   const m = D.index.model;
-  const rows = m.backtest.map((t) => [quarterAr(t.target), `${t.h} ربع`, fmt(Math.round(t.model.mae)), fmt(Math.round(t.last.mae)), fmt(Math.round(t.mean.mae)),
-    `${Math.round(t.model.coverage90 * 100)}%`]);
-  const wins = m.backtest.filter((t) => t.model.mae < Math.min(t.last.mae, t.mean.mae)).length;
-  $('#twModel').replaceChildren(el('h2', { class: 'h3', text: 'اختبار التنبؤ بصراحة' }),
-    el('p', { text: `نموذج بواسون مفسَّر بقيد رتيب، دُرّب على أرباع أقدم واختُبر على أحدث، لكل بلدية (6 بلديات فقط في كل ربع اختبار). تفوّق على القاعدتين البسيطتين في ${wins} من ${m.backtest.length} اختبارات فقط بمتوسط الخطأ المطلق.` }),
-    el('div', { class: 'table-wrap' }, el('table', { class: 'cases' },
-      el('thead', {}, el('tr', {}, ['ربع الاختبار', 'الأفق', 'خطأ النموذج', 'خطأ «الربع السابق»', 'خطأ «المتوسط»', 'تغطية نطاق 90%'].map((h) => el('th', { scope: 'col', text: h })))),
-      el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c) => el('td', { class: 'num', text: c }))))))),
-    el('p', { class: 'muted small', text: `${m.hood_level_previous.note_ar} لا تنبؤ على مستوى المقطع: لا بلاغات مفتوحة بإحداثيات.` }));
+  $('#twModel').replaceChildren(el('h2', { class: 'h3', text: 'التوقع في التوأم' }),
+    el('p', { text: `التوأم لا يحمل نموذج توقع خاصًا به: يعرض التوقع المنشور على الموقع نفسه (${m.method_ar}) لـ${quarterAr(m.target)}، `
+      + `ورقم البلدية مجموع توقع أحيائها. خطأ الاختبار ${Math.round(m.wape * 100)}% من حجم البلاغات، على أرباع لم تدخل التدريب.` }),
+    el('p', { class: 'muted small' }, 'تفاصيل الاختبار في «ما دقة التوقع؟» على ', el('a', { class: 'more', href: '../#map', text: 'خريطة المخاطر' }),
+      '. لا تنبؤ على مستوى المقطع: لا بلاغات مفتوحة بإحداثيات.'));
 }
 
 function renderObserve() {
@@ -621,8 +619,9 @@ function printReport(a, st, rw, box = $('#twPrint')) {
     sec('بلاغات راصد (موقع حقيقي)', st.reports.length ? el('ul', {}, st.reports.map((r) => el('li', { text: `${r.created_at.slice(0, 10)} · ${r.id} · ${r.damage_class} · ${r.severity || '—'}${r.estimate?.max_depth_cm ? ` · عمق ${r.estimate.max_depth_cm[0]}–${r.estimate.max_depth_cm[2]} سم (تقديري)` : ''}` })))
       : el('p', { text: E.NO_DATA_AR })),
     sec('الأسباب المرجّحة', st.root_causes.length ? el('ul', {}, st.root_causes.map((x) => el('li', { text: `${x.ar}: ${x.evidence.map((e) => `${e.source} — ${e.ar}`).join('؛ ')}` }))) : el('p', { text: 'لا دليل بعد.' })),
-    sec('البلدية (بيانات مفتوحة)', area.available ? el('p', { text: `بلاغات الطرق: ${area.road_reports.join('، ')} (${area.quarters.join('، ')}). `
-      + (area.forecast?.mean != null ? `التوقع ${quarterAr(area.forecast.target)}: ${area.forecast.lo}–${area.forecast.hi} (90%). ` : `التوقع: ${E.NO_DATA_AR}. `)
+    sec('البلدية (بيانات مفتوحة)', area.available ? el('p', { text: (area.forecast?.mean != null ? `بلاغات الطرق في أحيائها: ${area.forecast.series.join('، ')} (${area.forecast.quarters.join('، ')}). `
+        + `التوقع المنشور ${quarterAr(area.forecast.target)}: نحو ${area.forecast.mean}. ` : `التوقع: ${E.NO_DATA_AR}. `)
+      + (area.hood_forecast?.pred != null ? `حي ${area.hood_forecast.h}: ${area.hood_forecast.pred} (80%: ${area.hood_forecast.lo}–${area.hood_forecast.hi}). ` : '')
       + `تصاريح الحفر: ${area.permits?.permits ?? '—'}.` }) : el('p', { text: area.missing_ar }), ev(area.source || '')),
     sec('الطقس ونافذة الإصلاح', el('p', { text: rw.available ? rw.rain_ar : rw.missing_ar }), ev(`${D.index.climate.source}، ${D.index.climate.period.join(' – ')}`)),
     sec('اعتماد المهندس', el('div', { class: 'sign' },
