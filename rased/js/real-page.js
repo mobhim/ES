@@ -167,8 +167,33 @@ export function risingRows(o) {
  * backtest numbers (data/real/forecast-940.json, made by ES-rased scripts/forecast/build_forecast.py from the original
  * 940 files). The verdict is stated as tested: which method is published and whether machine learning beat it.
  */
-export function forecastHtml(fc, linkOf = () => null) {
+export const FC_CLASSES = [['road', 'الطرق'], ['lighting', 'الإنارة'], ['sidewalk', 'الأرصفة']];
+const fcDoc = (all, cls) => (!all ? null : cls === 'road' ? all : all.classes?.[cls] ?? null);
+const fcChips = (all, cls) => `<div class="sh-cls" role="group" aria-label="فئة الأصول">${FC_CLASSES.filter(([k]) => fcDoc(all, k)).map(([k, ar]) =>
+  `<button type="button" class="chip" aria-pressed="${k === cls}" data-fc-class="${k}">${ar}</button>`).join('')}</div>`;
+
+/** Sidewalks: six months of data. What was observed, the single baseline test as it is, and the honest verdict. */
+function sidewalkHtml(all, fc, linkOf) {
+  const b = fc.backtest, m = b.published, pct = (x) => `${Math.round(x * 100)}%`;
+  return `<div class="sh-fc" id="shForecast" data-class="sidewalk"><h4>بلاغات الأرصفة: ما رُصد، ولماذا لا يُعتمد توقعها بعد</h4>${fcChips(all, 'sidewalk')}
+    <p class="sh-warn" id="shFcVerdict">${esc(fc.verdict_ar)}</p>
+    <div class="tw"><table><thead><tr><th>الحي</th><th>الربع الأول 2026</th><th>الربع الثاني 2026</th><th>المتوسط</th></tr></thead><tbody>${fc.hoods_list.slice(0, 10).map((h) => {
+      const k = linkOf(h);
+      return `<tr><td>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${fmt(h.q[0])}</td><td class="sh-n">${fmt(h.q[1])}</td><td class="sh-n">${h.pred}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    <div class="sh-fcq" id="shFcQuality"><h4>ما دقة التوقع؟</h4>
+      <p class="sh-dim">${fmt(fc.reports_jan_jun_2026)} بلاغ أرصفة في ${fmt(fc.hoods_with_reports)} حيًا خلال ${fc.months_available} أشهر مكتملة. الاختبار الوحيد الممكن: «${esc(b.method_tested_ar)}» على ${b.quarters_ar[0]} (${fmt(b.hoods[0])} حيًا، ${fmt(b.reports_in_test_quarter)} بلاغًا).</p>
+      <div class="sh-fckv"><div><b>${m.mae.toFixed(2)}</b>متوسط الخطأ (توقُّع صفر للجميع يعطي ${m.mae_of_predicting_zero.toFixed(2)})</div><div><b>${m.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(m.precision_at_k)}</b>دقة أعلى 20%</div></div>
+      <p class="sh-verdict">هذه الأرقام ضعيفة: الربع السابق لا يدل على مواضع بلاغات الأرصفة في الربع التالي. لا نموذج مدرَّب، ولا فئات خطورة، ولا نطاق.</p>
+      <ul class="sh-plain sh-dim">${fc.limits_ar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="sh-dim">بيانات غير متوفرة: ${fc.missing_ar.map(esc).join('، ')}.</p>
+    </div></div>`;
+}
+
+export function forecastHtml(all, linkOf = () => null, cls = 'road') {
+  const fc = fcDoc(all, cls) || fcDoc(all, 'road');
   if (!fc) return `<div class="sh-fc" id="shForecast"><h4>توقع الربع التالي</h4><p class="sh-dim">لا تتوفر بيانات بعد.</p></div>`;
+  if (fc.class === 'sidewalk') return sidewalkHtml(all, fc, linkOf);
   const b = fc.backtest, p = b.published, pct = (x) => `${Math.round(x * 100)}%`;
   const top = fc.hoods_list.slice(0, 10);
   const learned = ['poisson', 'negbin', 'gbm'].map((k) => b.models[k].name_ar).join('، ');
@@ -176,8 +201,9 @@ export function forecastHtml(fc, linkOf = () => null) {
     ? `الطريقة المنشورة «${esc(fc.method_ar)}» تفوّقت على خطوط الأساس في الخطأ والترتيب معًا.`
     : `لم يتفوق تعلّم الآلة (${esc(learned)}) على خط الأساس في الخطأ والترتيب معًا، فالمنشور هو خط الأساس: «${esc(fc.method_ar)}».`;
   const cov = b.interval_coverage.map((c) => pct(c.coverage)).join(' و');
-  return `<div class="sh-fc" id="shForecast"><h4>توقع بلاغات الطرق في ${esc(fc.target_ar)}</h4>
-    <p class="sh-dim">درجة أولوية الطريق: ترتيب ${fmt(fc.hoods)} حيًا حسب بلاغات الطرق المتوقعة، ${esc(fc.origin_ar)}. ليست مؤشر حالة الرصف (PCI). لوّن الخريطة بها من «تلوين الطرق حسب».</p>
+  const road = fc.class === 'road';
+  return `<div class="sh-fc" id="shForecast" data-class="${fc.class}"><h4>توقع بلاغات ${esc(fc.class_ar)} في ${esc(fc.target_ar)}</h4>${fcChips(all, fc.class)}
+    <p class="sh-dim">${road ? 'درجة أولوية الطريق' : 'درجة الأولوية'}: ترتيب ${fmt(fc.hoods)} حيًا حسب بلاغات ${esc(fc.class_ar)} المتوقعة، ${esc(fc.origin_ar)}. ${road ? 'ليست مؤشر حالة الرصف (PCI).' : 'ليست قياسًا لحالة الأعمدة.'} لوّن الخريطة بها من «تلوين الطرق حسب».</p>
     <div class="tw"><table><thead><tr><th>الحي</th><th>المتوقَّع</th><th>نطاق 80%</th><th>الدرجة</th></tr></thead><tbody>${top.map((h) => {
       const k = linkOf(h);
       return `<tr><td><i class="sh-tier t-${h.tier}"></i>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${fmt(h.pred)}</td><td class="sh-n">${h.lo != null ? `<bdi dir="ltr">${fmt(h.lo)}–${fmt(h.hi)}</bdi>` : '—'}</td><td class="sh-n">${h.score}</td></tr>`;
@@ -187,9 +213,9 @@ export function forecastHtml(fc, linkOf = () => null) {
       <div class="sh-fckv"><div><b>${p.mae.toFixed(1)}</b>متوسط الخطأ (بلاغ للحي في الربع)</div><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% توقعًا كانت فعلًا في أعلى 20%</div></div>
       <p class="sh-verdict">${verdict}</p>
       <details class="sh-more"><summary>المقارنة كاملة والمعايرة</summary>
-        <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>سبيرمان</th><th>دقة أعلى 20%</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
-          `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td></tr>`).join('')}</tbody></table></div>
-        <p class="sh-dim">أعلى 20% من الأحياء توقعًا جمعت ${pct(p.share_of_reports_in_top_k)} من بلاغات الطرق الفعلية. احتمال «ضمن أعلى 20%»: مقياس براير ${b.prob.brier.toFixed(3)} مقابل ${b.prob.brier_climatology.toFixed(3)} لنسبة ثابتة بلا معرفة (الأقل أفضل). نطاق 80% احتوى القيمة الفعلية في ${cov} من الأحياء عند اختباره على ربعين لاحقين.</p>
+        <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>سبيرمان</th><th>دقة أعلى 20%</th><th>استرجاع</th><th>PR-AUC</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
+          `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td><td class="sh-n">${pct(m.recall_at_k)}</td><td class="sh-n">${m.pr_auc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
+        <p class="sh-dim">أعلى 20% من الأحياء توقعًا جمعت ${pct(p.share_of_reports_in_top_k)} من البلاغات الفعلية. احتمال «ضمن أعلى 20%»: مقياس براير ${b.prob.brier.toFixed(3)} مقابل ${b.prob.brier_climatology.toFixed(3)} لنسبة ثابتة بلا معرفة (الأقل أفضل). نطاق 80% احتوى القيمة الفعلية في ${cov} من الأحياء عند اختباره على ربعين لاحقين.</p>
         <div class="tw"><table><caption class="sh-dim">المعايرة: الاحتمال المتوقَّع مقابل ما حدث</caption><thead><tr><th>الاحتمال</th><th>أحياء</th><th>حدث فعلًا</th></tr></thead><tbody>${b.prob.reliability.map((r) =>
           `<tr><td>${r.bin}</td><td class="sh-n">${fmt(r.n)}</td><td class="sh-n">${r.observed == null ? '—' : pct(r.observed)}</td></tr>`).join('')}</tbody></table></div>
         <div class="tw"><table><caption class="sh-dim">حسب البلدية (الطريقة المنشورة)</caption><thead><tr><th>البلدية</th><th>أحياء</th><th>الخطأ</th><th>سبيرمان</th></tr></thead><tbody>${Object.entries(b.by_municipality).map(([m, v]) =>
@@ -200,7 +226,30 @@ export function forecastHtml(fc, linkOf = () => null) {
     </div></div>`;
 }
 
-let dpMuni = 'الهفوف';
+/**
+ * «قاعدة البيانات المركزية» on «عن المنظومة»: the linked tables with their real row counts, the tables that wait for
+ * the Amanah's records (shown empty, with what fills them), and how asset classes come from the 940 categories
+ * (data/real/central-db.json, built by ES-rased scripts/central/build_db.py; schema in docs/DATA_MODEL.md).
+ */
+export function centralHtml(db) {
+  const T = Object.fromEntries(db.tables.map((t) => [t.table, t]));
+  const order = ['report_940', 'category', 'permit', 'hood', 'osm_segment', 'climate_day', 'rased_case', 'rased_audit_step', 'maintenance_record', 'contractor'];
+  const link = { report_940: 'الحي، التصنيف، فئة الأصل، الملف', category: 'فئة الأصل', permit: 'الحي (تصريح على عدة أحياء يُقسم بينها)', hood: 'البلدية، حدود OpenStreetMap',
+    osm_segment: 'الحي، معرّف الطريق في OpenStreetMap', climate_day: 'التاريخ (كل الجداول)', rased_case: 'المقطع، الحي، المقاول', rased_audit_step: 'حالة راصد',
+    maintenance_record: 'المقطع، الحي، المقاول، فئة الأصل', contractor: 'سجلات الصيانة، حالات راصد' };
+  const cl = db.asset_classes.filter((c) => c.class_id !== 'other'), cm = db.sources.find((x) => x.source_id === 'climate');
+  return `<h2>قاعدة البيانات المركزية</h2>
+    <p class="sub">نموذج بيانات واحد يربط كل ما لدى صاهود من بيانات حقيقية عن الأحساء: ${fmt(db.reports.total)} بلاغ 940 بكل فئاته، وتصاريح الحفريات، وشبكة الطرق، والمناخ اليومي. الجداول التي تنتظر سجلات الأمانة موجودة وفارغة، ولا يُصطنع فيها شيء.</p>
+    <div class="tw"><table><thead><tr><th>الجدول</th><th>الصفوف</th><th>يرتبط بـ</th></tr></thead><tbody>${order.map((k) => T[k]).filter(Boolean).map((t) =>
+      `<tr${t.rows ? '' : ' class="sh-empty"'}><td><b style="font-weight:500">${esc(t.name_ar)}</b>${t.rows ? '' : `<span class="sh-ev sh-dim" style="display:block">${esc(t.empty_why_ar || '')}</span>`}</td><td class="sh-n${t.rows ? '' : ' sh-zero'}">${t.rows ? fmt(t.rows) : 'فارغ'}</td><td>${esc(link[t.table] || '')}</td></tr>`).join('')}</tbody></table></div>
+    <h3 class="am-h3">فئات الأصول من تصنيفات بلاغات 940</h3>
+    <div class="tw"><table><thead><tr><th>الفئة</th><th>البلاغات</th><th>القاعدة</th><th>الفترة</th></tr></thead><tbody>${cl.map((c) =>
+      `<tr><td><b style="font-weight:500">${esc(c.name_ar)}</b></td><td class="sh-n">${fmt(c.reports)}</td><td>${esc(c.rule_ar)}</td><td>${esc(c.period)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="sh-dim">الربط: ${fmt(db.reports.with_neighbourhood)} بلاغًا مرتبطًا بحي من ${fmt(db.links.neighbourhoods)} حيًا (${fmt(db.links.neighbourhoods_with_osm)} منها بحدود أو نقطة في OpenStreetMap)، و${fmt(db.permits.linked_to_neighbourhood)} تصريحًا مرتبطًا بحي، و${fmt(db.links.segments_linked_to_neighbourhood)} مقطعًا من ${fmt(db.links.segments)} مرتبطًا بحي. البلاغات والتصاريح بلا إحداثيات، فترتبط بالحي لا بالمقطع.</p>
+    <p class="sh-dim">المناخ: ${esc(cm.name_ar)}، ${fmt(db.climate.days)} يومًا من ${db.climate.from} إلى ${db.climate.to}. المصدر: <a class="more" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">${esc(cm.publisher)}</a> (${esc(cm.licence)})؛ ${esc(cm.note_ar)}.</p>`;
+}
+
+let dpMuni = 'الهفوف', fcCls = 'road';
 function dp() {
   const box = $('#dp'); if (!box || !O) return;
   const v = O.munis[dpMuni]; if (!v) return;
@@ -222,13 +271,15 @@ function dp() {
         const k = keyOf(r.osm);
         return `<tr><td>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(r.hood)}</button>` : esc(r.hood)}<span class="sh-dim"> · ${esc(r.muni)}</span></td><td class="sh-n">${fmt(r.last)}</td><td class="sh-n">${fmt(r.mean)}</td><td class="sh-n">+${fmt(r.up)}</td></tr>`;
       }).join('')}</tbody></table></div></div>
-    ${forecastHtml(api?.forecast?.() ?? null, (h) => h.k)}`;
+    ${forecastHtml(api?.forecast?.() ?? null, (h) => h.k, fcCls)}`;
   done(box);
 }
 function wireDp() {
   const box = $('#dp'); if (!box) return;
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-muni]'); if (b) { dpMuni = b.dataset.muni; dp(); return; }
+    const c = e.target.closest('[data-fc-class]');
+    if (c) { fcCls = c.dataset.fcClass; window.__twinMap?.setForecastClass?.(fcCls); dp(); $('#shForecast')?.scrollIntoView({ block: 'nearest' }); return; }
     const h = e.target.closest('[data-hood]'); if (h && window.__twinMap) window.__twinMap.openHood(Number(h.dataset.hood));
   });
   addEventListener('twinmap:ready', dp);
@@ -344,6 +395,7 @@ export const TRACK = [
 export const SOURCES = [
   ['بلاغات 940', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى سبتمبر 2026، 7 أرباع على مستوى الحي', 'النظرة العامة، خريطة المخاطر، لماذا تتكرر؟، وزمن الإغلاق في هذه الصفحة'],
   ['تصاريح الحفريات', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى يونيو 2026', 'خريطة المخاطر، لماذا تتكرر؟'],
+  ['المناخ اليومي (الحرارة العظمى والهطول)', '<a class="more" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 لإعادة التحليل (CC BY 4.0)، نقطة الهفوف 25.38° ش، 49.59° ق', 'يناير 2023 إلى أكتوبر 2026، يوميًا', 'قاعدة البيانات المركزية في هذه الصفحة'],
   ['حدود البلديات والأحياء ومحاور الشوارع', `أمانة الأحساء، <a class="more" href="${GISURL}" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>`, 'تحديث آني', 'خلفية خريطة المخاطر'],
   ['شبكة الطرق وحدود الأحياء', '<a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)', `${fmt(MD.network?.segments)} مقطعًا`, 'خريطة المخاطر'],
   ['الصور الفضائية', 'Esri World Imagery', 'خلفية الخريطة', 'خريطة المخاطر'],
@@ -405,6 +457,12 @@ function about() {
     .catch(() => drop(base));
   (goalsSec || today).after(gov);
   (pilotSec || gov).after(quality);
+  // the central database: one section, filled when its small JSON arrives; removed if it cannot load
+  const central = mk('shCentral', '<p class="sub">جارٍ تحميل قاعدة البيانات المركزية…</p>');
+  quality.before(central);
+  loadJSON(new URL('../../data/real/central-db.json', import.meta.url).href)
+    .then((db) => { central.innerHTML = centralHtml(db); })
+    .catch(() => drop(central));
   quality.after(sources);
   // planned («مخطط») rows have no real content
   v.querySelectorAll('tr').forEach((tr) => { if ([...tr.querySelectorAll('.sev.s-high')].some((s) => s.textContent.trim() === 'مخطط')) tr.remove(); });

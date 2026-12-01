@@ -21,7 +21,7 @@ import * as CA from './causes.js';
 
 const ROOT = new URL('../', import.meta.url); // …/rased/
 const BASE_KEY = 'sahood.twin.basemap.v2'; // v2: satellite is the default (a remembered choice is kept)
-let M = null, D = null, LY = null, HL = null, FC = null;
+let M = null, D = null, LY = null, HL = null, FC = null, FCALL = null;
 const hoody = () => S.mode === 'hoods' || S.mode === 'forecast';
 const S = { on: true, labels: true, mode: C.DEFAULT_MODE, quarter: 5, base: 'imagery', fill: true, circles: true,
   pois: { school: true, hospital: true, market: true, mosque: true } };
@@ -85,7 +85,9 @@ export async function mount(LM) {
   [LY, HL] = await Promise.all([get('map-layer.json'), get('hoods-940.json')]);
   // next-quarter forecast per neighbourhood (ES-rased scripts/forecast/build_forecast.py, real 940 data); optional
   try { const r = await T.fetchRetry(new URL('../data/real/forecast-940.json', ROOT), { cache: 'no-cache' }); FC = r.ok ? await r.json() : null; } catch { FC = null; }
-  if (FC) { FC.byK = new Map(FC.hoods_list.filter((x) => x.k != null).map((x) => [x.k, x])); }
+  // FCALL is the whole file (roads at the top level, lighting and sidewalks under `classes`); FC is the class the map colours by
+  FCALL = FC;
+  for (const d of FCALL ? [FCALL, ...Object.values(FCALL.classes || {})] : []) d.byK = new Map(d.hoods_list.filter((x) => x.k != null).map((x) => [x.k, x]));
   S.quarter = HL.quarters.indexOf(HL.partial) > 0 ? HL.quarters.indexOf(HL.partial) - 1 : HL.quarters.length - 1;
   S.base = store.get(BASE_KEY) === 'light' ? 'light' : 'imagery';
 
@@ -368,6 +370,14 @@ function setMode(m) {
   if (m !== 'hoods' && drawer && !drawer.hidden && drawer.dataset.kind === 'hood') closeDrawer();
   restyle(); onZoom();
 }
+/** Which asset class the forecast colouring shows: 'road' or 'lighting' (sidewalks have no tiers: too little data). */
+function setForecastClass(cls) {
+  const d = !FCALL ? null : cls === 'road' ? FCALL : cls === 'lighting' ? FCALL.classes?.lighting : null;
+  if (!d) return false;
+  FC = d;
+  if (S.mode === 'forecast') { restyle(); onZoom(); }
+  return true;
+}
 function setQuarter(q) { S.quarter = Math.max(0, Math.min(HL.quarters.length - 1, q)); restyle(); clearTimeout(declutterT); declutterT = setTimeout(declutter, 60); }
 
 /** Basemap: a light street map (Esri World Light Gray Canvas) or the platform's satellite imagery with
@@ -442,7 +452,7 @@ function control() {
           el('ul', { class: 'twm-legend' }, C.MODES.hoods.classes.slice(1).map((c) => el('li', {}, el('span', { class: 'twm-dot', style: `--c:${c.color}` }), el('span', { text: `${c.ar} (حي)` })))));
         leg.replaceChildren(...C.legend(S.mode).filter((c) => !(hoodMode && c === C.NONE)).map((c) => el('li', {},
           el('span', { class: `twm-sw${c === C.NONE ? ' none' : ''}${c.key === 'h0' ? ' zero' : ''}`, style: `--c:${c.color}` }), el('span', { text: c.ar }))));
-        note.textContent = fcMode ? `${C.MODES.forecast.note_ar} المتوقَّع: ${FC.target_ar}، ${FC.origin_ar}. الطريقة: ${FC.method_ar}.`
+        note.textContent = fcMode ? `${FC.class === 'road' ? C.MODES.forecast.note_ar : `ترتيب الأحياء حسب بلاغات ${FC.class_ar} المتوقعة في الربع التالي، من بيانات 940 الحقيقية. البلاغ ليس عطلًا مؤكدًا.`} الفئة: ${FC.class_ar}. المتوقَّع: ${FC.target_ar}، ${FC.origin_ar}. الطريقة: ${FC.method_ar}.`
           : C.MODES[S.mode].note_ar + (hoodMode && HL.quarters[S.quarter] === HL.partial ? ' هذا الربع منشور ناقصًا.' : '');
         // One source line on the map; the match rate is stated once, in «جودة البيانات» on «عن المنظومة».
         src.textContent = `${HL.source_ar}. نسبة مطابقة الأحياء في «جودة البيانات» على صفحة «عن المنظومة».`;
@@ -599,25 +609,37 @@ function causeSection(h) {
 }
 
 const TIER_AR = { high: 'مرتفع', medium: 'متوسط', low: 'منخفض' }, CONF_AR = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
-/** The neighbourhood's next-quarter forecast: number, 80% interval, Road Priority Score, tier, hotspot
-    probability, confidence with its reasons, the observed signals, and the data it does not have. */
-function forecastSection(h) {
-  if (!FC) return null;
-  const f = FC.byK.get(h.k);
-  if (!f) return el('section', { class: 'tw-sec twm-fc' }, el('h3', { class: 'h3', text: `توقع ${FC.target_ar}` }), el('p', { class: 'muted', text: `${C.NO_DATA_AR}: لا بلاغات طرق سابقة لهذا الحي يُبنى عليها توقع.` }));
-  const b = FC.backtest.published;
-  return el('section', { class: 'tw-sec twm-fc', 'data-tier': f.tier },
-    el('h3', { class: 'h3', text: `توقع ${FC.target_ar}` }),
+/** One asset class's forecast for a neighbourhood: number, 80% interval, priority score, tier, hotspot probability,
+    confidence with its reasons, the observed signals, and the data it does not have. */
+function fcBlock(doc, h) {
+  const f = doc.byK.get(h.k), title = `${doc.class_ar}: توقع ${doc.target_ar}`;
+  if (!f) return el('div', { class: 'twm-fc-c', 'data-class': doc.class }, el('h4', { class: 'twm-fc-h', text: title }), el('p', { class: 'muted small', text: `${C.NO_DATA_AR}: لا بلاغات ${doc.noun_ar} سابقة لهذا الحي يُبنى عليها توقع.` }));
+  const b = doc.backtest.published;
+  return el('div', { class: 'twm-fc-c', 'data-class': doc.class, 'data-tier': f.tier },
+    el('h4', { class: 'twm-fc-h', text: title }),
     el('div', { class: 'twm-fc-kv' },
-      el('div', {}, el('b', { class: 'num', text: fmt(f.pred) }), el('span', { text: 'بلاغ طرق متوقَّع' })),
+      el('div', {}, el('b', { class: 'num', text: fmt(f.pred) }), el('span', { text: `بلاغ ${doc.noun_ar} متوقَّع` })),
       el('div', {}, el('b', { class: 'num', text: C.intervalAr(f) }), el('span', { text: 'نطاق 80%' })),
-      el('div', {}, el('b', { class: 'num', text: String(f.score) }), el('span', { text: 'درجة أولوية الطريق' }))),
+      el('div', {}, el('b', { class: 'num', text: String(f.score) }), el('span', { text: doc.class === 'road' ? 'درجة أولوية الطريق' : 'درجة الأولوية' }))),
     el('p', { class: 'twm-fc-line' }, el('span', { class: `twm-tier t-${f.tier}`, text: `الفئة: ${TIER_AR[f.tier]}` }),
-      ` الترتيب ${fmt(f.rank)} من ${fmt(FC.hoods)} حيًا · احتمال أن يكون ضمن أعلى 20%: ${Math.round(f.p_hot * 100)}% · الثقة: ${CONF_AR[f.conf]}${f.conf_why.length ? ` (${f.conf_why.join('، ')})` : ''}.`),
-    el('h4', { class: 'twm-fc-h', text: 'مؤشرات مرصودة' }),
+      ` الترتيب ${fmt(f.rank)} من ${fmt(doc.hoods)} حيًا · احتمال أن يكون ضمن أعلى 20%: ${Math.round(f.p_hot * 100)}% · الثقة: ${CONF_AR[f.conf]}${f.conf_why.length ? ` (${f.conf_why.join('، ')})` : ''}.`),
+    el('p', { class: 'twm-fc-sub', text: 'مؤشرات مرصودة' }),
     el('ul', { class: 'twm-fc-list' }, f.factors.map((x) => el('li', { 'data-dir': x.dir, text: x.ar }))),
-    el('p', { class: 'muted small', text: `${FC.factors_note_ar} الطريقة: ${FC.method_ar}؛ في الاختبار على ${FC.backtest.quarters.length} أرباع لم ترها: متوسط الخطأ ${b.mae.toFixed(1)} بلاغ للحي، ودقة أعلى 20% ${Math.round(b.precision_at_k * 100)}%. ${FC.score_ar}` }),
-    el('p', { class: 'muted small', text: `بيانات غير متوفرة للتوقع: ${FC.missing_ar.slice(0, 4).join('، ')}${f.no_osm ? '، أطوال طرق الحي (لا حدود له في OpenStreetMap)' : ''}.` }));
+    el('p', { class: 'muted small', text: `${doc.factors_note_ar} الطريقة: ${doc.method_ar}؛ في الاختبار على ${doc.backtest.quarters.length} أرباع لم ترها: متوسط الخطأ ${b.mae.toFixed(1)} بلاغ للحي، ودقة أعلى 20% ${Math.round(b.precision_at_k * 100)}%. ${doc.score_ar}` }),
+    el('p', { class: 'muted small', text: `بيانات غير متوفرة للتوقع: ${doc.missing_ar.slice(0, 4).join('، ')}${doc.class === 'road' && f.no_osm ? '، أطوال طرق الحي (لا حدود له في OpenStreetMap)' : ''}.` }));
+}
+/** Sidewalks: six months of data only, so what was observed and its average, with the honest verdict; not a tier. */
+function sidewalkBlock(doc, h) {
+  const f = doc.byK.get(h.k);
+  return el('div', { class: 'twm-fc-c', 'data-class': 'sidewalk' }, el('h4', { class: 'twm-fc-h', text: `${doc.class_ar}: ما رُصد في 2026` }),
+    el('p', { class: 'twm-fc-line', text: f ? `${fmt(f.q[0])} في الربع الأول و${fmt(f.q[1])} في الربع الثاني 2026؛ متوسطهما ${f.pred} — ثقة منخفضة، بلا نطاق.` : 'لا بلاغات أرصفة مسجّلة لهذا الحي في 2026.' }),
+    el('p', { class: 'muted small', text: doc.verdict_ar }));
+}
+/** The neighbourhood's next-quarter forecast for the three asset classes. */
+function forecastSection(h) {
+  if (!FCALL) return null;
+  return el('section', { class: 'tw-sec twm-fc' }, el('h3', { class: 'h3', text: `توقع ${FCALL.target_ar}` }),
+    fcBlock(FCALL, h), FCALL.classes?.lighting ? fcBlock(FCALL.classes.lighting, h) : null, FCALL.classes?.sidewalk ? sidewalkBlock(FCALL.classes.sidewalk, h) : null);
 }
 
 /** A neighbourhood: its real 940 road reports by quarter and its excavation permits (open data). */
@@ -713,5 +735,5 @@ export function hoodsOf(muniAr) {
 
 const api = { mount, openAsset, openHood, openMuni, openPoi, openReport, openSegmentAt, hoodsOf, setOn, setMode, setQuarter, setBase,
   state: () => ({ ...S, segments: lines.length, sidewalks: swLines.size, hoods: HL?.hoods.length ?? 0, match: HL?.match ?? null }),
-  layer: () => HL, forecast: () => FC };
+  layer: () => HL, forecast: () => FCALL, forecastClass: () => FC?.class ?? null, setForecastClass };
 export default api;
