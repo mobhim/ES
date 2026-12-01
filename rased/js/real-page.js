@@ -162,6 +162,44 @@ export function risingRows(o) {
   return o.hoods_rising.map((h) => ({ hood: h.h, muni: h.m, last: h.last, mean: h.mean, up: h.last - h.mean, osm: h.osm || null }));
 }
 
+/**
+ * Next-quarter forecast on the risk map's side panel: the top neighbourhoods, then «ما دقة التوقع؟» with the real
+ * backtest numbers (data/real/forecast-940.json, made by ES-rased scripts/forecast/build_forecast.py from the original
+ * 940 files). The verdict is stated as tested: which method is published and whether machine learning beat it.
+ */
+export function forecastHtml(fc, linkOf = () => null) {
+  if (!fc) return `<div class="sh-fc" id="shForecast"><h4>توقع الربع التالي</h4><p class="sh-dim">لا تتوفر بيانات بعد.</p></div>`;
+  const b = fc.backtest, p = b.published, pct = (x) => `${Math.round(x * 100)}%`;
+  const top = fc.hoods_list.slice(0, 10);
+  const learned = ['poisson', 'negbin', 'gbm'].map((k) => b.models[k].name_ar).join('، ');
+  const verdict = fc.model_beats_baseline
+    ? `الطريقة المنشورة «${esc(fc.method_ar)}» تفوّقت على خطوط الأساس في الخطأ والترتيب معًا.`
+    : `لم يتفوق تعلّم الآلة (${esc(learned)}) على خط الأساس في الخطأ والترتيب معًا، فالمنشور هو خط الأساس: «${esc(fc.method_ar)}».`;
+  const cov = b.interval_coverage.map((c) => pct(c.coverage)).join(' و');
+  return `<div class="sh-fc" id="shForecast"><h4>توقع بلاغات الطرق في ${esc(fc.target_ar)}</h4>
+    <p class="sh-dim">درجة أولوية الطريق: ترتيب ${fmt(fc.hoods)} حيًا حسب بلاغات الطرق المتوقعة، ${esc(fc.origin_ar)}. ليست مؤشر حالة الرصف (PCI). لوّن الخريطة بها من «تلوين الطرق حسب».</p>
+    <div class="tw"><table><thead><tr><th>الحي</th><th>المتوقَّع</th><th>نطاق 80%</th><th>الدرجة</th></tr></thead><tbody>${top.map((h) => {
+      const k = linkOf(h);
+      return `<tr><td><i class="sh-tier t-${h.tier}"></i>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${fmt(h.pred)}</td><td class="sh-n">${h.lo != null ? `<bdi dir="ltr">${fmt(h.lo)}–${fmt(h.hi)}</bdi>` : '—'}</td><td class="sh-n">${h.score}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    <div class="sh-fcq" id="shFcQuality"><h4>ما دقة التوقع؟</h4>
+      <p class="sh-dim">اختبار زمني على ${b.quarters_ar.join('، ')}: يتدرّب على ما قبل الربع فقط ثم يُقاس على ربع لم يره (${b.hoods.join('، ')} حيًا).</p>
+      <div class="sh-fckv"><div><b>${p.mae.toFixed(1)}</b>متوسط الخطأ (بلاغ للحي في الربع)</div><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% توقعًا كانت فعلًا في أعلى 20%</div></div>
+      <p class="sh-verdict">${verdict}</p>
+      <details class="sh-more"><summary>المقارنة كاملة والمعايرة</summary>
+        <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>سبيرمان</th><th>دقة أعلى 20%</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
+          `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td></tr>`).join('')}</tbody></table></div>
+        <p class="sh-dim">أعلى 20% من الأحياء توقعًا جمعت ${pct(p.share_of_reports_in_top_k)} من بلاغات الطرق الفعلية. احتمال «ضمن أعلى 20%»: مقياس براير ${b.prob.brier.toFixed(3)} مقابل ${b.prob.brier_climatology.toFixed(3)} لنسبة ثابتة بلا معرفة (الأقل أفضل). نطاق 80% احتوى القيمة الفعلية في ${cov} من الأحياء عند اختباره على ربعين لاحقين.</p>
+        <div class="tw"><table><caption class="sh-dim">المعايرة: الاحتمال المتوقَّع مقابل ما حدث</caption><thead><tr><th>الاحتمال</th><th>أحياء</th><th>حدث فعلًا</th></tr></thead><tbody>${b.prob.reliability.map((r) =>
+          `<tr><td>${r.bin}</td><td class="sh-n">${fmt(r.n)}</td><td class="sh-n">${r.observed == null ? '—' : pct(r.observed)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="tw"><table><caption class="sh-dim">حسب البلدية (الطريقة المنشورة)</caption><thead><tr><th>البلدية</th><th>أحياء</th><th>الخطأ</th><th>سبيرمان</th></tr></thead><tbody>${Object.entries(b.by_municipality).map(([m, v]) =>
+          `<tr><td>${esc(m)}</td><td class="sh-n">${fmt(v.hoods)}</td><td class="sh-n">${v.mae.toFixed(1)}</td><td class="sh-n">${v.spearman.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
+      </details>
+      <ul class="sh-plain sh-dim">${fc.limits_ar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="sh-dim">بيانات غير متوفرة للتوقع: ${fc.missing_ar.map(esc).join('، ')}.</p>
+    </div></div>`;
+}
+
 let dpMuni = 'الهفوف';
 function dp() {
   const box = $('#dp'); if (!box || !O) return;
@@ -183,7 +221,8 @@ function dp() {
       <div class="tw"><table><thead><tr><th>الحي</th><th>${QA[LF]}</th><th>متوسط سابق</th><th>الزيادة</th></tr></thead><tbody>${risingRows(O).map((r) => {
         const k = keyOf(r.osm);
         return `<tr><td>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(r.hood)}</button>` : esc(r.hood)}<span class="sh-dim"> · ${esc(r.muni)}</span></td><td class="sh-n">${fmt(r.last)}</td><td class="sh-n">${fmt(r.mean)}</td><td class="sh-n">+${fmt(r.up)}</td></tr>`;
-      }).join('')}</tbody></table></div></div>`;
+      }).join('')}</tbody></table></div></div>
+    ${forecastHtml(api?.forecast?.() ?? null, (h) => h.k)}`;
   done(box);
 }
 function wireDp() {
@@ -263,7 +302,7 @@ export function baselineHtml(ct) {
 export const TRACK = [
   ['أتمتة الإجراءات', 'تقرير الحالة من صورة الجوال آليًا: القياس والبطاقة وملف PDF، وسجل تدقيق يُختم لكل خطوة، ومقارنة الإغلاق بالتقدير.', 'تصدير الحالات المعتمدة إلى نظام أوامر العمل في الأمانة.'],
   ['التصنيف والتوجيه الآلي للطلبات', 'يصنّف راصد نوع الضرر وخطورته ومعالجته من صورة واحدة، ويدمج البلاغات المكررة ضمن 8 م في حالة واحدة بأولوية محسوبة على الخريطة.', 'توجيه الحالة إلى فريق البلدية المختص حسب نوعها وموقعها.'],
-  ['النماذج التنبؤية لتوزيع الموارد', 'ترتيب الأحياء للربع التالي بمتوسط أرباعها السابقة، وهو ما ثبت في الاختبار على بلاغات حقيقية؛ تعلّم الآلة لم يتفوق عليه بعد.', 'التنبؤ مقطعًا مقطعًا حين تصل البلاغات بإحداثياتها.'],
+  ['النماذج التنبؤية لتوزيع الموارد', 'توقع بلاغات الطرق لكل حي في الربع التالي بنطاق وفئة ودرجة أولوية، مختبَر على أرباع لم يرها؛ أرقام الاختبار على خريطة المخاطر. خط الأساس (متوسط الأرباع السابقة) هو المنشور لأن تعلّم الآلة لم يتفوق عليه.', 'التنبؤ مقطعًا مقطعًا حين تصل البلاغات بإحداثياتها.'],
   ['دعم القرار المبني على البيانات', 'خريطة المخاطر ببلاغات 940، وعلاقة الحفريات بالبلاغات، وجودة البيانات معلنة، ومصدر لكل رقم.', 'ربط سجلات الصيانة والعقود لقياس أثر كل قرار.'],
 ];
 export const SOURCES = [
@@ -291,14 +330,14 @@ function about() {
   const today = mk('shToday', `<h2>ماذا يعمل اليوم، وماذا بعد</h2>
     <div class="cols" style="margin-top:0">
       <div><h3 class="am-h3" style="margin-top:0">يعمل اليوم</h3><ul class="sh-plain sh-ticks">
-        <li>ترتيب أولويات الأحياء والبلديات من بلاغات 940 الحقيقية على خريطة الأمانة.</li>
+        <li>ترتيب أولويات الأحياء وتوقع بلاغات الربع التالي لكل حي من بلاغات 940 الحقيقية، على خريطة الأمانة.</li>
         <li>قياس الحفرة من صورة الجوال بنطاق صادق، وتقرير وكيل Azure بمصدره.</li>
         <li>اعتماد كل حالة وإغلاق إصلاحها بقياسه، مع سجل تدقيق مختوم بـ SHA-256 لكل خطوة.</li>
         <li>تقرير PDF لكل حالة: الصورة المطموسة والمجسّم والقياسات والسجل وتوقيع المفتّش.</li>
       </ul></div>
       <div><h3 class="am-h3" style="margin-top:0">الخطوة التالية</h3><ul class="sh-plain">
         <li>التنبؤ مقطعًا مقطعًا: يحتاج بلاغات بإحداثياتها ومسح حالة الرصف.</li>
-        <li>تعلّم الآلة على مستوى الحي: اختبرناه على أرباع لم يرها، ولم يتفوق بعد على متوسط الأرباع السابقة، فالترتيب اليوم بالمتوسط.</li>
+        <li>تعلّم الآلة على مستوى الحي: اختُبرت ثلاثة نماذج على أرباع لم ترها ولم تتفوق على متوسط الأرباع السابقة؛ يُعاد الاختبار مع كل ربع جديد يُنشر.</li>
         <li>أوزان الأسباب الجذرية: تحتاج سجلات الصيانة.</li>
       </ul></div>
     </div>`);

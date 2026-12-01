@@ -45,6 +45,15 @@ export const MODES = {
       { key: 'h5', ar: '100 فأكثر', color: RAMP[4], max: Infinity },
     ],
   },
+  forecast: {
+    ar: 'توقع الربع التالي حسب الحي',
+    note_ar: 'درجة أولوية الطريق: ترتيب الأحياء حسب بلاغات الطرق المتوقعة في الربع التالي، من بيانات 940 الحقيقية. ليست مؤشر حالة الرصف (PCI)، والبلاغ ليس عيبًا مؤكدًا.',
+    classes: [
+      { key: 'high', ar: 'مرتفع: أعلى 20% توقعًا', color: RAMP[3] },
+      { key: 'medium', ar: 'متوسط: بقية النصف الأعلى', color: RAMP[1] },
+      { key: 'low', ar: 'منخفض: النصف الأدنى', color: RAMP[0] },
+    ],
+  },
   priority: {
     ar: 'أولوية الصيانة',
     note_ar: 'من بلاغات راصد بموقع حقيقي وأهمية الطريق؛ ما لا بلاغ عليه رمادي.',
@@ -81,6 +90,16 @@ export function classFor(mode, info) {
   if (mode === 'priority') return m.classes.find((c) => c.key === info.priority) || NONE;
   if (mode === 'flags') return m.classes.find((c) => (info.flags || []).includes(c.key)) || NONE;
   return NONE;
+}
+
+/** Class of a neighbourhood's forecast tier ('high' | 'medium' | 'low'); anything else has no forecast. */
+export function forecastClass(tier) {
+  return MODES.forecast.classes.find((c) => c.key === tier) || NONE;
+}
+
+/** Arabic text of an 80% forecast interval, or the honest absence of one. */
+export function intervalAr(f) {
+  return f && f.lo != null && f.hi != null ? `⁦${f.lo}–${f.hi}⁩` : 'لا نطاق: أعداد غير كافية';
 }
 
 /** Class of a neighbourhood's real road-report count (null = no real data, never a guess). */

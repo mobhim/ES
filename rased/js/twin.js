@@ -343,7 +343,7 @@ export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBo
 
   // technical details, collapsed: the standard and its import steps, the importance weights, repair entry, sources
   const c = st.condition;
-  const cond = block('حالة الأصل (PCI)', c.available
+  const cond = block('حالة الأصل (تقدير من بلاغات راصد)', c.available
     ? el('div', {}, el('p', { class: 'tw-big num', text: c.pci[1] == null ? `${c.pci[0]}` : `${c.pci[0]}–${c.pci[1]}` }),
       el('p', { text: `${c.band_ar} · ثقة ${c.confidence_ar}` }), el('p', { class: 'muted small', text: c.range_note_ar }))
     : empty(c.missing_ar, c.needs));
@@ -582,7 +582,7 @@ function printReport(a, st, rw, box = $('#twPrint')) {
   box.replaceChildren(
     el('header', {}, el('p', { class: 'brand', text: 'صاهود · راصد الحفر' }), el('h1', { text: `تقرير أدلة: ${E.displayName(a, D.cfg)}` }),
       el('p', { text: `${st.asset_type_ar} · ${a.hood || ''} · ${D.index.municipalities[a.muni]?.ar || ''} · ⁦${a.id}⁩ · تاريخ البيانات ⁦${D.index.asof}⁩ · إصدار ⁦${D.index.version}⁩` })),
-    sec('حالة الأصل (PCI)', el('p', { text: c.available ? `${c.pci.join('–')} (${c.band_ar})` : `${E.NO_DATA_AR}: ${c.missing_ar}` }), ev(`الطريقة: ${c.method_ar || '—'}. ${c.source || ''}`)),
+    sec('حالة الأصل (تقدير من بلاغات راصد)', el('p', { text: c.available ? `${c.pci.join('–')} (${c.band_ar})` : `${E.NO_DATA_AR}: ${c.missing_ar}` }), ev(`الطريقة: ${c.method_ar || '—'}. ${c.source || ''}`)),
     sec('الأهمية', el('p', { text: `${st.importance.score} / 100 (سياسة)` }), ...st.importance.parts.map((x) => ev(`${x.ar}${x.count == null ? '' : `: ${x.count}`} → ${x.value}`)), ev(st.importance.source)),
     sec('الأولوية', el('p', { text: p.available ? `${p.level_ar} (${p.index})` : `${E.NO_DATA_AR}: ${p.missing_ar}` })),
     sec('بلاغات راصد (موقع حقيقي)', st.reports.length ? el('ul', {}, st.reports.map((r) => el('li', { text: `${r.created_at.slice(0, 10)} · ${r.id} · ${r.damage_class} · ${r.severity || '—'}${r.estimate?.max_depth_cm ? ` · عمق ${r.estimate.max_depth_cm[0]}–${r.estimate.max_depth_cm[2]} سم (تقديري)` : ''}` })))
