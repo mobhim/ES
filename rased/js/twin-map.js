@@ -17,6 +17,7 @@
 import * as T from './twin.js';
 import * as C from './twin-map-core.js';
 import * as audit from './audit.js';
+import * as CA from './causes.js';
 
 const ROOT = new URL('../', import.meta.url); // …/rased/
 const BASE_KEY = 'sahood.twin.basemap.v2'; // v2: satellite is the default (a remembered choice is kept)
@@ -586,6 +587,17 @@ export async function openAsset(key) {
   keepInView(line[Math.floor(line.length / 2)]);
 }
 
+/** The neighbourhood's probable-cause card from the open data (rules, evidence, confidence, data to confirm). */
+function causeSection(h) {
+  const sec = el('section', { class: 'tw-sec twm-pc' }, el('h3', { class: 'h3', text: 'السبب المحتمل' }), el('p', { class: 'muted small', text: 'جارٍ التحميل…' }));
+  CA.loadCauses().then((doc) => {
+    const card = doc.hoods_list.find((x) => x.k === h.k) || null;
+    const d = el('div', { class: 'pc-card' }); d.innerHTML = CA.cardHtml(CA.probableCause(null, card), doc.period_ar);
+    sec.replaceChildren(sec.firstChild, d);
+  }).catch(() => sec.replaceChildren(sec.firstChild, el('p', { class: 'muted', text: `${C.NO_DATA_AR}: تعذّر تحميل بطاقات الأسباب المحتملة.` })));
+  return sec;
+}
+
 const TIER_AR = { high: 'مرتفع', medium: 'متوسط', low: 'منخفض' }, CONF_AR = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
 /** The neighbourhood's next-quarter forecast: number, 80% interval, Road Priority Score, tier, hotspot
     probability, confidence with its reasons, the observed signals, and the data it does not have. */
@@ -643,6 +655,7 @@ export function openHood(k) {
     el('p', { class: 'twm-scope', role: 'note', text: HL.no_xy_ar }),
     el('p', { class: 'tw-summary', text: `في ${HL.quarters_ar[q]} ${fmt(n)} ${n === 1 ? 'بلاغ' : n === 2 ? 'بلاغان' : n >= 3 && n <= 10 ? 'بلاغات' : 'بلاغًا'} طرق وأرصفة في هذا الحي${cmp ? `، ${cmp}` : ''}. ومنذ 2025 صدر فيه ${fmt(excTot)} تصريح حفريات بطول ${excKm.toFixed(1)} كم.` }),
     forecastSection(h),
+    causeSection(h),
     el('section', { class: 'tw-sec' }, el('h3', { class: 'h3', text: 'بلاغات الطرق حسب الربع' }), bars, tbl),
     top.length ? el('section', { class: 'tw-sec' }, el('h3', { class: 'h3', text: 'أهم مقاطع الطرق داخل الحي' }),
       el('p', { class: 'muted small', text: 'مرتّبة بالأهمية (سياسة). البلاغات لا تُوزّع على المقاطع لأن البيانات بلا إحداثيات.' }), segmentList(top, 12)) : null,

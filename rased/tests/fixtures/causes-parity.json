@@ -1,0 +1,874 @@
+{
+ "cases": [
+  {
+   "name": "nothing known",
+   "root_causes": [],
+   "hood_card": null,
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "unknown",
+    "probable_ar": "غير معروف",
+    "confidence": "low",
+    "confidence_ar": "منخفضة",
+    "causes": [
+     {
+      "key": "unknown",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "بلاغات 940 وتصاريح الحفريات وبلاغات راصد",
+        "ar": "لا دليل كافٍ على سبب بعينه"
+       }
+      ],
+      "ar": "غير معروف",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "إحداثيات البلاغات",
+       "سجل الصيانة",
+       "فحص ميداني"
+      ]
+     }
+    ],
+    "hood_in_open_data": false,
+    "hood": null,
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "hood only, no segment",
+   "root_causes": null,
+   "hood_card": {
+    "m": "الهفوف",
+    "h": "حي للاختبار",
+    "road_h1_2026": 40,
+    "causes": [
+     {
+      "key": "excavation_reinstatement",
+      "conf": "medium",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       }
+      ]
+     },
+     {
+      "key": "recurrence_after_repair",
+      "conf": "low",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل recurrence_after_repair"
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "excavation_reinstatement",
+    "probable_ar": "إعادة السفلتة بعد حفريات الخدمات",
+    "confidence": "medium",
+    "confidence_ar": "متوسطة",
+    "causes": [
+     {
+      "key": "excavation_reinstatement",
+      "conf": "medium",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       }
+      ],
+      "ar": "إعادة السفلتة بعد حفريات الخدمات",
+      "conf_ar": "متوسطة",
+      "needs": [
+       "موقع وتاريخ إعادة السفلتة لكل تصريح حفر",
+       "فحص سطح الطريق بعد الردم",
+       "إحداثيات البلاغات"
+      ]
+     },
+     {
+      "key": "recurrence_after_repair",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل recurrence_after_repair"
+       }
+      ],
+      "ar": "تكرار الضرر بعد الإصلاح",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "سجل الإصلاحات: أين ومتى ومن نفّذ",
+       "حالات راصد بصورة قبل الإصلاح وبعده في الموضع نفسه"
+      ]
+     }
+    ],
+    "hood_in_open_data": true,
+    "hood": {
+     "m": "الهفوف",
+     "h": "حي للاختبار",
+     "road_h1_2026": 40
+    },
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "hood not in the open data",
+   "root_causes": null,
+   "hood_card": null,
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "unknown",
+    "probable_ar": "غير معروف",
+    "confidence": "low",
+    "confidence_ar": "منخفضة",
+    "causes": [
+     {
+      "key": "unknown",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940 وتصاريح الحفريات وبلاغات راصد",
+        "ar": "لا دليل كافٍ على سبب بعينه"
+       }
+      ],
+      "ar": "غير معروف",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "إحداثيات البلاغات",
+       "سجل الصيانة",
+       "فحص ميداني"
+      ]
+     }
+    ],
+    "hood_in_open_data": false,
+    "hood": null,
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "failed repair on the segment outranks a low hood cause",
+   "root_causes": [
+    {
+     "key": "failed_repair",
+     "ar": "معالجة سابقة لم تصمد",
+     "evidence": [
+      {
+       "source": "راصد",
+       "ar": "بلاغات داخل ترقيع سابق",
+       "ids": [
+        "r1",
+        "r2"
+       ]
+      }
+     ]
+    }
+   ],
+   "hood_card": {
+    "m": "الهفوف",
+    "h": "حي للاختبار",
+    "road_h1_2026": 40,
+    "causes": [
+     {
+      "key": "excavation_reinstatement",
+      "conf": "low",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "recurrence_after_repair",
+    "probable_ar": "تكرار الضرر بعد الإصلاح",
+    "confidence": "medium",
+    "confidence_ar": "متوسطة",
+    "causes": [
+     {
+      "key": "recurrence_after_repair",
+      "conf": "medium",
+      "evidence": [
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "راصد",
+        "ar": "بلاغات داخل ترقيع سابق",
+        "ids": [
+         "r1",
+         "r2"
+        ]
+       }
+      ],
+      "ar": "تكرار الضرر بعد الإصلاح",
+      "conf_ar": "متوسطة",
+      "needs": [
+       "سجل الإصلاحات: أين ومتى ومن نفّذ",
+       "حالات راصد بصورة قبل الإصلاح وبعده في الموضع نفسه"
+      ]
+     },
+     {
+      "key": "excavation_reinstatement",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       }
+      ],
+      "ar": "إعادة السفلتة بعد حفريات الخدمات",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "موقع وتاريخ إعادة السفلتة لكل تصريح حفر",
+       "فحص سطح الطريق بعد الردم",
+       "إحداثيات البلاغات"
+      ]
+     }
+    ],
+    "hood_in_open_data": true,
+    "hood": {
+     "m": "الهفوف",
+     "h": "حي للاختبار",
+     "road_h1_2026": 40
+    },
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "low-lying segment without 940 water support is not called water",
+   "root_causes": [
+    {
+     "key": "water",
+     "ar": "موضع منخفض",
+     "evidence": [
+      {
+       "source": "Copernicus DEM 90 م",
+       "ar": "الأصل أخفض من محيطه بـ3.5 م"
+      }
+     ]
+    }
+   ],
+   "hood_card": {
+    "m": "الهفوف",
+    "h": "حي للاختبار",
+    "road_h1_2026": 40,
+    "causes": [
+     {
+      "key": "excavation_reinstatement",
+      "conf": "low",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "excavation_reinstatement",
+    "probable_ar": "إعادة السفلتة بعد حفريات الخدمات",
+    "confidence": "low",
+    "confidence_ar": "منخفضة",
+    "causes": [
+     {
+      "key": "excavation_reinstatement",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       }
+      ],
+      "ar": "إعادة السفلتة بعد حفريات الخدمات",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "موقع وتاريخ إعادة السفلتة لكل تصريح حفر",
+       "فحص سطح الطريق بعد الردم",
+       "إحداثيات البلاغات"
+      ]
+     }
+    ],
+    "hood_in_open_data": true,
+    "hood": {
+     "m": "الهفوف",
+     "h": "حي للاختبار",
+     "road_h1_2026": 40
+    },
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "low-lying segment with 940 water support",
+   "root_causes": [
+    {
+     "key": "water",
+     "ar": "موضع منخفض",
+     "evidence": [
+      {
+       "source": "Copernicus DEM 90 م",
+       "ar": "الأصل أخفض من محيطه بـ3.5 م"
+      }
+     ]
+    }
+   ],
+   "hood_card": {
+    "m": "الهفوف",
+    "h": "حي للاختبار",
+    "road_h1_2026": 40,
+    "causes": [
+     {
+      "key": "water_drainage",
+      "conf": "low",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل water_drainage"
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "water_drainage",
+    "probable_ar": "مياه وتصريف",
+    "confidence": "low",
+    "confidence_ar": "منخفضة",
+    "causes": [
+     {
+      "key": "water_drainage",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل water_drainage"
+       },
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "Copernicus DEM 90 م",
+        "ar": "الأصل أخفض من محيطه بـ3.5 م"
+       }
+      ],
+      "ar": "مياه وتصريف",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "خريطة شبكة التصريف ونقاط تجمع المياه",
+       "مواقع البلاغات وتواريخها مقابل أيام المطر"
+      ]
+     }
+    ],
+    "hood_in_open_data": true,
+    "hood": {
+     "m": "الهفوف",
+     "h": "حي للاختبار",
+     "road_h1_2026": 40
+    },
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "void with excavation in the hood",
+   "root_causes": [
+    {
+     "key": "subsurface",
+     "ar": "فقدان مواد تحت السطح",
+     "evidence": [
+      {
+       "source": "راصد",
+       "ar": "تجويف تحت السطح",
+       "ids": [
+        "r3"
+       ]
+      }
+     ]
+    }
+   ],
+   "hood_card": {
+    "m": "الهفوف",
+    "h": "حي للاختبار",
+    "road_h1_2026": 40,
+    "causes": [
+     {
+      "key": "excavation_reinstatement",
+      "conf": "medium",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "excavation_reinstatement",
+    "probable_ar": "إعادة السفلتة بعد حفريات الخدمات",
+    "confidence": "medium",
+    "confidence_ar": "متوسطة",
+    "causes": [
+     {
+      "key": "excavation_reinstatement",
+      "conf": "medium",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       },
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "راصد",
+        "ar": "تجويف تحت السطح",
+        "ids": [
+         "r3"
+        ]
+       }
+      ],
+      "ar": "إعادة السفلتة بعد حفريات الخدمات",
+      "conf_ar": "متوسطة",
+      "needs": [
+       "موقع وتاريخ إعادة السفلتة لكل تصريح حفر",
+       "فحص سطح الطريق بعد الردم",
+       "إحداثيات البلاغات"
+      ]
+     }
+    ],
+    "hood_in_open_data": true,
+    "hood": {
+     "m": "الهفوف",
+     "h": "حي للاختبار",
+     "road_h1_2026": 40
+    },
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "void with nothing in the hood stays unknown",
+   "root_causes": [
+    {
+     "key": "subsurface",
+     "ar": "فقدان مواد تحت السطح",
+     "evidence": [
+      {
+       "source": "راصد",
+       "ar": "تجويف تحت السطح",
+       "ids": [
+        "r3"
+       ]
+      }
+     ]
+    }
+   ],
+   "hood_card": null,
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "unknown",
+    "probable_ar": "غير معروف",
+    "confidence": "low",
+    "confidence_ar": "منخفضة",
+    "causes": [
+     {
+      "key": "unknown",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "راصد",
+        "ar": "تجويف تحت السطح",
+        "ids": [
+         "r3"
+        ]
+       }
+      ],
+      "ar": "غير معروف",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "إحداثيات البلاغات",
+       "سجل الصيانة",
+       "فحص ميداني"
+      ]
+     }
+    ],
+    "hood_in_open_data": false,
+    "hood": null,
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "barrier and traffic",
+   "root_causes": [
+    {
+     "key": "excavation",
+     "ar": "أعمال حفريات قريبة",
+     "evidence": [
+      {
+       "source": "راصد",
+       "ar": "بلاغ حاجز حفريات قريب",
+       "ids": [
+        "r4"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "traffic",
+     "ar": "طريق رئيسي",
+     "evidence": [
+      {
+       "source": "OpenStreetMap",
+       "ar": "تصنيف الطريق primary (الحمل الفعلي غير مقيس)"
+      }
+     ]
+    }
+   ],
+   "hood_card": {
+    "m": "الهفوف",
+    "h": "حي للاختبار",
+    "road_h1_2026": 40,
+    "causes": [
+     {
+      "key": "unknown",
+      "conf": "low",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل unknown"
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "excavation_reinstatement",
+    "probable_ar": "إعادة السفلتة بعد حفريات الخدمات",
+    "confidence": "low",
+    "confidence_ar": "منخفضة",
+    "causes": [
+     {
+      "key": "excavation_reinstatement",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "راصد",
+        "ar": "بلاغ حاجز حفريات قريب",
+        "ids": [
+         "r4"
+        ]
+       }
+      ],
+      "ar": "إعادة السفلتة بعد حفريات الخدمات",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "موقع وتاريخ إعادة السفلتة لكل تصريح حفر",
+       "فحص سطح الطريق بعد الردم",
+       "إحداثيات البلاغات"
+      ]
+     },
+     {
+      "key": "heavy_traffic",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "OpenStreetMap",
+        "ar": "تصنيف الطريق primary (الحمل الفعلي غير مقيس)"
+       }
+      ],
+      "ar": "حمل مروري ثقيل",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "عدّ مروري ونسبة الشاحنات على طرق الحي"
+      ]
+     }
+    ],
+    "hood_in_open_data": true,
+    "hood": {
+     "m": "الهفوف",
+     "h": "حي للاختبار",
+     "road_h1_2026": 40
+    },
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  },
+  {
+   "name": "everything",
+   "root_causes": [
+    {
+     "key": "failed_repair",
+     "ar": "معالجة سابقة لم تصمد",
+     "evidence": [
+      {
+       "source": "راصد",
+       "ar": "بلاغات داخل ترقيع سابق",
+       "ids": [
+        "r1",
+        "r2"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "subsurface",
+     "ar": "فقدان مواد تحت السطح",
+     "evidence": [
+      {
+       "source": "راصد",
+       "ar": "تجويف تحت السطح",
+       "ids": [
+        "r3"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "excavation",
+     "ar": "أعمال حفريات قريبة",
+     "evidence": [
+      {
+       "source": "راصد",
+       "ar": "بلاغ حاجز حفريات قريب",
+       "ids": [
+        "r4"
+       ]
+      }
+     ]
+    },
+    {
+     "key": "water",
+     "ar": "موضع منخفض",
+     "evidence": [
+      {
+       "source": "Copernicus DEM 90 م",
+       "ar": "الأصل أخفض من محيطه بـ3.5 م"
+      }
+     ]
+    },
+    {
+     "key": "traffic",
+     "ar": "طريق رئيسي",
+     "evidence": [
+      {
+       "source": "OpenStreetMap",
+       "ar": "تصنيف الطريق primary (الحمل الفعلي غير مقيس)"
+      }
+     ]
+    }
+   ],
+   "hood_card": {
+    "m": "الهفوف",
+    "h": "حي للاختبار",
+    "road_h1_2026": 40,
+    "causes": [
+     {
+      "key": "water_drainage",
+      "conf": "medium",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل water_drainage"
+       }
+      ]
+     },
+     {
+      "key": "excavation_reinstatement",
+      "conf": "low",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       }
+      ]
+     },
+     {
+      "key": "recurrence_after_repair",
+      "conf": "low",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل recurrence_after_repair"
+       }
+      ]
+     },
+     {
+      "key": "heavy_traffic",
+      "conf": "low",
+      "evidence": [
+       {
+        "source": "بلاغات 940",
+        "ar": "دليل heavy_traffic"
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "available": true,
+    "kind": "rule_based",
+    "probable": "water_drainage",
+    "probable_ar": "مياه وتصريف",
+    "confidence": "medium",
+    "confidence_ar": "متوسطة",
+    "causes": [
+     {
+      "key": "water_drainage",
+      "conf": "medium",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل water_drainage"
+       },
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "راصد",
+        "ar": "تجويف تحت السطح",
+        "ids": [
+         "r3"
+        ]
+       },
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "Copernicus DEM 90 م",
+        "ar": "الأصل أخفض من محيطه بـ3.5 م"
+       }
+      ],
+      "ar": "مياه وتصريف",
+      "conf_ar": "متوسطة",
+      "needs": [
+       "خريطة شبكة التصريف ونقاط تجمع المياه",
+       "مواقع البلاغات وتواريخها مقابل أيام المطر"
+      ]
+     },
+     {
+      "key": "recurrence_after_repair",
+      "conf": "medium",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل recurrence_after_repair"
+       },
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "راصد",
+        "ar": "بلاغات داخل ترقيع سابق",
+        "ids": [
+         "r1",
+         "r2"
+        ]
+       }
+      ],
+      "ar": "تكرار الضرر بعد الإصلاح",
+      "conf_ar": "متوسطة",
+      "needs": [
+       "سجل الإصلاحات: أين ومتى ومن نفّذ",
+       "حالات راصد بصورة قبل الإصلاح وبعده في الموضع نفسه"
+      ]
+     },
+     {
+      "key": "excavation_reinstatement",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل excavation_reinstatement"
+       },
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "راصد",
+        "ar": "بلاغ حاجز حفريات قريب",
+        "ids": [
+         "r4"
+        ]
+       }
+      ],
+      "ar": "إعادة السفلتة بعد حفريات الخدمات",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "موقع وتاريخ إعادة السفلتة لكل تصريح حفر",
+       "فحص سطح الطريق بعد الردم",
+       "إحداثيات البلاغات"
+      ]
+     },
+     {
+      "key": "heavy_traffic",
+      "conf": "low",
+      "evidence": [
+       {
+        "level": "hood",
+        "level_ar": "على مستوى الحي",
+        "source": "بلاغات 940",
+        "ar": "دليل heavy_traffic"
+       },
+       {
+        "level": "segment",
+        "level_ar": "على المقطع",
+        "source": "OpenStreetMap",
+        "ar": "تصنيف الطريق primary (الحمل الفعلي غير مقيس)"
+       }
+      ],
+      "ar": "حمل مروري ثقيل",
+      "conf_ar": "منخفضة",
+      "needs": [
+       "عدّ مروري ونسبة الشاحنات على طرق الحي"
+      ]
+     }
+    ],
+    "hood_in_open_data": true,
+    "hood": {
+     "m": "الهفوف",
+     "h": "حي للاختبار",
+     "road_h1_2026": 40
+    },
+    "disclaimer_ar": "سبب محتمل من قواعد معلنة، وليس تشخيصًا. لا يُعتمد سبب إلا بفحص ميداني أو سجل إصلاح."
+   }
+  }
+ ]
+}
