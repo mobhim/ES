@@ -167,6 +167,7 @@ export function risingRows(o) {
  * backtest numbers (data/real/forecast-940.json, made by ES-rased scripts/forecast/build_forecast.py from the original
  * 940 files). The verdict is stated as tested: which method is published and whether machine learning beat it.
  */
+export const VERDICT_AR = 'اختبرنا نماذج تعلّم آلة متعددة على أرباع لم تدخل التدريب، ونُشر الأدق، وهو المتوسط التاريخي. النماذج الأعقد تحتاج سجلات صيانة أكثر لتتفوق.';
 export const FC_CLASSES = [['road', 'الطرق'], ['lighting', 'الإنارة'], ['sidewalk', 'الأرصفة']];
 const fcDoc = (all, cls) => (!all ? null : cls === 'road' ? all : all.classes?.[cls] ?? null);
 const fcChips = (all, cls) => `<div class="sh-cls" role="group" aria-label="فئة الأصول">${FC_CLASSES.filter(([k]) => fcDoc(all, k)).map(([k, ar]) =>
@@ -183,6 +184,7 @@ function sidewalkHtml(all, fc, linkOf) {
     }).join('')}</tbody></table></div>
     <div class="sh-fcq" id="shFcQuality"><h4>ما دقة التوقع؟</h4>
       <p class="sh-dim">${fmt(fc.reports_jan_jun_2026)} بلاغ أرصفة في ${fmt(fc.hoods_with_reports)} حيًا خلال ${fc.months_available} أشهر مكتملة. الاختبار الوحيد الممكن: «${esc(b.method_tested_ar)}» على ${b.quarters_ar[0]} (${fmt(b.hoods[0])} حيًا، ${fmt(b.reports_in_test_quarter)} بلاغًا).</p>
+      <p class="sh-dim" id="shFcScale">حجم الخطأ: متوسط البلاغات الفعلية ${m.mean_actual.toFixed(2)} للحي في الربع، والخطأ النسبي (WAPE) ${pct(m.wape)}: الخطأ أكبر من حجم البلاغات نفسها.</p>
       <div class="sh-fckv"><div><b>${m.mae.toFixed(2)}</b>متوسط الخطأ (توقُّع صفر للجميع يعطي ${m.mae_of_predicting_zero.toFixed(2)})</div><div><b>${m.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(m.precision_at_k)}</b>دقة أعلى 20%</div></div>
       <p class="sh-verdict">هذه الأرقام ضعيفة: الربع السابق لا يدل على مواضع بلاغات الأرصفة في الربع التالي. لا نموذج مدرَّب، ولا فئات خطورة، ولا نطاق.</p>
       <ul class="sh-plain sh-dim">${fc.limits_ar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -196,10 +198,12 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road') {
   if (fc.class === 'sidewalk') return sidewalkHtml(all, fc, linkOf);
   const b = fc.backtest, p = b.published, pct = (x) => `${Math.round(x * 100)}%`;
   const top = fc.hoods_list.slice(0, 10);
-  const learned = ['poisson', 'negbin', 'gbm'].map((k) => b.models[k].name_ar).join('، ');
+  // The owner's wording (2026-12-01): several learned models were tested on quarters outside training and the most
+  // accurate method is published. Nothing here says that artificial intelligence does the forecasting.
   const verdict = fc.model_beats_baseline
-    ? `الطريقة المنشورة «${esc(fc.method_ar)}» تفوّقت على خطوط الأساس في الخطأ والترتيب معًا.`
-    : `لم يتفوق تعلّم الآلة (${esc(learned)}) على خط الأساس في الخطأ والترتيب معًا، فالمنشور هو خط الأساس: «${esc(fc.method_ar)}».`;
+    ? `اختبرنا نماذج تعلّم آلة متعددة على أرباع لم تدخل التدريب، ونُشر الأدق، وهو «${esc(fc.method_ar)}».`
+    : VERDICT_AR;
+  const vl = b.vs_last, dc = all.date_check;
   const cov = b.interval_coverage.map((c) => pct(c.coverage)).join(' و');
   const road = fc.class === 'road';
   return `<div class="sh-fc" id="shForecast" data-class="${fc.class}"><h4>توقع بلاغات ${esc(fc.class_ar)} في ${esc(fc.target_ar)}</h4>${fcChips(all, fc.class)}
@@ -211,15 +215,18 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road') {
     <div class="sh-fcq" id="shFcQuality"><h4>ما دقة التوقع؟</h4>
       <p class="sh-dim">اختبار زمني على ${b.quarters_ar.join('، ')}: يتدرّب على ما قبل الربع فقط ثم يُقاس على ربع لم يره (${b.hoods.join('، ')} حيًا).</p>
       <div class="sh-fckv"><div><b>${p.mae.toFixed(1)}</b>متوسط الخطأ (بلاغ للحي في الربع)</div><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% توقعًا كانت فعلًا في أعلى 20%</div></div>
+      <p class="sh-dim" id="shFcScale">حجم الخطأ: متوسط البلاغات الفعلية ${p.mean_actual.toFixed(1)} للحي في الربع، فالخطأ النسبي (WAPE: مجموع الأخطاء على مجموع البلاغات) ${pct(p.wape)}. الترتيب أدق من العدد: يصلح لتحديد أين تذهب الفرق أولًا أكثر مما يصلح لتقدير العدد بدقة.</p>
+      <p class="sh-dim" id="shFcVsLast">مقابل أبسط خط أساس ممكن («الربع السابق فقط»: خطأ ${vl.last.mae.toFixed(2)}، خطأ نسبي ${pct(vl.last.wape)}، سبيرمان ${vl.last.spearman.toFixed(2)}، دقة أعلى 20% ${pct(vl.last.precision_at_k)}): المتوسط التاريخي يخفض الخطأ ${vl.mae_cut_pct.toFixed(0)}% ويرفع تطابق الترتيب ${vl.spearman_gain.toFixed(2)} ودقة أعلى 20% ${vl.precision_gain_points.toFixed(1)} نقطة.</p>
       <p class="sh-verdict">${verdict}</p>
       <details class="sh-more"><summary>المقارنة كاملة والمعايرة</summary>
-        <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>سبيرمان</th><th>دقة أعلى 20%</th><th>استرجاع</th><th>PR-AUC</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
-          `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td><td class="sh-n">${pct(m.recall_at_k)}</td><td class="sh-n">${m.pr_auc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>الخطأ النسبي</th><th>سبيرمان</th><th>دقة أعلى 20%</th><th>استرجاع</th><th>PR-AUC</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
+          `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${pct(m.wape)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td><td class="sh-n">${pct(m.recall_at_k)}</td><td class="sh-n">${m.pr_auc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
         <p class="sh-dim">أعلى 20% من الأحياء توقعًا جمعت ${pct(p.share_of_reports_in_top_k)} من البلاغات الفعلية. احتمال «ضمن أعلى 20%»: مقياس براير ${b.prob.brier.toFixed(3)} مقابل ${b.prob.brier_climatology.toFixed(3)} لنسبة ثابتة بلا معرفة (الأقل أفضل). نطاق 80% احتوى القيمة الفعلية في ${cov} من الأحياء عند اختباره على ربعين لاحقين.</p>
         <div class="tw"><table><caption class="sh-dim">المعايرة: الاحتمال المتوقَّع مقابل ما حدث</caption><thead><tr><th>الاحتمال</th><th>أحياء</th><th>حدث فعلًا</th></tr></thead><tbody>${b.prob.reliability.map((r) =>
           `<tr><td>${r.bin}</td><td class="sh-n">${fmt(r.n)}</td><td class="sh-n">${r.observed == null ? '—' : pct(r.observed)}</td></tr>`).join('')}</tbody></table></div>
         <div class="tw"><table><caption class="sh-dim">حسب البلدية (الطريقة المنشورة)</caption><thead><tr><th>البلدية</th><th>أحياء</th><th>الخطأ</th><th>سبيرمان</th></tr></thead><tbody>${Object.entries(b.by_municipality).map(([m, v]) =>
           `<tr><td>${esc(m)}</td><td class="sh-n">${fmt(v.hoods)}</td><td class="sh-n">${v.mae.toFixed(1)}</td><td class="sh-n">${v.spearman.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
+        ${dc ? `<p class="sh-dim" id="shFcDates">التحقق من تواريخ الإنشاء في الملفات السبعة: ${esc(dc.method_ar)} في ملفات الأرباع الثلاثة الأولى من 2025: ${fmt(dc.ambiguous_2025_q1_q3)} تاريخًا ملتبسًا من ${fmt(dc.rows_2025_q1_q3)} (${(dc.ambiguous_share_2025_q1_q3 * 100).toFixed(1)}%، والمتوقع من التقويم ${(dc.expected_ambiguous_share * 100).toFixed(1)}%). ${esc(dc.ambiguous_ar)} ${esc(dc.contrast_ar)}</p>` : ''}
       </details>
       <ul class="sh-plain sh-dim">${fc.limits_ar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       <p class="sh-dim">بيانات غير متوفرة للتوقع: ${fc.missing_ar.map(esc).join('، ')}.</p>
@@ -389,7 +396,7 @@ export function baselineHtml(ct) {
 export const TRACK = [
   ['أتمتة الإجراءات', 'تقرير الحالة من صورة الجوال آليًا: القياس والبطاقة وملف PDF، وسجل تدقيق يُختم لكل خطوة، ومقارنة الإغلاق بالتقدير.', 'تصدير الحالات المعتمدة إلى نظام أوامر العمل في الأمانة.'],
   ['التصنيف والتوجيه الآلي للطلبات', 'يصنّف راصد نوع الضرر وخطورته ومعالجته من صورة واحدة، ويدمج البلاغات المكررة ضمن 8 م في حالة واحدة بأولوية محسوبة على الخريطة.', 'توجيه الحالة إلى فريق البلدية المختص حسب نوعها وموقعها.'],
-  ['النماذج التنبؤية لتوزيع الموارد', 'توقع بلاغات الطرق لكل حي في الربع التالي بنطاق وفئة ودرجة أولوية، مختبَر على أرباع لم يرها؛ أرقام الاختبار على خريطة المخاطر. خط الأساس (متوسط الأرباع السابقة) هو المنشور لأن تعلّم الآلة لم يتفوق عليه.', 'التنبؤ مقطعًا مقطعًا حين تصل البلاغات بإحداثياتها.'],
+  ['النماذج التنبؤية لتوزيع الموارد', 'توقع بلاغات الطرق لكل حي في الربع التالي بنطاق وفئة ودرجة أولوية، مختبَر على أرباع لم يرها؛ أرقام الاختبار على خريطة المخاطر. اختُبرت نماذج تعلّم آلة متعددة على أرباع لم تدخل التدريب، ونُشر الأدق، وهو المتوسط التاريخي.', 'التنبؤ مقطعًا مقطعًا حين تصل البلاغات بإحداثياتها.'],
   ['دعم القرار المبني على البيانات', 'خريطة المخاطر ببلاغات 940، وعلاقة الحفريات بالبلاغات، وجودة البيانات معلنة، ومصدر لكل رقم.', 'ربط سجلات الصيانة والعقود لقياس أثر كل قرار.'],
 ];
 export const SOURCES = [
@@ -425,7 +432,7 @@ function about() {
       </ul></div>
       <div><h3 class="am-h3" style="margin-top:0">الخطوة التالية</h3><ul class="sh-plain">
         <li>التنبؤ مقطعًا مقطعًا: يحتاج بلاغات بإحداثياتها ومسح حالة الرصف.</li>
-        <li>تعلّم الآلة على مستوى الحي: اختُبرت ثلاثة نماذج على أرباع لم ترها ولم تتفوق على متوسط الأرباع السابقة؛ يُعاد الاختبار مع كل ربع جديد يُنشر.</li>
+        <li>النماذج الأعقد على مستوى الحي: تحتاج سجلات صيانة أكثر لتتفوق على المتوسط التاريخي؛ يُعاد الاختبار مع كل ربع جديد يُنشر.</li>
         <li>أوزان الأسباب الجذرية: تحتاج سجلات الصيانة.</li>
       </ul></div>
     </div>`);
