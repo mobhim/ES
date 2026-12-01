@@ -56,8 +56,9 @@ test('printable summary: built from the data files, tagged, with the partnership
   const n = (v) => Math.round(v).toLocaleString('en-US'), pc = (v) => `${Math.round(v * 100)}%`;
   assert.ok(summary.includes(MESSAGE));
   for (const v of [n(db.reports.total), n(db.permits.total), n(al.total), fc.backtest.published.mae.toFixed(1), pc(fc.backtest.published.wape), pc(fc.backtest.published.precision_at_k),
-    fc.classes.lighting.backtest.published.mae.toFixed(1), pc(al.alert_rule_backtest.road.precision), n(ind.classes.roads.closure.p90_days)]) assert.ok(summary.includes(v), v);
+    fc.classes.lighting.backtest.published.mae.toFixed(1), pc(al.rule_backtest.road.probability.precision), pc(al.rule_backtest.road.surge.precision), pc(al.rule_backtest.lighting.chronic.precision), n(ind.classes.roads.closure.p90_days)]) assert.ok(summary.includes(v), v);
   for (const tag of ['بيانات حقيقية', 'تحليل', 'مخطط له']) assert.ok(summary.includes(`<span class="tag">${tag}</span>`), tag);
+  assert.ok(!/من تنبيهات الطرق كانت صحيحة/.test(summary), 'no single precision applied to all alerts');
   assert.match(summary, /بلدي ← الأمانة تسجّل البلاغ ونسخة منه في صاهود ← صاهود يضيف التكرار والأولوية والسبب المحتمل ← البلدية ← المقاول ← الإصلاح ← الإغلاق ← سجل الصيانة يعود لصاهود ← صاهود يتعلّم ويتنبأ/);
   assert.match(summary, /لا يستبدل بلدي ولا أنظمة الأمانة/); assert.match(summary, /ملفات يومية أو أسبوعية أولًا، ثم ربطًا آليًا \(API\) لاحقًا/);
   assert.match(summary, /لا يُدَّعى تحسّن قبل قياسه/); assert.match(summary, /لا تُنشأ أسماء مقاولين/);

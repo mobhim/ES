@@ -654,7 +654,7 @@ function alertBlock(h) {
   if (!mine.length) return null;
   return el('div', { class: 'twm-alerts' }, mine.map((a) => el('div', { class: `twm-alert l-${a.level}`, 'data-class': a.class },
     el('p', {}, el('b', { text: `تنبيه مبكر (${a.level_ar}) — ${a.class_ar}` })),
-    el('ul', { class: 'small' }, a.triggers.map((t) => el('li', { text: t.ar }))),
+    el('ul', { class: 'small' }, a.triggers.map((t) => el('li', { text: t.tested ? `${t.ar} (قاعدة دقتها ${Math.round(t.precision * 100)}% في الاختبار)` : `${t.ar} (نمط غير مثبت: لم يتفوق في الاختبار)` }))),
     el('p', { class: 'small', text: `الإجراء الوقائي المقترح: ${a.action.ar}` }))),
     el('p', { class: 'muted small', text: ALERTS.disclaimer_ar }));
 }
