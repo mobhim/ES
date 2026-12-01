@@ -123,34 +123,49 @@ function home() {
 }
 
 /**
- * «التنبيهات المبكرة» on the overview: neighbourhoods whose tested forecast or recurring pattern crosses a documented
- * threshold, each with a suggested preventive action whose first step is a Rased field inspection
+ * «التنبيهات المبكرة» on the overview: neighbourhoods flagged by an alert rule that beat its baseline when tested on its
+ * own, each with a suggested preventive action whose first step is a Rased field inspection
  * (data/real/alerts-940.json, ES-rased scripts/forecast/build_alerts.py). A signal, never a confirmed defect.
+ * Each rule's precision is shown with its own rule; no single figure is applied to all alerts. Neighbourhoods flagged
+ * only by a rule that failed its test are an unproven pattern to watch, listed apart and never counted as alerts.
  */
 export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 10) {
   const rows = doc.alerts.filter((a) => cls === 'all' || a.class === cls);
   const c = doc.counts, tot = (k) => (c[k] ? c[k].high + c[k].medium : 0), pct = (x) => `${Math.round(x * 100)}%`;
   const chips = [['all', 'الكل'], ['road', 'الطرق'], ['lighting', 'الإنارة']];
-  const rule = (k, ar) => { const r = doc.alert_rule_backtest[k]; return r ? `${ar}: ${pct(r.precision)} من الأحياء التي تجاوزت الحد كانت فعلًا ضمن أعلى 20%، والتُقط ${pct(r.recall)} من الأحياء الأعلى (نحو ${Math.round(r.alerts_per_quarter)} تنبيهًا في الربع)` : ''; };
+  const ev = (t) => (t.tested ? `<span class="sh-ev">${esc(t.ar)} <span class="sh-dim">(قاعدة دقتها ${pct(t.precision)} في الاختبار)</span></span>`
+    : `<span class="sh-ev sh-untested">${esc(t.ar)} <span class="sh-dim">(نمط غير مثبت: لم يتفوق في الاختبار)</span></span>`);
+  const hood = (a) => { const k = linkOf(a); return `${k != null ? `<a class="more" href="#map" data-pc-hood="${k}">${esc(a.h)}</a>` : esc(a.h)}<span class="sh-dim"> · ${esc(a.m)} · ${esc(a.class_ar)}</span>`; };
   const row = (a) => {
-    const k = linkOf(a);
     return `<tr data-level="${a.level}" data-class="${a.class}"><td><span class="sh-lv l-${a.level}">${esc(a.level_ar)}</span></td>
-      <td>${k != null ? `<a class="more" href="#map" data-pc-hood="${k}">${esc(a.h)}</a>` : esc(a.h)}<span class="sh-dim"> · ${esc(a.m)} · ${esc(a.class_ar)}</span></td>
-      <td>${a.triggers.map((t) => `<span class="sh-ev">${esc(t.ar)}</span>`).join('')}</td>
+      <td>${hood(a)}</td>
+      <td>${a.triggers.map(ev).join('')}</td>
       <td>${esc(a.cause.ar)} <span class="pc-conf c-${a.cause.conf}">${esc(a.cause.conf_ar)}</span></td>
       <td>${esc(a.action.ar)}<span class="sh-ev"><a class="more" href="#rased" data-dispatch="${esc(a.id)}">أرسل مراقبًا براصد</a></span></td></tr>`;
   };
+  const RULES_AR = { probability: 'توقع ضمن الأعلى واحتمال 60% فأعلى', surge: 'ارتفاع فوق المعتاد', chronic: 'نمط مزمن' };
+  const ruleRows = ['road', 'lighting'].flatMap((k) => Object.keys(RULES_AR).map((n) => {
+    const r = doc.rule_backtest[k][n];
+    return `<tr data-rule="${n}" data-class="${k}" data-passed="${r.passed}"><td>${RULES_AR[n]}</td><td>${k === 'road' ? 'الطرق' : 'الإنارة'}</td><td>${pct(r.precision)}</td><td>${pct(r.recall)}</td><td>${pct(r.baseline_precision)}</td><td>${r.passed ? 'تفوّقت: تُصدر تنبيهًا' : '<b>لم تتفوّق: لا تُصدر تنبيهًا</b>'}</td></tr>`;
+  })).join('');
+  const watch = (doc.watch || []).filter((w) => cls === 'all' || w.class === cls);
   return `<h2>التنبيهات المبكرة</h2>
-    <p class="sub">أحياء تجاوز توقعها أو نمطها حدًّا موثّقًا لـ${esc(doc.target_ar)}، ومع كل تنبيه إجراء وقائي مقترح. ${esc(doc.disclaimer_ar)}</p>
+    <p class="sub">أحياء رفعتها قاعدة اختُبرت وحدها على أرباع لم تدخل التدريب وتفوقت على خط المقارنة، لـ${esc(doc.target_ar)}، ومع كل تنبيه إجراء وقائي مقترح. لكل قاعدة دقتها، ولا تنطبق نسبة واحدة على كل التنبيهات. ${esc(doc.disclaimer_ar)}</p>
     <div class="sh-tally"><div><b>${fmt(doc.total)}</b>تنبيهًا<span class="sh-dim">${fmt(tot('road'))} للطرق و${fmt(tot('lighting'))} للإنارة</span></div>
-      <div><b>${fmt((c.road?.high || 0) + (c.lighting?.high || 0))}</b>بمستوى «عالٍ»<span class="sh-dim">سببان فأكثر، أو احتمال ${pct(doc.rules.high.min_probability)} فأعلى</span></div>
-      <div><b>${fmt((c.road?.surge || 0) + (c.lighting?.surge || 0))}</b>ارتفاع فوق المعتاد<span class="sh-dim">الربع الأخير ${doc.rules.surge.ratio} ضعف متوسط ما قبله</span></div>
-      <div><b>${fmt((c.road?.chronic || 0) + (c.lighting?.chronic || 0))}</b>نمط مزمن بسبب معروف<span class="sh-dim">ضمن الأعلى في ${doc.rules.chronic.min_quarters} أرباع من 6</span></div></div>
+      <div><b>${fmt((c.road?.high || 0) + (c.lighting?.high || 0))}</b>بمستوى «عالٍ»<span class="sh-dim">قاعدتان مختبَرتان فأكثر، أو احتمال ${pct(doc.rules.high.min_probability)} فأعلى</span></div>
+      <div><b>${fmt((c.road?.chronic || 0) + (c.lighting?.chronic || 0))}</b>نمط مزمن<span class="sh-dim">ضمن الأعلى في ${doc.rules.chronic.min_quarters} أرباع من 6</span></div>
+      <div><b>${fmt(doc.watch_total || 0)}</b>نمطًا غير مثبت للمراقبة<span class="sh-dim">ليست تنبيهات: قاعدتها لم تتفوق في الاختبار</span></div></div>
     <div class="sh-cls" role="group" aria-label="فئة الأصول">${chips.map(([k, ar]) => `<button type="button" class="chip" aria-pressed="${k === cls}" data-alert-class="${k}">${ar}</button>`).join('')}</div>
     <div class="tw"><table id="shAlertTable"><thead><tr><th>المستوى</th><th>الحي</th><th>لماذا</th><th>السبب المحتمل</th><th>الإجراء الوقائي المقترح</th></tr></thead><tbody>${rows.slice(0, limit).map(row).join('')}</tbody></table></div>
     ${rows.length > limit ? `<details class="sh-more"><summary>بقية التنبيهات (${fmt(rows.length - limit)})</summary><div class="tw"><table><tbody>${rows.slice(limit).map(row).join('')}</tbody></table></div></details>` : ''}
-    <p class="sh-dim" id="shAlertRule">حدود التنبيه: توقع ضمن أعلى 20% واحتمال ${pct(doc.rules.hotspot.min_probability)} فأعلى؛ أو ربع أخير ${doc.rules.surge.ratio} ضعف المتوسط (${doc.rules.surge.min_reports.road} بلاغ طرق أو ${doc.rules.surge.min_reports.lighting} بلاغ إنارة على الأقل)؛ أو نمط مزمن مع سبب محتمل بثقة متوسطة. ${esc(doc.rules.note_ar)}</p>
-    <p class="sh-dim">اختبار حد الاحتمال على ثلاثة أرباع لم تدخل التدريب — ${rule('road', 'الطرق')}. ${rule('lighting', 'الإنارة')}. ${esc(doc.no_alerts_ar.sidewalk)}</p>`;
+    <h3 class="am-h3">دقة كل قاعدة في الاختبار</h3>
+    <p class="sh-dim">${esc(doc.tested_ar)} الدقة: نسبة الأحياء التي رفعتها القاعدة وكانت فعلًا ضمن أعلى 20% في الربع التالي. الاسترجاع: نسبة الأحياء الأعلى التي التقطتها.</p>
+    <div class="tw"><table id="shRuleTable"><thead><tr><th>القاعدة</th><th>الفئة</th><th>الدقة</th><th>الاسترجاع</th><th>دقة خط المقارنة</th><th>الحكم</th></tr></thead><tbody>${ruleRows}</tbody></table></div>
+    <p class="sh-dim">${esc(doc.rule_backtest.road.chronic.untested_ar)}</p>
+    ${watch.length ? `<details class="sh-more" id="shWatch"><summary>أنماط غير مثبتة للمراقبة (${fmt(watch.length)})</summary><p class="sh-dim">${esc(doc.watch_ar)}</p>
+      <div class="tw"><table><thead><tr><th>الحي</th><th>ما رُصد</th></tr></thead><tbody>${watch.map((w) => `<tr data-class="${w.class}"><td>${hood(w)}</td><td>${w.triggers.map(ev).join('')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    <p class="sh-dim" id="shAlertRule">حدود القواعد: توقع ضمن أعلى 20% واحتمال ${pct(doc.rules.hotspot.min_probability)} فأعلى؛ أو ربع أخير ${doc.rules.surge.ratio} ضعف المتوسط (${doc.rules.surge.min_reports.road} بلاغ طرق أو ${doc.rules.surge.min_reports.lighting} بلاغ إنارة على الأقل)؛ أو ضمن أعلى 20% في ${doc.rules.chronic.min_quarters} أرباع من 6. السبب المحتمل يختار الإجراء فقط ولا يرفع تنبيهًا. ${esc(doc.rules.note_ar)}</p>
+    <p class="sh-dim">${esc(doc.no_alerts_ar.sidewalk)}</p>`;
 }
 
 /**

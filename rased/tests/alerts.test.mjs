@@ -1,6 +1,7 @@
 // Early alerts (data/real/alerts-940.json, built by ES-rased scripts/forecast/build_alerts.py): every alert follows from
 // a documented threshold on the tested forecast or the recurring pattern, names a preventive action whose first step is
-// a Rased inspection, and is worded as a signal. The dispatch task links the field report back to its alert.
+// a Rased inspection, and is worded as a signal. Each rule is backtested on its own; only rules that beat their
+// baseline raise alerts, the others feed an unproven watch list. The dispatch task links the field report back to its alert.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,6 +15,8 @@ const AL = read('data/real/alerts-940.json'), FC = read('data/real/forecast-940.
 const docs = { road: FC, lighting: FC.classes.lighting };
 const fcOf = (a) => docs[a.class].hoods_list.find((h) => h.m === a.m && h.h === a.h);
 const cardOf = (a) => CA.hoods_list.find((h) => h.m === a.m && h.h === a.h);
+const RULE_OF = { hotspot: 'probability', surge: 'surge', chronic: 'chronic' };
+const passed = (cls, trig) => docs[cls].backtest.alert_rules[RULE_OF[trig]].passed;
 
 test('every alert follows from a documented threshold, recomputed here from the forecast and the patterns', () => {
   const R = AL.rules;
@@ -30,9 +33,12 @@ test('every alert follows from a documented threshold, recomputed here from the 
     if (f.tier === 'high' && f.p_hot >= R.hotspot.min_probability) want.push('hotspot');
     if (base > 0 && f.q[5] >= R.surge.ratio * base && f.q[5] >= R.surge.min_reports[a.class]) want.push('surge');
     const pat = card?.pattern?.[a.class], cause = a.class === 'road' ? card?.causes?.[0] : card?.lighting?.causes?.[0];
-    if (pat && pat.quarters_in_top20 >= R.chronic.min_quarters && cause && cause.key !== 'unknown' && cause.conf === 'medium') want.push('chronic');
+    if (pat && pat.quarters_in_top20 >= R.chronic.min_quarters) want.push('chronic');
     assert.deepEqual(a.triggers.map((t) => t.key), want, a.id);
-    const high = want.length >= R.high.min_triggers || (want.includes('hotspot') && f.p_hot >= R.high.min_probability);
+    const good = want.filter((k) => passed(a.class, k));
+    assert.ok(good.length, `${a.id}: raised by at least one rule that passed its test`);
+    for (const t of a.triggers) assert.equal(t.tested, passed(a.class, t.key), `${a.id} ${t.key}`);
+    const high = good.length >= R.high.min_triggers || (good.includes('hotspot') && f.p_hot >= R.high.min_probability);
     assert.equal(a.level, high ? 'high' : 'medium', a.id);
     assert.equal(a.forecast.pred, f.pred);
     assert.ok(a.action.ar.length > 15 && /راصد/.test(a.action.first_step_ar), `${a.id}: an action whose first step is a Rased inspection`);
@@ -44,15 +50,30 @@ test('every alert follows from a documented threshold, recomputed here from the 
   }
 });
 
-test('the probability threshold is tested on quarters outside training, and the result is published', () => {
+test('each alert rule is tested on its own on quarters outside training, against a baseline, and published', () => {
   for (const cls of ['road', 'lighting']) {
-    const r = AL.alert_rule_backtest[cls];
+    const r = docs[cls].backtest.alert_rule;
     assert.equal(r.min_probability, AL.rules.hotspot.min_probability);
-    assert.deepEqual(r, docs[cls].backtest.alert_rule);
     assert.ok(r.precision > 0.5 && r.precision <= 1 && r.recall > 0 && r.recall < 1 && r.per_quarter.length === 3);
     // a stricter threshold gives fewer, surer alerts
     assert.ok(r.by_threshold['0.8'].precision >= r.by_threshold['0.5'].precision && r.by_threshold['0.8'].recall <= r.by_threshold['0.5'].recall);
+    const rb = AL.rule_backtest[cls];
+    assert.deepEqual(rb, docs[cls].backtest.alert_rules);
+    assert.equal(rb.probability.precision, r.precision, 'the probability rule here is the same test as the threshold table');
+    for (const n of ['probability', 'surge', 'chronic']) {
+      const x = rb[n];
+      assert.ok(x.precision > 0 && x.recall > 0 && x.baseline_precision > 0 && x.base_rate > 0, `${cls} ${n}`);
+      assert.equal(x.passed, x.quarters_with_alerts >= 2 && x.precision > x.baseline_precision, `${cls} ${n}: verdict follows the rule`);
+    }
   }
+  // the watch list holds exactly the neighbourhoods raised only by failed rules; they are never alerts
+  for (const w of AL.watch) {
+    assert.ok(w.triggers.length && w.triggers.every((t) => !t.tested && !passed(w.class, t.key)), `${w.h}`);
+    assert.ok(!AL.alerts.some((a) => a.class === w.class && a.m === w.m && a.h === w.h));
+  }
+  assert.equal(AL.watch.length, AL.watch_total);
+  // nothing in the recommendations or the allocation comes from the watch list
+  assert.equal(AL.allocation.rows.reduce((s, t) => s + t.high + t.medium, 0), AL.total);
   assert.match(AL.disclaimer_ar, /وليس تأكيدًا لوجود ضرر/);
   assert.match(AL.no_alerts_ar.sidewalk, /لا تنبيهات للأرصفة/);
 });
@@ -64,9 +85,17 @@ test('overview: counts, a class filter, the reasons, the action, the tested rule
   assert.equal((all.split('<details')[0].match(/<tr data-level=/g) || []).length, 10);
   assert.equal((all.match(/<tr data-level=/g) || []).length, AL.total);
   assert.equal((light.match(/<tr data-level=/g) || []).length, AL.alerts.filter((a) => a.class === 'lighting').length);
-  assert.ok(!/data-class="road"/.test(light));
+  assert.ok(!/data-level="[a-z]+" data-class="road"/.test(light) && !/<tr data-class="road"/.test(light));
   assert.match(all, /أرسل مراقبًا براصد/); assert.match(all, /وليس تأكيدًا لوجود ضرر/);
-  assert.ok(all.includes(`${Math.round(AL.alert_rule_backtest.road.precision * 100)}%`));
+  // one precision per rule, never one figure for all alerts
+  const tbl = all.split('id="shRuleTable"')[1].split('</table>')[0];
+  assert.equal((tbl.match(/<tr data-rule=/g) || []).length, 6);
+  for (const cls of ['road', 'lighting']) for (const [n, x] of Object.entries(AL.rule_backtest[cls])) {
+    assert.ok(tbl.includes(`data-rule="${n}" data-class="${cls}" data-passed="${x.passed}"`));
+  }
+  assert.match(all, /لا تنطبق نسبة واحدة على كل التنبيهات/);
+  assert.match(all, /لم تتفوّق: لا تُصدر تنبيهًا/);
+  if (AL.watch_total) assert.match(all, /أنماط غير مثبتة للمراقبة/);
   assert.match(all, /إعداد سياسة يعتمده المهندس/);
 });
 
