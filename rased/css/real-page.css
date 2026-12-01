@@ -115,3 +115,16 @@
 .rs-audit-hash { font: 400 11.5px/1.5 "IBM Plex Mono", ui-monospace, monospace; opacity: .7; text-align: end; overflow-wrap: anywhere; }
 .rs-audit-v { margin: 6px 0 0; font-size: 13px; }
 .rs-audit-v[data-ok="false"] { color: #B42318; font-weight: 600; }
+
+/* risk map side panel: next-quarter forecast and its backtest */
+.sh-fc { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line, #E4DAC6); }
+.sh-fc h4 { margin: 0 0 6px; }
+.sh-fc .sh-fckv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.sh-fc .sh-fckv div { display: grid; gap: 2px; font-size: 12.5px; color: var(--ink-2, #5B5141); padding: 10px; border: 1px solid var(--line, #E4DAC6); border-radius: 8px; }
+.sh-fc .sh-fckv b { font: 600 22px/1.15 Inter, system-ui, sans-serif; color: var(--ink, #2A1F17); font-variant-numeric: tabular-nums; }
+.sh-fc table { min-inline-size: 0; inline-size: 100%; }
+.sh-fc tr.on td { font-weight: 600; }
+.sh-fc .sh-verdict { margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--sh-surface-2, #F6F1E8); border: 1px solid var(--line, #E4DAC6); font-size: 14px; line-height: 1.8; }
+.sh-fc .sh-tier { display: inline-block; inline-size: 10px; block-size: 10px; border-radius: 50%; border: 1px solid #1B1410; margin-inline-end: 6px; }
+.sh-fc .sh-tier.t-high { background: #E51E43; } .sh-fc .sh-tier.t-medium { background: #FFC20E; } .sh-fc .sh-tier.t-low { background: #FFFBB8; }
+.sh-fcq { margin-top: 16px; }
