@@ -172,3 +172,7 @@
 .twm-fc-list { margin: 0 0 10px; padding-inline-start: 18px; font-size: 14px; line-height: 1.8; }
 .twm-fc-list li[data-dir="up"]::marker { content: "▲ "; color: #B3261E; } .twm-fc-list li[data-dir="down"]::marker { content: "▼ "; color: #2E7D32; }
 @media (max-width: 480px) { .twm-fc-kv b { font-size: 18px; } .twm-fc-kv div { padding: 8px; } }
+
+/* one block per asset class in the neighbourhood card's forecast */
+.twm-fc-c { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.twm-fc-c:first-of-type { border-top: 0; padding-top: 0; }
