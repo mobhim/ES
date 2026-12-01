@@ -119,6 +119,19 @@ async function locateSidewalk(lat, lon) {
   return hit ? { ...hit, muni: all.find((a) => a.id === hit.id).muni } : null;
 }
 
+/** Road centrelines near a point, for map matching (js/case-record.js matchSegment): [{id, osm, name, line}].
+    `id` is the twin's stable segment id («S<OSM way id>-<part>») and `osm` the OSM way it was cut from. */
+export function pavementCandidates(lat, lon, deg = 0.004) {
+  const S = window.SEGS, out = [];
+  if (!S?.rows || !D) return out;
+  S.rows.forEach((row, i) => {
+    if (!row[0].some((p) => Math.abs(p[0] - lat) < deg && Math.abs(p[1] - lon) < deg)) return;
+    const id = D.ids[i][0], m = /^S(\d+)-/.exec(id);
+    out.push({ id, osm: m ? `w${m[1]}` : null, name: S.names?.[row[4]] ?? null, line: row[0] });
+  });
+  return out;
+}
+
 /** Nearest pavement segment {id, muni, distance_m} at a location, once the twin is loaded. */
 export function locatePavementAt(lat, lon) { return locatePavement(lat, lon); }
 /** The asset's OSM name, or its class and place («طريق محلي رئيسي · حي النعاثل»). */

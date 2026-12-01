@@ -4,7 +4,9 @@
 // hash after it (verify() says where). Stored on this device only (localStorage). A step is recorded only when it
 // happens; nothing is filled in afterwards and no step is ever invented.
 
-export const STEP_AR = { capture: 'التقاط', edit: 'تعديل', measure: 'قياس', agent: 'تقرير الوكيل', submit: 'تسجيل البلاغ', approve: 'اعتماد', close: 'إغلاق' };
+export const STEP_AR = { capture: 'التقاط', edit: 'تعديل', measure: 'قياس', agent: 'تقرير الوكيل', submit: 'تسجيل البلاغ', approve: 'اعتماد', close: 'إغلاق',
+  // the repair-verification loop (js/case-record.js)
+  work_order: 'أمر العمل والمقاول', after_photo: 'صورة بعد الإصلاح', verify: 'مقارنة راصد', decide: 'قرار المهندس' };
 export const NO_NAME_AR = 'الاسم غير مذكور';
 const KEY = 'rased.audit.v1', NAME_KEY = 'rased.inspector.v1', MAX_CASES = 300;
 

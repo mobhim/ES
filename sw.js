@@ -9,7 +9,7 @@
 //   rased/models/                                     not cached here: rased/js/model-loader.js keeps
 //                                                      SHA-256-verified model files in its own cache;
 //   rased/api/, rased/demo_local/                     never cached.
-const VERSION = 'sahood-rased-2026-12-01-h2';
+const VERSION = 'sahood-rased-2026-12-01-h3';
 const SHELL = `sahood-shell-${VERSION}`, PINNED = 'sahood-pinned-v1';
 
 const R = (p) => `rased/${p}`;
@@ -24,7 +24,7 @@ const SHELL_FILES = [
     'depth-worker', 'detector', 'device-store', 'fast-depth', 'geometry', 'golden', 'hologram', 'map', 'mapview',
     'outbox', 'privacy', 'report', 'rules', 'scale', 'timeline', 'viewer3d', 'closeout', 'closeout-view',
     'model-files', 'model-loader', 'surface', 'recalc', 'rectify', 'twin', 'twin-engine', 'twin-map', 'twin-map-core', 'real-page',
-    'audit', 'report-pdf', 'causes'].map((m) => R(`js/${m}.js`)),
+    'audit', 'report-pdf', 'causes', 'case-record', 'verify', 'verify-view'].map((m) => R(`js/${m}.js`)),
   R('css/twin.css'), R('css/twin-map.css'), R('css/real-page.css'), R('twin/v1/index.json'), R('twin/v1/config.json'),
   R('img/home-map.jpg'), R('img/home-holo.jpg'), 'data/real/forecast-940.json', 'data/real/causes-940.json',
   // The VPP examples' manifest; their thumbnails and photos are cached when first opened.
