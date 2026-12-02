@@ -19,7 +19,7 @@ import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, 
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes } from './detector.js';
-import { localPhases, agentPhases, renderTimeline } from './timeline.js';
+import { localPhases, agentPhases, normalizeAgent, renderTimeline } from './timeline.js';
 import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
 import { mountDetectorEval } from './detector-eval-view.js';
@@ -1237,12 +1237,14 @@ async function replayAgent() {
   };
   // The recording also predates the inspector-severity rule: a severity from the photo is shown as a first estimate.
   const n0 = a0.narrative_ar || '';
-  const a = {
-    ...a0,
+  // And it predates the rule that the two measuring tools run on a 3D scan only: the recording is of a photo, so
+  // normalizeAgent takes those two steps out and shows them skipped («يحتاج مسح ثلاثي الأبعاد»).
+  const a = normalizeAgent({
+    ...a0, evidence: 'photo',
     steps: a0.steps.map((st) => (st.tool === 'classify_severity' && st.summary_ar && !st.summary_ar.includes(PRELIM_SEVERITY_AR)
       ? { ...st, summary_ar: `${st.summary_ar} · ${PRELIM_SEVERITY_AR}` } : st)),
     narrative_ar: /الخطورة/.test(n0) && !n0.includes(PRELIM_SEVERITY_AR) ? `${n0} الخطورة من الصورة ${PRELIM_SEVERITY_AR}.` : a0.narrative_ar,
-  };
+  });
   const btn = $('#agentRun');
   btn.disabled = true;
   const shown = [];
@@ -1290,7 +1292,7 @@ async function runAgent() {
     if ($('#agentImg').checked && !$('#agentImgRow').hidden) image = await privateCopy();
     const twin = await import('./twin.js').then((m) => m.twinLinkFor(state)).catch(() => null);
     const bundle = agentApi.buildBundle(state, { waterSuspect: waterHint(state.photo, state.box).suspect, image, consentExternal, twin });
-    state.agent = await agentApi.analyzeWithAgent(bundle);
+    state.agent = normalizeAgent(await agentApi.analyzeWithAgent(bundle));
     state.timings.agent_roundtrip = Math.round(now() - t0);
     const a = state.agent;
     $('#agentOut').dataset.decision = a.decision;

@@ -47,6 +47,26 @@ export const SCAN_LABEL_AR = 'من مسح ثلاثي الأبعاد';
 export const PRELIM_SEVERITY_AR = 'تقدير أولي — يؤكده المفتش';
 export const PENDING_INSPECTOR_AR = 'بانتظار تأكيد المفتش';
 export const SEVERITY_CHOICES = ['low', 'medium', 'high'];
+// The agent's two measuring tools run only on an imported 3D scan (owner, 2026-12-02). With a photo only they are never
+// called: the trace shows them skipped, under this name and with this reason. A severity built on scan numbers has its
+// own label; it still needs the inspector, whose choice is the only one that counts. Same strings in ES-rased
+// backend/rased/plausibility.py.
+export const NEEDS_SCAN_AR = 'يحتاج مسح ثلاثي الأبعاد';
+export const SCAN_TOOL_AR = 'قياس من مسح ثلاثي الأبعاد';
+export const SCAN_TOOL_PHOTO_ONLY_AR = 'قياس من مسح ثلاثي الأبعاد (غير متاح لصورة فقط)';
+export const SCAN_SEVERITY_AR = 'مبني على قياس من مسح ثلاثي الأبعاد — يؤكده المفتش';
+export const SCAN_TOOLS = ['estimate_depth', 'measure_geometry'];
+const rnd = (v, d) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
+/** What the agent is sent about an imported 3D scan (js/scan3d.js measureScan): its measured numbers, or null when no
+ *  pothole was measured on a scan. Absent = photo only, and the agent's measuring tools do not run. */
+export function scanBlock(sc) {
+  if (!sc?.found || !Array.isArray(sc.max_depth_cm)) return null;
+  return {
+    max_depth_cm: sc.max_depth_cm.map((v) => rnd(v, 2)), length_cm: rnd(sc.length_cm, 1), width_cm: rnd(Math.min(sc.width_cm, sc.length_cm), 1),
+    area_m2: rnd(sc.area_m2, 4), volume_l: rnd(sc.volume_l, 2), cell_cm: rnd(sc.cell_cm, 2), plane_sd_mm: rnd(sc.plane_sd_mm, 2),
+    points: sc.points, sha256: sc.sha256 || null,
+  };
+}
 const CHOICE_AR = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية' };
 /** The severity that counts: the inspector's choice only; a photo estimate never counts. */
 export const countedSeverity = (rep) => (SEVERITY_CHOICES.includes(rep?.inspector_severity) ? rep.inspector_severity : null);
