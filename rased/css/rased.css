@@ -430,6 +430,7 @@
 /* reference-object measurement (js/reference-view.js) */
 .refbox { margin: 14px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
 .refbox p { margin: 0 0 6px; } .refbox .refbox-h { font-weight: 600; } .refbox .refbox-warn { color: #7A3E00; }
+.refbox .scan-plan { display: block; width: 100%; max-width: 288px; height: auto; margin: 4px 0 6px; border: 1px solid var(--line); border-radius: 8px; image-rendering: pixelated; }
 /* the dialog is appended to <body>, outside the Rased section's own variables: explicit fallbacks */
 .refdlg { inline-size: min(96vw, 900px); max-block-size: 94vh; padding: 16px; border: 1px solid var(--line, #CDBB9B); border-radius: 12px; background: var(--sh-surface, #F3EADB); color: var(--sh-ink, #2A1F17); overflow: auto; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
 .refdlg [hidden] { display: none !important; }

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NEEDS_SCAN_AR, SCAN_TOOL_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_SEVERITY_AR, PRELIM_SEVERITY_AR, SCAN_TOOLS, scanBlock,
-  NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, scanSeverity, shownSeverity } from '../js/plausibility.js';
+  NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, scanSeverity, shownSeverity, scanPickedAr } from '../js/plausibility.js';
 import { agentPhases, normalizeAgent } from '../js/timeline.js';
 
 const src = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
@@ -122,6 +122,27 @@ test('severity from the scan: the same ends as the agent, its own label, never f
   assert.equal(scanSeverity(rejected), null);
   assert.equal(shownSeverity({ severity: PHOTO_SEV, scanMeasure: rejected }), PHOTO_SEV);
   assert.equal(scanSeverity({ found: false, area_m2: 0 }), null);
+});
+
+test('which depression was measured: said in words, a warning when it is not the largest, and sent to the agent', () => {
+  const one = { ...SC, picked: { rank: 1, candidates: 1, distance_cm: 32, at: [0.6, 0.5], larger_skipped: [] } };
+  assert.equal(scanPickedAr(one), 'الانخفاض المقيس: الانخفاض الوحيد الظاهر في المسح، مركزه على بعد 32 سم من مركز المسح، وطوله 48 سم وعرضه 35.5 سم.');
+  assert.match(scanPickedAr({ ...one, picked: { ...one.picked, candidates: 3 } }), /^الانخفاض المقيس: أكبر انخفاض في المسح \(من 3 انخفاضات ظاهرة فيه\)،/);
+  const second = { ...SC, picked: { rank: 2, candidates: 4, distance_cm: 32, at: [0.6, 0.5], larger_skipped: [{ rank: 1, area_m2: 1.9, distance_cm: 140, why: 'no_ring' }] } };
+  const w = scanPickedAr(second);
+  assert.match(w, /^تنبيه: الانخفاض المقيس هو ثاني أكبر انخفاض في المسح لا الأكبر، مركزه على بعد 32 سم من مركز المسح/);
+  assert.match(w, /أكبر انخفاض \(مساحته 1\.9 م²، على بعد 140 سم من المركز\) استُبعد لأن المسح لا يحيط به من كل الجهات/);
+  assert.match(w, /تحقّق من المنظر العلوي أن المظلّل بالأحمر هو الحفرة المقصودة\.$/);
+  assert.match(scanPickedAr({ ...second, picked: { ...second.picked, larger_skipped: [{ rank: 1, area_m2: 0.4, distance_cm: 90, why: 'no_pothole' }] } }), /استُبعد لأنه ليس انخفاضًا عن الرصف المحيط به/);
+  assert.equal(scanPickedAr({ found: false, rejected: true }), '');
+  assert.equal(scanPickedAr(SC), '', 'a result from before the rule says nothing rather than guess');
+  assert.deepEqual([scanBlock(second).picked_rank, scanBlock(second).candidates, scanBlock(second).centre_distance_cm], [2, 4, 32]);
+  assert.ok(!('picked_rank' in scanBlock(SC)));
+  const app = src('app.js');
+  assert.match(app, /\.\.\.scanPickedNodes\(s, p\),/);
+  assert.match(app, /const line = p\(text, s\.picked\.rank > 1 \? 'refbox-warn' : ''\); line\.id = 'scanPicked';/);
+  assert.match(app, /cv\.id = 'scanPlan';/);
+  assert.match(app, /picked: sc\.picked \|\| null, picked_ar: scanPickedAr\(sc\) \|\| null \},/);
 });
 
 test('card, PDF and timeline with a scan: the scan label, the scan numbers, no cost', async () => {

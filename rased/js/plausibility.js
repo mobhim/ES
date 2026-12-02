@@ -65,6 +65,8 @@ export function scanBlock(sc) {
     max_depth_cm: sc.max_depth_cm.map((v) => rnd(v, 2)), length_cm: rnd(sc.length_cm, 1), width_cm: rnd(Math.min(sc.width_cm, sc.length_cm), 1),
     area_m2: rnd(sc.area_m2, 4), volume_l: rnd(sc.volume_l, 2), cell_cm: rnd(sc.cell_cm, 2), plane_sd_mm: rnd(sc.plane_sd_mm, 2),
     points: sc.points, sha256: sc.sha256 || null,
+    // which depression of the scan this is (rank 1 = the largest), so the agent's report says it too
+    ...(sc.picked ? { picked_rank: sc.picked.rank, candidates: sc.picked.candidates, centre_distance_cm: sc.picked.distance_cm } : {}),
   };
 }
 // The scan quality gate (js/scan3d.js `gate`, owner 2026-12-02): a scan whose ring of pavement is noisier than 10 mm, or
@@ -77,6 +79,21 @@ export const SCAN_REJECT_WHY_AR = {
   too_few_rings: 'الرصف حول الحفرة في المسح لا يكفي لمقارنة العمق على ثلاث حلقات',
   no_ring: 'المسح لا يحيط بالحفرة من كل الجهات',
 };
+// Which depression of the scan was measured (js/scan3d.js `picked`), in words: the engine takes the largest depression that
+// has a ring of pavement around it and is a pothole against that ring, so it may not be the largest one in the scan. The
+// inspector is told which, where and how big, and warned when a larger one was passed over.
+export const SCAN_ORD_AR = ['', 'أكبر', 'ثاني أكبر', 'ثالث أكبر', 'رابع أكبر', 'خامس أكبر'];
+export const SCAN_SKIP_WHY_AR = { no_ring: 'لأن المسح لا يحيط به من كل الجهات', no_pothole: 'لأنه ليس انخفاضًا عن الرصف المحيط به' };
+export function scanPickedAr(sc) {
+  const p = sc?.picked;
+  if (!sc?.found || !p) return '';
+  const where = `مركزه على بعد ${p.distance_cm} سم من مركز المسح، وطوله ${sc.length_cm} سم وعرضه ${sc.width_cm} سم`;
+  if (p.rank === 1) {
+    return `الانخفاض المقيس: ${p.candidates > 1 ? `أكبر انخفاض في المسح (من ${p.candidates} انخفاضات ظاهرة فيه)` : 'الانخفاض الوحيد الظاهر في المسح'}، ${where}.`;
+  }
+  const skipped = (p.larger_skipped || []).map((x) => `${SCAN_ORD_AR[x.rank]} انخفاض (مساحته ${x.area_m2} م²، على بعد ${x.distance_cm} سم من المركز) استُبعد ${SCAN_SKIP_WHY_AR[x.why]}`).join('؛ ');
+  return `تنبيه: الانخفاض المقيس هو ${SCAN_ORD_AR[p.rank]} انخفاض في المسح لا الأكبر، ${where}. ${skipped}. تحقّق من المنظر العلوي أن المظلّل بالأحمر هو الحفرة المقصودة.`;
+}
 // No cost beside a scan either (owner, 2026-12-02): the unit prices are display assumptions, and a cost next to a measured
 // depth would read as equally precise. Same words as backend/rased/plausibility.py.
 export const NO_COST_SCAN_AR = 'لا تُعرض كلفة: أسعار الوحدات افتراضات عرض وليست بدقة قياس المسح';

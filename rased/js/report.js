@@ -209,7 +209,7 @@ export function buildReport(s) {
       scan_measurement: sev.label_ar === SCAN_SEVERITY_AR ? (() => {
         const sm = scanMetrics(s.scanMeasure), q = s.scanMeasure;
         return { source_ar: SCAN_LABEL_AR, max_depth_cm: triple(sm.max_depth_cm, 2), length_cm: triple(sm.length_cm), width_cm: triple(sm.width_cm),
-          area_m2: round(sm.area_m2.mid, 4), volume_l: round(sm.volume_l.mid, 2), reference: q.reference || null, ring: q.ring || null, cost: null, cost_note_ar: NO_COST_SCAN_AR };
+          area_m2: round(sm.area_m2.mid, 4), volume_l: round(sm.volume_l.mid, 2), reference: q.reference || null, ring: q.ring || null, picked: q.picked || null, cost: null, cost_note_ar: NO_COST_SCAN_AR };
       })() : null,
       // the severity that counts: the inspector's choice, or null («بانتظار تأكيد المفتش»)
       inspector_severity: s.inspectorSeverity || null, severity_counted_ar: s.inspectorSeverity ? countedSeverityAr(s.inspectorSeverity) : PENDING_INSPECTOR_AR,
