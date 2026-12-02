@@ -55,8 +55,11 @@ test('printable summary: built from the data files, tagged, with the partnership
   const db = read('data/real/central-db.json'), fc = read('data/real/forecast-940.json'), al = read('data/real/alerts-940.json'), ind = read('data/real/indicators-940.json');
   const n = (v) => Math.round(v).toLocaleString('en-US'), pc = (v) => `${Math.round(v * 100)}%`;
   assert.ok(summary.includes(MESSAGE));
-  for (const v of [n(db.reports.total), n(db.permits.total), n(al.total), fc.backtest.published.mae.toFixed(1), pc(fc.backtest.published.wape), pc(fc.backtest.published.precision_at_k),
-    fc.classes.lighting.backtest.published.mae.toFixed(1), pc(al.rule_backtest.road.probability.precision), pc(al.rule_backtest.road.surge.precision), pc(al.rule_backtest.lighting.chronic.precision), n(ind.classes.roads.closure.p90_days)]) assert.ok(summary.includes(v), v);
+  // a priority ranking (owner, 2026-12-02): rank agreement and precision@k, with the count error's own note and reason
+  assert.match(summary, /أداة ترتيب تُقاس بتطابق الترتيب ودقة أعلى 20%، لا تقدير لعدد البلاغات/);
+  assert.ok(summary.includes(al.rejected.surge.ar) && summary.includes(al.not_validated.lighting.chronic.ar));
+  for (const v of [n(db.reports.total), n(db.permits.total), n(al.total), fc.backtest.published.spearman.toFixed(2), fc.backtest.wape_note_ar, pc(fc.backtest.published.precision_at_k),
+    fc.classes.lighting.backtest.published.spearman.toFixed(2), pc(al.rule_backtest.road.probability.precision), pc(al.rule_backtest.road.surge.precision), pc(al.rule_backtest.lighting.chronic.precision), n(ind.classes.roads.closure.p90_days)]) assert.ok(summary.includes(v), v);
   for (const tag of ['بيانات حقيقية', 'تحليل', 'مخطط له']) assert.ok(summary.includes(`<span class="tag">${tag}</span>`), tag);
   assert.ok(!/من تنبيهات الطرق كانت صحيحة/.test(summary), 'no single precision applied to all alerts');
   assert.match(summary, /بلدي ← الأمانة تسجّل البلاغ ونسخة منه في صاهود ← صاهود يضيف التكرار والأولوية والسبب المحتمل ← البلدية ← المقاول ← الإصلاح ← الإغلاق ← سجل الصيانة يعود لصاهود ← صاهود يعيد الحساب مع كل ربع/);

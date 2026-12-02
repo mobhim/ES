@@ -607,7 +607,9 @@ function causeSection(h) {
     const kids = [sec.firstChild, d];
     if (card?.pattern) {   // recurring pattern (18 months) and the lighting card, from the same file
       const TR = { rising: 'صاعد', falling: 'هابط', steady: 'مستقر', new: 'جديد', none: 'غير محدد' };
-      const line = (s, ar) => { const p = card.pattern[s]; return `${ar}: ضمن أعلى 20% في ${p.quarters_in_top20} من 6 أرباع${p.chronic ? ' (نمط مزمن)' : ''}، بلاغات في ${p.months_with_reports} من 18 شهرًا، الاتجاه ${TR[p.trend]}.`; };
+      // «نمط مزمن» is a validated signal for roads only; for lighting the same count is a description (owner, 2026-12-02)
+      const tag = (s, p) => (!p.chronic ? '' : s === 'road' ? ' (نمط مزمن)' : ' (نمط متكرر وصفي، غير مثبت إشارةً)');
+      const line = (s, ar) => { const p = card.pattern[s]; return `${ar}: ضمن أعلى 20% في ${p.quarters_in_top20} من 6 أرباع${tag(s, p)}، بلاغات في ${p.months_with_reports} من 18 شهرًا، الاتجاه ${TR[p.trend]}.`; };
       kids.push(el('div', { class: 'twm-pattern' }, el('h4', { class: 'twm-fc-h', text: 'النمط المتكرر' }), el('p', { class: 'small', text: line('road', 'الطرق') }), el('p', { class: 'small', text: line('lighting', 'الإنارة') }),
         card.pattern.road.repeated_subs?.length ? el('p', { class: 'muted small', text: `أنواع تكررت في ربعي 2026: ${card.pattern.road.repeated_subs.map((x) => `${x.sub} (${x.q1} ثم ${x.q2})`).join('، ')}.` }) : null));
       if (card.lighting?.causes?.length) {
@@ -622,30 +624,30 @@ function causeSection(h) {
 }
 
 const TIER_AR = { high: 'مرتفع', medium: 'متوسط', low: 'منخفض' }, CONF_AR = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
-/** One asset class's forecast for a neighbourhood: number, 80% interval, priority score, tier, hotspot probability,
-    confidence with its reasons, the observed signals, and the data it does not have. */
+/** One asset class's priority for a neighbourhood: score and rank first (a ranking tool), then the expected count that
+    sets the order with its 80% interval, tier, hotspot probability, confidence, the observed signals, and missing data. */
 function fcBlock(doc, h) {
-  const f = doc.byK.get(h.k), title = `${doc.class_ar}: توقع ${doc.target_ar}`;
+  const f = doc.byK.get(h.k), title = `${doc.class_ar}: أولوية ${doc.target_ar}`;
   if (!f) return el('div', { class: 'twm-fc-c', 'data-class': doc.class }, el('h4', { class: 'twm-fc-h', text: title }), el('p', { class: 'muted small', text: `${C.NO_DATA_AR}: لا بلاغات ${doc.noun_ar} سابقة لهذا الحي يُبنى عليها توقع.` }));
   const b = doc.backtest.published;
   return el('div', { class: 'twm-fc-c', 'data-class': doc.class, 'data-tier': f.tier },
     el('h4', { class: 'twm-fc-h', text: title }),
     el('div', { class: 'twm-fc-kv' },
-      el('div', {}, el('b', { class: 'num', text: fmt(f.pred) }), el('span', { text: `بلاغ ${doc.noun_ar} متوقَّع` })),
-      el('div', {}, el('b', { class: 'num', text: C.intervalAr(f) }), el('span', { text: 'نطاق 80%' })),
-      el('div', {}, el('b', { class: 'num', text: String(f.score) }), el('span', { text: doc.class === 'road' ? 'درجة أولوية الطريق' : 'درجة الأولوية' }))),
+      el('div', {}, el('b', { class: 'num', text: String(f.score) }), el('span', { text: doc.class === 'road' ? 'درجة أولوية الطريق' : 'درجة الأولوية' })),
+      el('div', {}, el('b', { class: 'num', text: fmt(f.pred) }), el('span', { text: `بلاغ ${doc.noun_ar} متوقَّع (يحدد الترتيب)` })),
+      el('div', {}, el('b', { class: 'num', text: C.intervalAr(f) }), el('span', { text: 'نطاق 80%' }))),
     el('p', { class: 'twm-fc-line' }, el('span', { class: `twm-tier t-${f.tier}`, text: `الفئة: ${TIER_AR[f.tier]}` }),
       ` الترتيب ${fmt(f.rank)} من ${fmt(doc.hoods)} حيًا · احتمال أن يكون ضمن أعلى 20%: ${Math.round(f.p_hot * 100)}% · الثقة: ${CONF_AR[f.conf]}${f.conf_why.length ? ` (${f.conf_why.join('، ')})` : ''}.`),
     el('p', { class: 'twm-fc-sub', text: 'مؤشرات مرصودة' }),
     el('ul', { class: 'twm-fc-list' }, f.factors.map((x) => el('li', { 'data-dir': x.dir, text: x.ar }))),
-    el('p', { class: 'muted small', text: `${doc.factors_note_ar} الطريقة: ${doc.method_ar}؛ في الاختبار على ${doc.backtest.quarters.length} أرباع لم ترها: متوسط الخطأ ${b.mae.toFixed(1)} بلاغ للحي، ودقة أعلى 20% ${Math.round(b.precision_at_k * 100)}%. ${doc.score_ar}` }),
+    el('p', { class: 'muted small', text: `${doc.factors_note_ar} الطريقة: ${doc.method_ar}؛ أداة ترتيب: في الاختبار على ${doc.backtest.quarters.length} أرباع لم ترها، تطابق الترتيب ${b.spearman.toFixed(2)} ودقة أعلى 20% ${Math.round(b.precision_at_k * 100)}%، وخطأ العدد ${Math.round(b.wape * 100)}%. ${doc.score_ar}` }),
     el('p', { class: 'muted small', text: `بيانات غير متوفرة للتوقع: ${doc.missing_ar.slice(0, 4).join('، ')}${doc.class === 'road' && f.no_osm ? '، أطوال طرق الحي (لا حدود له في OpenStreetMap)' : ''}.` }));
 }
-/** Sidewalks: six months of data only, so what was observed and its average, with the honest verdict; not a tier. */
+/** Sidewalks: nine months of data only, so what was observed and its average, with the honest verdict; not a tier. */
 function sidewalkBlock(doc, h) {
   const f = doc.byK.get(h.k);
   return el('div', { class: 'twm-fc-c', 'data-class': 'sidewalk' }, el('h4', { class: 'twm-fc-h', text: `${doc.class_ar}: ما رُصد في 2026` }),
-    el('p', { class: 'twm-fc-line', text: f ? `${fmt(f.q[0])} في الربع الأول و${fmt(f.q[1])} في الربع الثاني 2026؛ متوسطهما ${f.pred} — ثقة منخفضة، بلا نطاق.` : 'لا بلاغات أرصفة مسجّلة لهذا الحي في 2026.' }),
+    el('p', { class: 'twm-fc-line', text: f ? `${f.q.map((x, i) => `${fmt(x)} في ${doc.quarters_ar[i]}`).join('، ')}؛ متوسطها ${f.pred} — ثقة منخفضة، بلا نطاق.` : 'لا بلاغات أرصفة مسجّلة لهذا الحي في 2026.' }),
     el('p', { class: 'muted small', text: doc.verdict_ar }));
 }
 /** Early alerts raised for this neighbourhood (data/real/alerts-940.json): why, and the suggested preventive action. */
