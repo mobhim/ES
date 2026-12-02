@@ -220,6 +220,11 @@
 @media (min-width: 960px){#v-rased .panel{border: 1px solid var(--line); border-radius: var(--r); padding: var(--s3); background: var(--surface);}}
 #v-rased .sev{display: flex; gap: var(--s2); align-items: flex-start; padding-bottom: var(--s2); border-bottom: 1px solid var(--line); margin-bottom: var(--s2);}
 #v-rased .sev .shape{width: 28px; height: 28px; flex: none; margin-top: 4px;}
+#v-rased .insp-sev{border: 1px solid var(--line); border-radius: 6px; padding: var(--s2); margin: 0 0 var(--s2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center;}
+#v-rased .insp-sev legend{font-weight: 600; padding: 0 4px;}
+#v-rased .insp-sev button{min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer;}
+#v-rased .insp-sev button[aria-pressed=true]{background: var(--surface); border-color: var(--beige); font-weight: 600;}
+#v-rased .insp-sev p{flex-basis: 100%; margin: 0;}
 #v-rased .sev .shape > *{display: none; fill: var(--sev, var(--stable)); stroke: var(--sev, var(--stable)); stroke-width: 2; stroke-linecap: round;}
 #v-rased .sev[data-sev=low] .s-low, #v-rased .sev[data-sev=medium] .s-medium, #v-rased .sev[data-sev=high] .s-high, #v-rased .sev[data-sev=none] .s-none{display: block;}
 #v-rased .sev-title{font-size: 22px; font-weight: 600; margin: 0 0 4px; color: var(--text);}

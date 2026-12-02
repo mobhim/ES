@@ -1,6 +1,8 @@
 // The analysis timeline «فحص الصورة ← كشف ← قياس ← تقرير», for the on-device run and for
 // the agent's run. Each phase shows its state and one line from the step that produced it.
 
+import { PRELIM_SEVERITY_AR } from './plausibility.js';
+
 export const PHASES = [['quality', 'فحص الصورة'], ['detect', 'كشف'], ['measure', 'قياس'], ['report', 'تقرير']];
 const STATE_AR = { done: 'تم', attention: 'يحتاج انتباه', skipped: 'لم يُنفَّذ', pending: 'قيد التنفيذ' };
 const BOX_SOURCE_AR = { auto: 'اقتراح تلقائي أقرّه المستخدم', auto_adjusted: 'اقتراح تلقائي عدّله المستخدم', user: 'حدّده المستخدم', detector: 'نموذج الكشف', demo: 'تحديد مسبق في الصورة التجريبية' };
@@ -30,8 +32,8 @@ export function localPhases(s, { bandAr, confidenceAr }) {
           : lowerBound ? 'العمق حد أدنى: قاع الحفرة غير ظاهر'
             : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}`) },
     { phase: 'report', state: s.severity.band ? 'done' : 'attention',
-      detail: isVoid ? 'عالية: فحص ميداني عاجل'
-        : s.severity.band ? `${bandAr(s.severity.band)} (${s.severity.reason === 'area_only' ? 'من المساحة ونوع الضرر فقط' : 'تقديري'})` : m ? 'بلا تصنيف' : 'أعد التصوير' },
+      detail: isVoid ? `عالية: فحص ميداني عاجل · ${PRELIM_SEVERITY_AR}`
+        : s.severity.band ? `${bandAr(s.severity.band)} (${s.severity.reason === 'area_only' ? 'من المساحة ونوع الضرر فقط' : 'تقديري'}) · ${PRELIM_SEVERITY_AR}` : m ? 'بلا تصنيف' : 'أعد التصوير' },
   ];
 }
 

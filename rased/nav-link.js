@@ -213,6 +213,10 @@
     return (Array.isArray(a) ? a : []).filter(function (r) {
       // Real data only: a report is pinned on the risk map only with a real GPS fix (never the demo spot).
       return r && typeof r.id === 'string' && isFinite(r.lat) && isFinite(r.lon) && r.location_source === 'gps' && !r.demo_location;
+    }).map(function (r) {
+      // Only the inspector's choice counts (js/plausibility.js countedSeverity); a photo severity never colours a pin.
+      var s = r.inspector_severity;
+      return Object.assign({}, r, { severity: s === 'low' || s === 'medium' || s === 'high' ? s : null });
     });
   }
   function hasCard(id) { var m = read(CARDS, {}); return !!(m && m[id]); }
@@ -241,7 +245,7 @@
     var ok = r.approval === 'approved';
     var box = el('div', null, { dir: 'rtl', style: 'font:14px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;min-width:200px' });
     box.appendChild(el('b', ok ? 'بلاغ من راصد – معتمد' : 'بلاغ من راصد – بانتظار الاعتماد'));
-    box.appendChild(el('div', 'الخطورة: ' + (SEV_AR[r.severity] || 'بلا تصنيف') + (r.damage_class === 'subsurface_void' ? ' · تجويف تحت السطح' : '') + (r.failed_repair ? ' · داخل ترقيع سابق' : '')));
+    box.appendChild(el('div', 'الخطورة المعتمدة: ' + (SEV_AR[r.severity] || 'بانتظار تأكيد المفتش') + (r.damage_class === 'subsurface_void' ? ' · تجويف تحت السطح' : '') + (r.failed_repair ? ' · داخل ترقيع سابق' : '')));
     var d = new Date(r.created_at);
     if (!isNaN(d)) box.appendChild(el('div', d.toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }), { style: 'color:#8B8070' }));
     box.appendChild(el('div', 'الموقع: GPS حقيقي من الجهاز', { style: 'color:#6B655C' }));
@@ -289,7 +293,7 @@
     var html = '<div style="width:26px;height:26px;border-radius:6px;background:' + c + ';border:2px solid ' + (ok ? '#2F7D4F' : '#F1E8D7')
       + ';color:#fff;display:grid;place-items:center;font:600 14px/1 \'IBM Plex Sans Arabic\',system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)">ر</div>';
     var icon = L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], html: html });
-    var title = (ok ? 'بلاغ من راصد – معتمد' : 'بلاغ من راصد – بانتظار الاعتماد') + '، الخطورة ' + (SEV_AR[r.severity] || 'بلا تصنيف');
+    var title = (ok ? 'بلاغ من راصد – معتمد' : 'بلاغ من راصد – بانتظار الاعتماد') + '، الخطورة ' + (SEV_AR[r.severity] || 'بانتظار تأكيد المفتش');
     return L.marker([r.lat, r.lon], { icon: icon, title: title, alt: title, zIndexOffset: 2000 }).bindPopup(function () { return popup(r); });
   }
   function sync() {

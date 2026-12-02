@@ -12,6 +12,8 @@
 // The pure functions here have a Python twin (ES-rased backend/rased/caseloop.py, parity-tested through
 // tests/fixtures/caseloop-parity.json).
 
+import { SEVERITY_CHOICES, countedSeverityAr } from './plausibility.js';
+
 export const SCHEMA = 'rased.case/1';
 export const STATUS_AR = { open: 'مفتوحة', work_ordered: 'صدر أمر العمل', repaired: 'أُصلحت — بانتظار التحقق', verified: 'تحقق راصد — بانتظار قرار المهندس',
   approved: 'معتمدة', rejected: 'مرفوضة — يُعاد الإصلاح' };
@@ -40,7 +42,10 @@ export function newCase(rep, match = null) {
     schema: SCHEMA, case_id: rep.id, created_at: rep.created_at, status: 'open',
     location: { lat: rep.lat, lon: rep.lon, accuracy_m: rep.accuracy_m ?? null, source: rep.location_source || 'gps' },
     segment: match,
-    damage: { type: rep.damage_class || 'pothole', severity: rep.severity ?? null, inside_earlier_patch: !!rep.failed_repair },
+    // the severity that counts is the inspector's choice (null = «بانتظار تأكيد المفتش»); the photo's estimate is kept apart
+    damage: { type: rep.damage_class || 'pothole', severity: SEVERITY_CHOICES.includes(rep.inspector_severity) ? rep.inspector_severity : null,
+      severity_ar: countedSeverityAr(SEVERITY_CHOICES.includes(rep.inspector_severity) ? rep.inspector_severity : null),
+      photo_estimate: rep.photo_severity || null, inside_earlier_patch: !!rep.failed_repair },
     // tier 'basic' = Rased's estimate from one photo; 'advanced' = a reference object in the frame (js/reference-scale.js)
     measure: { tier: m.tier || 'basic', length_cm: m.length_cm || measureField(null, true), width_cm: m.width_cm || measureField(null, true), depth_cm: m.depth_cm || measureField(null, true),
       ...(m.reference ? { reference: m.reference } : {}), ...(m.depth_reference ? { depth_reference: m.depth_reference } : {}), ...(m.rased_estimate ? { rased_estimate: m.rased_estimate } : {}) },

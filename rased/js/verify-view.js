@@ -4,6 +4,7 @@
 // Every step is appended to the case's SHA-256 audit chain (js/audit.js). Nothing is seeded: empty until a real
 // case is recorded. The markup is built here (the section's HTML file is not edited).
 import * as CR from './case-record.js';
+import { PENDING_INSPECTOR_AR } from './plausibility.js';
 import * as audit from './audit.js';
 import { myReports } from './device-store.js';
 import { isRealLocation } from './mapview.js';
@@ -54,7 +55,7 @@ function recordTable(rec) {
     ['المقطع (OpenStreetMap)', s ? (s.matched ? `${s.name || '—'} · ⁦${s.osm_way || s.segment_id}⁩` : s.flag_ar) : `${NO_DATA}: التوأم غير محمّل عند الحفظ`],
     ['مطابقة الموقع', s ? `${s.method_ar} · المسافة ${s.distance_m ?? '—'} م · الحد ${s.threshold_m} م · ${s.flag_ar}` : '—'],
     ['الإحداثيات ودقة GPS', `⁦${rec.location.lat.toFixed(6)}, ${rec.location.lon.toFixed(6)}⁩ · ${rec.location.accuracy_m != null ? `دقة نحو ${rec.location.accuracy_m} م` : 'الدقة غير مسجّلة'}`],
-    ['نوع الضرر والخطورة', `${rec.damage.type}${rec.damage.severity ? ` · ${rec.damage.severity}` : ''}${rec.damage.inside_earlier_patch ? ' · داخل ترقيع سابق' : ''}`],
+    ['نوع الضرر والخطورة المعتمدة', `${rec.damage.type} · ${rec.damage.severity_ar || rec.damage.severity || PENDING_INSPECTOR_AR}${rec.damage.inside_earlier_patch ? ' · داخل ترقيع سابق' : ''}`],
     ['مستوى الدقة', m.tier === 'engineering' ? 'من مسح ثلاثي الأبعاد' : m.tier === 'advanced' ? 'قياس بمرجع في الصورة (سُحب من الصفحة: صورة فقط)' : 'صورة فقط: لا قياس، يحتاج مسح ثلاثي الأبعاد'],
     ['الطول', `${fmtV(m.length_cm, 'سم')} ${mf(m.length_cm)}`], ['العرض', `${fmtV(m.width_cm, 'سم')} ${mf(m.width_cm)}`], ['العمق', `${fmtV(m.depth_cm, 'سم')} ${mf(m.depth_cm)}`],
     ['صورة قبل الإصلاح', rec.before_photo.sha256 ? `على الجهاز · ⁦sha256 ${rec.before_photo.sha256.slice(0, 16)}…⁩` : 'على الجهاز'],
