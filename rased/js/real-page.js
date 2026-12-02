@@ -733,6 +733,8 @@ function about() {
   if (ph) ph.innerHTML = 'يُختار الحي مع فريق الأمانة من أعلى الأحياء في بلاغات الطرق على <a class="more" href="#map">خريطة المخاطر</a>.';
   // one trial method across the product (IMPACT_MEASUREMENT.md, the dashboard): difference in differences
   for (const li of ph?.closest('.sec')?.querySelectorAll('li') || []) {
+    // photo-only evidence gives no measurement (owner, 2026-12-02): the pilot documents cases by photo, measures by 3D scan
+    if (/قياس حالات الحي بالجوال/.test(li.textContent)) li.textContent = 'توثيق حالات الحي بالجوال في راصد: صورة للكشف والخطورة، ومسح ثلاثي الأبعاد لقياس العمق والمساحة؛ طلاب الكلية التقنية ومتطوعو الأمانة. اعتماد كل حالة وإغلاق إصلاحها، مع سجل تدقيق لكل خطوة.';
     if (/الربع نفسه من العام السابق/.test(li.textContent)) li.textContent = 'مقارنة الحي بثلاثة إلى خمسة أحياء مقارنة تُحدَّد قبل البدء، بفرق الفروق: (الحي بعد − قبل) − (المقارنة بعد − قبل)، مع عدد الإصلاحات المغلقة بقياسها.';
   }
   const secs = [...v.querySelectorAll(':scope > .sec')];
@@ -745,11 +747,11 @@ function about() {
     <div class="cols" style="margin-top:0">
       <div class="sh-now"><h3 class="am-h3" style="margin-top:0">يعمل اليوم</h3><ul class="sh-plain sh-ticks">
         <li>ترتيب أولويات الأحياء وتوقع بلاغات الربع التالي لكل حي من بلاغات 940 الحقيقية، على خريطة الأمانة.</li>
-        <li>قياس الحفرة من صورة الجوال بنطاق صادق، وتقرير وكيل Azure بمصدره.</li>
+        <li>كشف الحفرة وتقدير خطورتها من صورة الجوال، وقياس العمق والمساحة من مسح ثلاثي الأبعاد فقط، وتقرير وكيل Azure بمصدره.</li>
         <li>اعتماد كل حالة وإغلاق إصلاحها بقياسه، مع سجل تدقيق مختوم بـ SHA-256 لكل خطوة.</li>
         <li>تقرير PDF لكل حالة: الصورة المطموسة والمجسّم والقياسات والسجل وتوقيع المفتّش.</li>
         <li>تنبيهات مبكرة بإجراء وقائي مقترح، ولوحة للمسؤول بالتوصيات ومؤشرات الأداء على مستوى البلدية.</li>
-        <li>حلقة تحقق من الإصلاح بصورة قبل وبعد وقرار المهندس، وقياس بمرجع في الصورة (ورقة A4 أو مسطرة).</li>
+        <li>حلقة تحقق من الإصلاح بصورة قبل وبعد وقرار المهندس.</li>
       </ul></div>
       <div class="sh-next"><h3 class="am-h3" style="margin-top:0">الخطوة التالية</h3><ul class="sh-plain">
         <li>التنبؤ مقطعًا مقطعًا: يحتاج بلاغات بإحداثياتها ومسح حالة الرصف.</li>

@@ -10,7 +10,7 @@ const n = (x, d = 0) => (x == null ? '—' : Number(x).toLocaleString('en-US', {
 function verdict(s) {
   if (!s || s.median_abs_err_mm == null) return '';
   const worse = s.median_abs_err_mm > s.reference_median_mm;
-  return `<p><b style="font-weight:600">الخلاصة:</b> قاعدة الصدق تحجب العمق من الصورة وحدها في أغلب الحفر (${pct(s.hidden_share)} محجوب، و${pct(s.not_measured_share)} بلا إشارة). وحين يُعطى رقم، فوسيط خطئه ${n(s.median_abs_err_mm)} مم ${worse ? 'أكبر من' : 'قريب من'} وسيط عمق الحفرة نفسها (${n(s.reference_median_mm)} مم): العمق من صورة واحدة ليس قياسًا. العمق الذي يُعتمد عليه من المستوى المتقدم (مرجع في الصورة) أو الهندسي (مسح ثلاثي الأبعاد).</p>`;
+  return `<p><b style="font-weight:600">الخلاصة:</b> في هذا الاختبار حجبت قاعدة الصدق العمق من الصورة وحدها في أغلب الحفر (${pct(s.hidden_share)} محجوب، و${pct(s.not_measured_share)} بلا إشارة). وحين أُعطي رقم، فوسيط خطئه ${n(s.median_abs_err_mm)} مم ${worse ? 'أكبر من' : 'قريب من'} وسيط عمق الحفرة نفسها (${n(s.reference_median_mm)} مم): العمق من صورة واحدة ليس قياسًا. لذلك لا يعرض راصد أي عمق ولا أبعاد ولا مساحة من صورة؛ القياس من مسح ثلاثي الأبعاد فقط.</p>`;
 }
 
 export function benchHtml(b) {

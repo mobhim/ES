@@ -55,7 +55,7 @@ function recordTable(rec) {
     ['مطابقة الموقع', s ? `${s.method_ar} · المسافة ${s.distance_m ?? '—'} م · الحد ${s.threshold_m} م · ${s.flag_ar}` : '—'],
     ['الإحداثيات ودقة GPS', `⁦${rec.location.lat.toFixed(6)}, ${rec.location.lon.toFixed(6)}⁩ · ${rec.location.accuracy_m != null ? `دقة نحو ${rec.location.accuracy_m} م` : 'الدقة غير مسجّلة'}`],
     ['نوع الضرر والخطورة', `${rec.damage.type}${rec.damage.severity ? ` · ${rec.damage.severity}` : ''}${rec.damage.inside_earlier_patch ? ' · داخل ترقيع سابق' : ''}`],
-    ['مستوى الدقة', m.tier === 'advanced' ? 'متقدم: قياس بمرجع في الصورة' : 'أساسي: تقدير من صورة واحدة بلا مرجع'],
+    ['مستوى الدقة', m.tier === 'engineering' ? 'من مسح ثلاثي الأبعاد' : m.tier === 'advanced' ? 'قياس بمرجع في الصورة (سُحب من الصفحة: صورة فقط)' : 'صورة فقط: لا قياس، يحتاج مسح ثلاثي الأبعاد'],
     ['الطول', `${fmtV(m.length_cm, 'سم')} ${mf(m.length_cm)}`], ['العرض', `${fmtV(m.width_cm, 'سم')} ${mf(m.width_cm)}`], ['العمق', `${fmtV(m.depth_cm, 'سم')} ${mf(m.depth_cm)}`],
     ['صورة قبل الإصلاح', rec.before_photo.sha256 ? `على الجهاز · ⁦sha256 ${rec.before_photo.sha256.slice(0, 16)}…⁩` : 'على الجهاز'],
     ['الإجراء الموصى به', rec.recommended_action?.ar || '—'],

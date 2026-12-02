@@ -14,7 +14,7 @@ import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severi
 import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { measureField } from './case-record.js';
-import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR } from './plausibility.js';
+import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR } from './plausibility.js';
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes } from './detector.js';
@@ -628,12 +628,12 @@ async function runAnalysis() {
     const hidden = RECALC_ON && pick.winner ? floorHidden(r, scale, metrics) : { hidden: false };
     if (QS.get('lowerbound') === '1' && pick.winner) Object.assign(hidden, { hidden: true, forced: true }); // test hook
     if (hidden.hidden) { metrics = lowerBoundMetrics(metrics); sev = severityLowerBound(metrics); }
-    // Plausibility (js/plausibility.js): no number the photo cannot support. Hidden depth → the
-    // severity comes from the area and the visual class only; hidden size → no severity.
+    // Photo-only evidence (js/plausibility.js): no depth, size, area or volume is ever shown. When the size seen in the
+    // photo passes the internal checks, the severity band comes from it and the visual class; otherwise no severity.
     const gate = gateMetrics(r.weakSignal ? null : metrics, scale.confidence);
     if (gate.hidden.length) {
       metrics = gate.metrics;
-      const band = gate.lateral.shown ? severityWithoutDepth(metrics) : null;
+      const band = gate.lateral.plausible ? severityWithoutDepth(gate.severity_metrics) : null;
       sev = band
         ? { band, severity: band.single && band.from !== 'below' ? band.from : null, top: band.to === 'below' ? null : band.to, reason: 'area_only' }
         : { band: null, severity: null, reason: 'not_measurable' };
@@ -844,11 +844,10 @@ function rationale() {
     parts.push(`أُعيد الحساب بـ${rc.of} طرق${rc.zoomed ? ' منها تكبير منطقة الحفرة من الصورة الأصلية' : ''}، واختير العمق من «${rc.winnerAr}» لأنها الأكثر اتساقًا (اتفقت معها ${rc.agree} من ${rc.of})${rc.outlineFrom ? '، والطول والعرض من حدود الطريق المنحني' : ''}${rc.rectified ? '، وقيس الطول والعرض والمساحة بعد تصحيح المنظور إلى منظر علوي للطريق' : ''}.`);
   }
   if (depthHidden()) {
-    parts.push(`${DEPTH_HIDDEN_AR}: ${gateWhyAr('depth')}، فلا يُعرض رقم للعمق ولا الحجم ولا الكلفة.`);
-    if (lateralHidden()) parts.push(`${LATERAL_HIDDEN_AR}: ${gateWhyAr('lateral')}، فلا تصنيف للخطورة من هذه الصورة.`);
-    else parts.push(`متوسط القطر بين ${fmtRange(avgDiameter(m), 0)} سم، والخطورة ${AREA_ONLY_AR}: ${bandAr(sev.band) || 'دون تصنيف'}.`);
-    parts.push(`المقياس ${scaleSourceAr(s)}.`);
-    parts.push('الأرقام تقديرية من صورة واحدة بلا مرجع، فيلزم اعتماد مفتش.');
+    parts.push(`${BOTH_HIDDEN_AR}، فلا يُعرض رقم للعمق ولا الأبعاد ولا المساحة ولا الحجم ولا الكلفة.`);
+    if (state.gate?.lateral.plausible && sev.band) parts.push(`الخطورة ${AREA_ONLY_AR}: ${bandAr(sev.band)}.`);
+    else parts.push(`لا تصنيف للخطورة من هذه الصورة (${gateWhyAr('lateral')}).`);
+    parts.push('الموقع والكشف والخطورة من الصورة، والقياس من مسح ثلاثي الأبعاد فقط؛ ويلزم اعتماد مفتش.');
     return parts.join(' ') + patchNote;
   }
   if (lateralHidden()) {
@@ -869,7 +868,7 @@ function rationale() {
       : `والنطاق يقع بين فئتين في جدول PAVER (${bandAr(sev.band)})، فالفئة مؤقتة حتى قياس أدق.`);
     if (!s.agree) parts.push('مصادر المقياس لم تتفق، فوُسّع النطاق ليشملها كلها.');
   } else {
-    parts.push('القياسات بالسنتيمتر والتصنيف بانتظار القياس.');
+    parts.push('التصنيف بانتظار التحليل؛ العمق والأبعاد لا تُقاس من صورة، بل من مسح ثلاثي الأبعاد.');
   }
   parts.push('الأرقام تقديرية من صورة واحدة بلا مرجع، فيلزم اعتماد مفتش.');
   return parts.join(' ') + patchNote;
@@ -899,12 +898,17 @@ function damageAr(r) {
 }
 
 /**
- * «قياس بمرجع في الصورة» under the measurements (advanced tier): an A4 sheet or a ruler the inspector placed in the frame,
- * tapped in js/reference-view.js. The result is kept beside Rased's own estimate, never mixed into it, and goes into the
- * saved case record with its method, error and confidence. No reference → nothing here, and depth stays not measurable.
+ * «قياس بمرجع في الصورة» (A4 sheet or ruler, js/reference-view.js) is WITHDRAWN from the page (owner, 2026-12-02): it is
+ * still photo-only evidence, and a photo never shows depth or size. The box is not mounted; the 3D scan below is the only
+ * path that shows depth and area. The module stays for the field-validation kit (docs/FIELD_VALIDATION.md).
  */
+const REFERENCE_TIER_ON = false;
 function mountReferenceBox() {
   const dl = $('#metrics'); if (!dl) return;
+  if (!REFERENCE_TIER_ON) {   // an empty anchor keeps the scan box's place under the measurements
+    if (!$('#refBox')) { const a = document.createElement('div'); a.id = 'refBox'; a.hidden = true; dl.after(a); }
+    return;
+  }
   let box = $('#refBox');
   if (!box) {
     box = document.createElement('div'); box.id = 'refBox'; box.className = 'refbox';
@@ -967,12 +971,12 @@ function mountScanBox() {
       msg.textContent = /not_ply_or_obj|bad_ply|no_vertices|no_xyz|too_few/.test(String(e.message)) ? 'الملف ليس مسحًا مدعومًا: صدّر من Scaniverse بصيغة PLY أو OBJ.' : 'تعذّر قراءة المسح على هذا الجهاز.';
     }
   });
-  const kids = [p('المستوى الهندسي: مسح ثلاثي الأبعاد', 'refbox-h')];
+  const kids = [p(`القياس ${SCAN_LABEL_AR}`, 'refbox-h')];
   if (!s) kids.push(p('صوّر الحفرة بمسح ثلاثي الأبعاد (مثل Scaniverse على جوال فيه LiDAR) وصدّره PLY أو OBJ بوحدة المتر، ثم استورده هنا: يُحسب أقصى العمق والمساحة والحجم من سطح الطريق حول الحفرة. لا يُرفع الملف إلى أي خادم.', 'muted small'));
   else if (!s.found) kids.push(p(`لم يظهر في المسح انخفاض أعمق من ${s.tau_mm} مم بمساحة 100 سم² فأكثر. تأكد أن المسح يشمل الحفرة وما حولها من الطريق.`));
   else {
     const e = (s.max_depth_cm[2] - s.max_depth_cm[1]).toFixed(1);
-    kids.push(p(`أقصى العمق: ${s.max_depth_cm[1]} سم (± ${e}) · المساحة: ${s.area_m2} م² · الحجم: ${s.volume_l} لتر · الطول ${s.length_cm} سم والعرض ${s.width_cm} سم`),
+    kids.push(p(`${SCAN_LABEL_AR}: أقصى العمق ${s.max_depth_cm[1]} سم (± ${e}) · المساحة ${s.area_m2} م² · الحجم ${s.volume_l} لتر · الطول ${s.length_cm} سم والعرض ${s.width_cm} سم`),
       p(`سطح الطريق من ${s.road_points.toLocaleString('en-US')} نقطة، انحرافه ${s.plane_sd_mm} مم؛ ${s.points.toLocaleString('en-US')} نقطة${s.subsampled ? ` (نقطة من كل ${s.subsampled})` : ''}. الملف: ${s.file}.`, 'muted small'),
       p('يُحفظ في سجل الحالة بطريقة «مسح ثلاثي الأبعاد» إلى جانب تقدير راصد من الصورة لا بدلًا منه. طريقة الحساب متحقق منها على سحب نقاط LiDAR (المواصفات).', 'muted small'));
   }
@@ -1005,7 +1009,7 @@ async function renderReview() {
   syncViewButtons(state.viewer.mode);
   $('#legendMax').textContent = legend.hasScale ? `${fmt(legend.maxDepth)} سم` : 'الأعمق';
   $('#legendNote').textContent = isVoid() ? 'شكل توضيحي: عمق التجويف مخفي تحت السطح، فلا مقياس'
-    : depthHidden() ? 'شكل توضيحي: العمق غير قابل للقياس من هذه الصورة، فلا مقياس'
+    : depthHidden() ? 'شكل توضيحي: لا يُقاس العمق من صورة، فلا مقياس'
     : state.metrics?.max_depth_cm?.lowerBound ? 'شكل توضيحي: قاع الحفرة غير ظاهر، فلا مقياس للعمق'
     : r.weakSignal ? 'شكل توضيحي بلا مقياس'
     : legend.contours ? `خطوط العمق كل 1 سم على القيمة الوسطى · الارتفاع مضخّم ×${legend.exaggeration}`
@@ -1032,16 +1036,16 @@ async function renderReview() {
   const rc = state.recalc;
   $('#sevTitle').textContent = sev.reason === 'subsurface_void' ? VOID.ar
     : sev.reason === 'area_only' ? `الخطورة ${bandAr(sev.band)} (${AREA_ONLY_AR}، تقديري)`
-    : sev.reason === 'not_measurable' ? 'الخطورة غير مصنّفة: القياس غير ممكن من هذه الصورة'
+    : sev.reason === 'not_measurable' ? 'الخطورة غير مصنّفة من هذه الصورة'
     : sev.reason === 'weak_depth_signal' ? (rc?.retakeAr ? 'قاع الحفرة غير ظاهر من هذه المسافة' : 'عمق غير واضح، أعد التصوير')
       : !sev.band ? 'الخطورة بانتظار القياس'
         : `الخطورة ${bandAr(sev.band)} (تقديري)`;
   $('#sevNote').textContent = sev.reason === 'subsurface_void'
     ? 'العمق مخفي تحت الأسفلت، فلا يُعرض رقم للعمق ولا الحجم ولا الكلفة. الخطورة عالية على الأقل حتى الفحص الميداني.'
     : sev.reason === 'area_only' || sev.reason === 'not_measurable'
-      ? depthHidden() && lateralHidden() ? `${BOTH_HIDDEN_AR}.` : [depthHidden() ? `${DEPTH_HIDDEN_AR} (${gateWhyAr('depth')}).` : '',
-        lateralHidden() ? `${LATERAL_HIDDEN_AR} (${gateWhyAr('lateral')}).`
-          : 'صُنّفت الخطورة من متوسط القطر ونوع الضرر (حفرة) وفق جدول PAVER على كل صفوف العمق، فالنطاق أوسع.'].filter(Boolean).join(' ')
+      ? `${BOTH_HIDDEN_AR}.` + (sev.reason === 'area_only'
+        ? ' صُنّفت الخطورة تقديرًا من حجم الحفرة الظاهر في الصورة ونوع الضرر (حفرة) وفق جدول PAVER على كل صفوف العمق، دون عرض أي رقم.'
+        : ` ${gateWhyAr('lateral')}.`)
     : sev.reason === 'lower_bound'
       ? `قاع الحفرة غير ظاهر من هذه الزاوية (الحافة القريبة تحجبه)، فالعمق حد أدنى: لا يقل عن ${fmt(m.max_depth_cm.lo, 1)} سم. الطول والعرض مقيسان، والحجم والكلفة بعد معرفة القاع.`
     : sev.reason === 'weak_depth_signal'
@@ -1081,14 +1085,13 @@ async function renderReview() {
     tag.textContent = v?.lowerBound ? 'حد أدنى · قاع الحفرة غير ظاهر'
       : v ? `تقديري · ${confidenceAr(s.confidence)}`
       : sev.reason === 'lower_bound' && ['avg_depth_cm', 'volume_l'].includes(key) ? 'بعد معرفة القاع'
-      : state.gate?.hidden.includes(key) && !isVoid() ? 'غير قابل للقياس من هذه الصورة'
+      : state.gate?.hidden.includes(key) && !isVoid() ? 'يحتاج مسح ثلاثي الأبعاد'
       : isVoid() ? 'مخفي تحت السطح · لا يُقاس من صورة' : r.weakSignal ? 'ثقة منخفضة · لا يُقاس' : 'بانتظار القياس';
     dd.append(num, un);
     div.append(dt, dd, tag);
     return div;
   }));
-  $('#metricsNote').textContent = depthHidden() ? (lateralHidden() ? `${BOTH_HIDDEN_AR}.` : `${DEPTH_HIDDEN_AR}. الطول والعرض والمساحة نطاقات تقديرية من صورة واحدة بلا مرجع.`)
-    : lateralHidden() ? `${LATERAL_HIDDEN_AR}.`
+  $('#metricsNote').textContent = depthHidden() || lateralHidden() ? `${BOTH_HIDDEN_AR}. استورد مسحًا ثلاثيًا أدناه لقياس العمق والمساحة.`
     : m
     ? 'كل قيمة نطاق تقديري من صورة واحدة بلا مرجع: يُحسب من ارتفاع الجوال وزاوية التصوير' + (s.method === 'reference' ? ' (هنا من مرجع المعايرة).' : '، ويضيق كلما توفرت قرائن أكثر.')
     : 'لا قياس بالسنتيمتر لهذه الصورة.';
@@ -1186,9 +1189,10 @@ async function replayAgent() {
   const a = !gated ? rec : {
     ...rec,
     steps: rec.steps.map((st) => (st.tool === 'measure_geometry'
-      ? { ...st, summary_ar: depthHidden() && lateralHidden() ? 'العمق والأبعاد غير قابلة للقياس من هذه الصورة'
-        : depthHidden() ? 'العمق غير قابل للقياس من هذه الصورة' : 'الطول والعرض غير قابلين للقياس من هذه الصورة' }
+      ? { ...st, summary_ar: 'لا يُقاس العمق ولا الأبعاد من صورة · يحتاج مسح ثلاثي الأبعاد' }
       : st)),
+    // the recorded text predates the photo-only rule: a sentence claiming a measurement is replaced, and the meta says so
+    narrative_ar: /قست/.test(rec.narrative_ar || '') ? `حدّدتُ الحفرة، ولم أصنّف خطورتها من هذه الصورة، فتركتُ ذلك للمفتش. ${BOTH_HIDDEN_AR}.` : rec.narrative_ar,
     report: rec.report ? { ...rec.report, defects: (rec.report.defects || []).map((d) => ({
       ...d, measurement_ranges: Object.fromEntries(Object.entries(d.measurement_ranges || {}).filter(([k]) => !state.gate.hidden.includes(k))),
     })) } : rec.report,
@@ -1207,7 +1211,7 @@ async function replayAgent() {
   $('#agentDecision').textContent = a.decision_ar;
   $('#agentText').textContent = a.narrative_ar;
   $('#agentMeta').textContent = `عرض تجريبي: جولة الوكيل مسجّلة مسبقًا (${golden.meta.recorded}) وتُعاد بلا خادم · ${a.steps.length} أدوات`
-    + (gated ? ' · خطوة القياس معروضة بقاعدة المعقولية الحالية' : '');
+    + (gated ? ' · خطوة القياس ونص الوكيل معروضان بقاعدة القياس الحالية (لا عمق ولا أبعاد من صورة)' : '');
   auditNote('agent', a.decision_ar || 'تقرير الوكيل', { source_ar: $('#agentMeta').textContent, recorded: true });
   renderTrail();
   $('#tlSource').textContent = 'بواسطة الوكيل الذكي (تسجيل محفوظ في العرض التجريبي)';

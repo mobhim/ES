@@ -25,7 +25,7 @@ export function localPhases(s, { bandAr, confidenceAr }) {
     { phase: 'measure', state: isVoid || r.weakSignal || lowerBound || gated ? 'attention' : 'done',
       detail: (rc ? `${rc} · ` : '') + (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
         : r.weakSignal ? (s.recalc?.on ? 'لم يظهر منخفض واضح بأي طريقة' : 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر')
-          : gated && !s.gate.depth.shown ? 'العمق غير قابل للقياس من هذه الصورة'
+          : gated && !s.gate.depth.shown ? 'لا يُقاس العمق ولا الأبعاد من صورة'
           : gated ? 'الطول والعرض غير قابلين للقياس من هذه الصورة'
           : lowerBound ? 'العمق حد أدنى: قاع الحفرة غير ظاهر'
             : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}`) },

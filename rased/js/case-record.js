@@ -16,7 +16,7 @@ export const SCHEMA = 'rased.case/1';
 export const STATUS_AR = { open: 'مفتوحة', work_ordered: 'صدر أمر العمل', repaired: 'أُصلحت — بانتظار التحقق', verified: 'تحقق راصد — بانتظار قرار المهندس',
   approved: 'معتمدة', rejected: 'مرفوضة — يُعاد الإصلاح' };
 export const SUGGEST_AR = { accept: 'اقتراح راصد: قبول', review: 'اقتراح راصد: مراجعة ميدانية' };
-export const NOT_MEASURABLE_AR = 'غير قابل للقياس من هذه الصورة';
+export const NOT_MEASURABLE_AR = 'لا يُقاس من صورة — يحتاج مسح ثلاثي الأبعاد';
 /** Policy settings for an engineer to approve (not measured values). */
 export const POLICY = Object.freeze({ kind: 'policy', match_max_m: 25, gps_poor_m: 20, duplicate_m: 8, recurrence_m: 15, depression_score: 0.2, patch_contrast: 0.12 });
 const KEY = 'rased.caserecords.v1', MAX = 300;
