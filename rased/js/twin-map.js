@@ -625,7 +625,7 @@ function causeSection(h) {
 
 const TIER_AR = { high: 'مرتفع', medium: 'متوسط', low: 'منخفض' }, CONF_AR = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
 /** One asset class's priority for a neighbourhood: score and rank first (a ranking tool), then the expected count that
-    sets the order with its 80% interval, tier, hotspot probability, confidence, the observed signals, and missing data. */
+    sets the order with its interval (named by its measured coverage), tier, hotspot probability, confidence, the observed signals, and missing data. */
 function fcBlock(doc, h) {
   const f = doc.byK.get(h.k), title = `${doc.class_ar}: أولوية ${doc.target_ar}`;
   if (!f) return el('div', { class: 'twm-fc-c', 'data-class': doc.class }, el('h4', { class: 'twm-fc-h', text: title }), el('p', { class: 'muted small', text: `${C.NO_DATA_AR}: لا بلاغات ${doc.noun_ar} سابقة لهذا الحي يُبنى عليها توقع.` }));
@@ -635,7 +635,7 @@ function fcBlock(doc, h) {
     el('div', { class: 'twm-fc-kv' },
       el('div', {}, el('b', { class: 'num', text: String(f.score) }), el('span', { text: doc.class === 'road' ? 'درجة أولوية الطريق' : 'درجة الأولوية' })),
       el('div', {}, el('b', { class: 'num', text: fmt(f.pred) }), el('span', { text: `بلاغ ${doc.noun_ar} متوقَّع (يحدد الترتيب)` })),
-      el('div', {}, el('b', { class: 'num', text: C.intervalAr(f) }), el('span', { text: 'نطاق 80%' }))),
+      el('div', {}, el('b', { class: 'num', text: C.intervalAr(f) }), el('span', { text: doc.interval?.short_ar || 'نطاق تقديري' }))),
     el('p', { class: 'twm-fc-line' }, el('span', { class: `twm-tier t-${f.tier}`, text: `الفئة: ${TIER_AR[f.tier]}` }),
       ` الترتيب ${fmt(f.rank)} من ${fmt(doc.hoods)} حيًا · احتمال أن يكون ضمن أعلى 20%: ${Math.round(f.p_hot * 100)}% · الثقة: ${CONF_AR[f.conf]}${f.conf_why.length ? ` (${f.conf_why.join('، ')})` : ''}.`),
     el('p', { class: 'twm-fc-sub', text: 'مؤشرات مرصودة' }),

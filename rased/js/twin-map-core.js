@@ -97,7 +97,7 @@ export function forecastClass(tier) {
   return MODES.forecast.classes.find((c) => c.key === tier) || NONE;
 }
 
-/** Arabic text of an 80% forecast interval, or the honest absence of one. */
+/** Arabic text of a forecast interval (its name and measured coverage come from the forecast file), or the honest absence of one. */
 export function intervalAr(f) {
   return f && f.lo != null && f.hi != null ? `⁦${f.lo}–${f.hi}⁩` : 'لا نطاق: أعداد غير كافية';
 }

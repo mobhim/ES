@@ -76,6 +76,16 @@ test('forecast: the published method is the one the backtest supports, stated ho
   assert.ok(b.prob.brier < b.prob.brier_climatology, 'the probability beats a constant base rate');
   // 2026-Q3's coverage is lower (the road level fell below half of 2026-Q2): it is shown as measured, never hidden
   for (const c of b.interval_coverage) assert.ok(c.coverage > 0.5 && c.coverage <= 1, c.quarter);
+  // the interval is named by its measured coverage on the latest fold: «نطاق 80%» only inside 75–85%, else «نطاق تقديري»
+  for (const doc of [FC, FC.classes.lighting]) {
+    const iv = doc.interval, last = doc.backtest.interval_coverage.at(-1);
+    assert.equal(iv.coverage_latest, last.coverage); assert.equal(iv.quarter, last.quarter);
+    assert.equal(iv.calibrated, last.coverage >= 0.75 && last.coverage <= 0.85);
+    assert.equal(iv.name_ar, iv.calibrated ? 'نطاق 80%' : 'نطاق تقديري');
+    const pc = `${(last.coverage * 100).toFixed(1)}%`;
+    assert.ok(iv.short_ar.includes(pc) && iv.label_ar.includes(pc));
+  }
+  assert.equal(FC.interval.calibrated, false, 'roads covered 56.5% in 2026-Q3: not called 80%');
   assert.ok(FC.limits_ar.some((x) => /ليس عيبًا مؤكدًا/.test(x)) && FC.limits_ar.some((x) => /الحي لا المقطع/.test(x)));
   assert.ok(FC.missing_ar.length >= 4);
 });
@@ -109,6 +119,7 @@ test('side panel: real backtest numbers, the verdict as tested, and an honest em
   assert.ok(h.includes(d.ambiguous_2025_q1_q3.toLocaleString('en-US')));
   assert.match(h, /درجة أولوية الطريق/);
   assert.equal((h.match(/<tr><td><i class="sh-tier/g) || []).length, 10);
+  assert.ok(h.includes(`<th>${FC.interval.short_ar}</th>`) && h.includes(FC.interval.label_ar) && !h.includes('<th>نطاق 80%</th>'));
   assert.match(forecastHtml(null), /لا تتوفر بيانات بعد/);
 });
 

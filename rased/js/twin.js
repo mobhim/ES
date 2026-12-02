@@ -616,12 +616,12 @@ function printReport(a, st, rw, box = $('#twPrint')) {
     sec('حالة الأصل (تقدير من بلاغات راصد)', el('p', { text: c.available ? `${c.pci.join('–')} (${c.band_ar})` : `${E.NO_DATA_AR}: ${c.missing_ar}` }), ev(`الطريقة: ${c.method_ar || '—'}. ${c.source || ''}`)),
     sec('الأهمية', el('p', { text: `${st.importance.score} / 100 (سياسة)` }), ...st.importance.parts.map((x) => ev(`${x.ar}${x.count == null ? '' : `: ${x.count}`} → ${x.value}`)), ev(st.importance.source)),
     sec('الأولوية', el('p', { text: p.available ? `${p.level_ar} (${p.index})` : `${E.NO_DATA_AR}: ${p.missing_ar}` })),
-    sec('بلاغات راصد (موقع حقيقي)', st.reports.length ? el('ul', {}, st.reports.map((r) => el('li', { text: `${r.created_at.slice(0, 10)} · ${r.id} · ${r.damage_class} · ${r.severity || '—'}${r.estimate?.max_depth_cm ? ` · عمق ${r.estimate.max_depth_cm[0]}–${r.estimate.max_depth_cm[2]} سم (تقديري)` : ''}` })))
+    sec('بلاغات راصد (موقع حقيقي)', st.reports.length ? el('ul', {}, st.reports.map((r) => el('li', { text: `${r.created_at.slice(0, 10)} · ${r.id} · ${r.damage_class} · ${r.severity || '—'}` })))
       : el('p', { text: E.NO_DATA_AR })),
     sec('الأسباب المرجّحة', st.root_causes.length ? el('ul', {}, st.root_causes.map((x) => el('li', { text: `${x.ar}: ${x.evidence.map((e) => `${e.source} — ${e.ar}`).join('؛ ')}` }))) : el('p', { text: 'لا دليل بعد.' })),
     sec('البلدية (بيانات مفتوحة)', area.available ? el('p', { text: (area.forecast?.mean != null ? `بلاغات الطرق في أحيائها: ${area.forecast.series.join('، ')} (${area.forecast.quarters.join('، ')}). `
         + `التوقع المنشور ${quarterAr(area.forecast.target)}: نحو ${area.forecast.mean}. ` : `التوقع: ${E.NO_DATA_AR}. `)
-      + (area.hood_forecast?.pred != null ? `حي ${area.hood_forecast.h}: ${area.hood_forecast.pred} (80%: ${area.hood_forecast.lo}–${area.hood_forecast.hi}). ` : '')
+      + (area.hood_forecast?.pred != null ? `حي ${area.hood_forecast.h}: ${area.hood_forecast.pred} (${area.hood_forecast.interval_ar || 'نطاق تقديري'}: ${area.hood_forecast.lo}–${area.hood_forecast.hi}). ` : '')
       + `تصاريح الحفر: ${area.permits?.permits ?? '—'}.` }) : el('p', { text: area.missing_ar }), ev(area.source || '')),
     sec('الطقس ونافذة الإصلاح', el('p', { text: rw.available ? rw.rain_ar : rw.missing_ar }), ev(`${D.index.climate.source}، ${D.index.climate.period.join(' – ')}`)),
     sec('اعتماد المهندس', el('div', { class: 'sign' },
