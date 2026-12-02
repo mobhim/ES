@@ -8,6 +8,7 @@
 //     at neighbourhood level too. They join a segment's history only when a permit carries coordinates.
 // Pure functions; the Python twin is ES-rased backend/rased/caseloop.py segment_history (parity-tested).
 import { POLICY, distM } from './case-record.js';
+import { PENDING_INSPECTOR_AR } from './plausibility.js';
 
 export const EVENT_AR = { case: 'حالة مسجّلة', duplicate: 'بلاغ مكرر للضرر نفسه', work_order: 'أمر عمل', repair: 'إصلاح (صورة بعد)',
   verification: 'مقارنة راصد', decision: 'قرار المهندس', recurrence: 'تكرار بعد الإصلاح' };
@@ -37,7 +38,7 @@ export function segmentTimeline(segmentId, cases, policy = POLICY) {
     const rec = !dup && earlier.find(({ x, d }) => d <= policy.recurrence_m && x.after_photo && day(c.created_at) > (x.repair_date || day(x.after_photo.at)));
     ev.push({ at: c.created_at, kind: rec ? 'recurrence' : dup ? 'duplicate' : 'case', case_id: c.case_id, flag: c.segment.flag,
       of: rec ? rec.x.case_id : dup ? dup.x.case_id : null,
-      ar: `${c.damage.type}${c.damage.severity ? ` · ${c.damage.severity}` : ''} · على بعد ${c.segment.distance_m} م من المحور${c.segment.flag === 'low_accuracy' ? ' · دقة الموقع ضعيفة' : ''}` });
+      ar: `${c.damage.type} · ${c.damage.severity || PENDING_INSPECTOR_AR} · على بعد ${c.segment.distance_m} م من المحور${c.segment.flag === 'low_accuracy' ? ' · دقة الموقع ضعيفة' : ''}` });
     if (c.work_order) ev.push({ at: c.work_order.at, kind: 'work_order', case_id: c.case_id, flag: null, of: null, ar: `${c.work_order.ref || 'بلا رقم'}${c.contractor ? ` · ${c.contractor.name}` : ''}` });
     if (c.after_photo) ev.push({ at: c.after_photo.at, kind: 'repair', case_id: c.case_id, flag: null, of: null, ar: c.repair_date ? `تاريخ الإصلاح ${c.repair_date}` : 'تاريخ الإصلاح غير مسجّل' });
     if (c.verification) ev.push({ at: c.verification.at, kind: 'verification', case_id: c.case_id, flag: c.verification.suggestion, of: null, ar: c.verification.suggestion_ar });

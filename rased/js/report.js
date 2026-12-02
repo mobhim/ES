@@ -2,7 +2,7 @@
 // PLAN.md / the brief), and the report card PNG in the SAHOOD identity.
 import { SEVERITY_SOURCE, TREATMENT } from './rules.js';
 import { demoSource } from './demo.js';
-import { LIMITS, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR } from './plausibility.js';
+import { LIMITS, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, countedSeverityAr } from './plausibility.js';
 import { VOID, IN_PATCH } from './surface.js';
 
 /** Treatment for the report: the void's urgent field check overrides the severity table. */
@@ -203,6 +203,9 @@ export function buildReport(s) {
       severity: sev.severity,
       severity_band: sev.band ? { from: sev.band.from, to: sev.band.to } : null,
       severity_provisional: true,
+      severity_label_ar: PRELIM_SEVERITY_AR,
+      // the severity that counts: the inspector's choice, or null («بانتظار تأكيد المفتش»)
+      inspector_severity: s.inspectorSeverity || null, severity_counted_ar: s.inspectorSeverity ? countedSeverityAr(s.inspectorSeverity) : PENDING_INSPECTOR_AR,
       severity_reason: sev.reason,
       severity_source: SEVERITY_SOURCE,
       treatment: t ? t.code : null,
@@ -280,10 +283,14 @@ export function reportTexts(s) {
   const m = s.metrics || {};
   const reason = s.severity?.reason;
   const depthHidden = !isVoid && !!s.gate && !s.gate.depth.shown;
-  const title = isVoid ? VOID.ar : weak ? 'عمق غير واضح، أعد التصوير'
+  const title0 = isVoid ? VOID.ar : weak ? 'عمق غير واضح، أعد التصوير'
     : reason === 'area_only' ? `الخطورة ${s.bandAr} (${AREA_ONLY_AR})`
     : reason === 'not_measurable' ? 'الخطورة غير مصنّفة: القياس غير ممكن من هذه الصورة'
     : s.bandAr ? `الخطورة ${s.bandAr} (تقديري)` : 'الخطورة بانتظار القياس';
+  // a severity read from the photo is a first estimate the inspector confirms (owner, 2026-12-02)
+  const prelim = !weak && !s.scanMeasure?.found && (isVoid || reason === 'area_only' || !!s.bandAr);
+  const title = prelim ? `${title0} · ${PRELIM_SEVERITY_AR}` : title0;
+  const counted_ar = `الخطورة المعتمدة: ${countedSeverityAr(s.inspectorSeverity)}`;
   const sub0 = isVoid ? 'العمق مخفي تحت الأسفلت، فلا يُقدَّر من صورة: الخطورة عالية حتى الفحص الميداني.'
     : depthHidden && !s.gate.lateral.shown ? BOTH_HIDDEN_AR
     : depthHidden ? DEPTH_HIDDEN_AR
@@ -306,7 +313,7 @@ export function reportTexts(s) {
     : t ? 'لا كلفة ولا كمية خلطة دون عمق مقيس.' : '';
   const photoSource = !s.demo ? 'صورة من جوال المستخدم، حُلّلت على الجهاز.' : `عرض تجريبي · ${demoSource(s.demo).ar}`;
   return {
-    top, title, sub, cells, treatment, costLine, photoSource,
+    top, title, sub, counted_ar, cells, treatment, costLine, photoSource,
     damage_ar: isVoid ? VOID.ar : weak ? 'ضرر سطحي غير واضح' : 'حفرة',
     in_patch: !!s.surface?.inPatch, in_patch_ar: s.surface?.inPatch ? IN_PATCH.ar : '',
     treatment_detail: t?.detail_ar || '', treatment_source: t?.source || '',

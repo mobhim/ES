@@ -14,7 +14,8 @@ import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severi
 import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { measureField } from './case-record.js';
-import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR } from './plausibility.js';
+import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR,
+  PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr } from './plausibility.js';
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes } from './detector.js';
@@ -126,7 +127,7 @@ async function takePhoto(file, demo = null, sensor = null) {
     const k = demo?.size ? p.canvas.width / demo.size.w : 1;
     const scaleBox = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     Object.assign(state, {
-      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null, scanMeasure: null,
+      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null, scanMeasure: null, inspectorSeverity: null,
       photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
       box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, ref: null,
       depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
@@ -330,6 +331,40 @@ async function autoPropose(photo) {
     console.warn('auto proposal failed', e);
     if (state.photo === photo) setTool(state.tool);
   }
+}
+
+// ---------------------------------------------------------------- the inspector's severity (the one that counts)
+const photoSeverityShown = () => !state.scanMeasure?.found && (!!state.severity?.band || state.severity?.reason === 'subsurface_void');
+/** Three buttons under the severity box. A photo severity is a first estimate; this choice is what the case record, the
+    map cases and every statistic count. Nothing chosen = «بانتظار تأكيد المفتش». Locked once the report is saved. */
+function mountInspectorSeverity() {
+  let box = document.getElementById('inspSev');
+  if (!box) {
+    box = document.createElement('fieldset'); box.id = 'inspSev'; box.className = 'insp-sev';
+    const lg = document.createElement('legend'); lg.textContent = 'الخطورة المعتمدة: يختارها المفتش';
+    box.append(lg);
+    for (const k of SEVERITY_CHOICES) {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.sev = k; b.textContent = SEVERITY_AR[k];
+      b.addEventListener('click', () => {
+        if (state.savedChain) return;
+        state.inspectorSeverity = state.inspectorSeverity === k ? null : k;
+        syncInspectorSeverity();
+      });
+      box.append(b);
+    }
+    const st = document.createElement('p'); st.id = 'inspSevState'; st.className = 'muted small';
+    box.append(st);
+    $('#sev').after(box);
+  }
+  syncInspectorSeverity();
+}
+function syncInspectorSeverity() {
+  document.querySelectorAll('#inspSev [data-sev]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.sev === state.inspectorSeverity)); b.disabled = !!state.savedChain;
+  });
+  $('#inspSevState').textContent = state.inspectorSeverity
+    ? `المعتمدة: ${countedSeverityAr(state.inspectorSeverity)}. تقدير الصورة أولي ولا يُحتسب.`
+    : `${PENDING_INSPECTOR_AR}: تقدير الصورة أولي ولا يُحتسب في الحالة ولا في الإحصاءات حتى يختار المفتش.`;
 }
 
 // Trained box detector (js/detector.js): returns [] at once while no weights are installed.
@@ -1052,6 +1087,9 @@ async function renderReview() {
       ? (rc?.retakeAr || 'ثقة منخفضة: لا تُعرض أرقام للعمق ولا تصنيف للخطورة من هذه الصورة.')
       : !sev.band ? 'تظهر الحافة والشكل الآن، والتصنيف بعد القياس.'
         : `فئة مؤقتة من نطاق القياس وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433)، ${confidenceAr(s.confidence)}. يضيق النطاق مع قياس ميل الجوال أو مراجعة المفتش.`;
+  // A severity read from the photo is a first estimate (owner, 2026-12-02): the inspector's choice below is the one that counts.
+  if (photoSeverityShown()) $('#sevTitle').textContent += ` · ${PRELIM_SEVERITY_AR}`;
+  mountInspectorSeverity();
   renderSurface();
 
   // Retake requests from the capture checks. A void's depth is hidden by nature: a weak depth
@@ -1186,7 +1224,7 @@ async function replayAgent() {
   // states centimetres this photo cannot support is shown with the rule's message instead.
   const rec = golden.meta.agent;
   const gated = depthHidden() || lateralHidden();
-  const a = !gated ? rec : {
+  const a0 = !gated ? rec : {
     ...rec,
     steps: rec.steps.map((st) => (st.tool === 'measure_geometry'
       ? { ...st, summary_ar: 'لا يُقاس العمق ولا الأبعاد من صورة · يحتاج مسح ثلاثي الأبعاد' }
@@ -1196,6 +1234,14 @@ async function replayAgent() {
     report: rec.report ? { ...rec.report, defects: (rec.report.defects || []).map((d) => ({
       ...d, measurement_ranges: Object.fromEntries(Object.entries(d.measurement_ranges || {}).filter(([k]) => !state.gate.hidden.includes(k))),
     })) } : rec.report,
+  };
+  // The recording also predates the inspector-severity rule: a severity from the photo is shown as a first estimate.
+  const n0 = a0.narrative_ar || '';
+  const a = {
+    ...a0,
+    steps: a0.steps.map((st) => (st.tool === 'classify_severity' && st.summary_ar && !st.summary_ar.includes(PRELIM_SEVERITY_AR)
+      ? { ...st, summary_ar: `${st.summary_ar} · ${PRELIM_SEVERITY_AR}` } : st)),
+    narrative_ar: /الخطورة/.test(n0) && !n0.includes(PRELIM_SEVERITY_AR) ? `${n0} الخطورة من الصورة ${PRELIM_SEVERITY_AR}.` : a0.narrative_ar,
   };
   const btn = $('#agentRun');
   btn.disabled = true;
@@ -1706,7 +1752,11 @@ async function saveReport() {
   const m = state.metrics, sev = state.severity;
   const top = sev.top || sev.severity || null;
   const rep = {
-    id: state.reportId, lat: loc.lat, lon: loc.lon, severity: top, created_at: state.createdAt,
+    // `severity` is the severity that counts: the inspector's choice, or null («بانتظار تأكيد المفتش»). The photo's
+    // estimate is kept apart, labelled a first estimate, and never counted (owner, 2026-12-02).
+    id: state.reportId, lat: loc.lat, lon: loc.lon, severity: state.inspectorSeverity || null, created_at: state.createdAt,
+    inspector_severity: state.inspectorSeverity || null,
+    photo_severity: top || sev.band ? { top, band: sev.band ? { from: sev.band.from, to: sev.band.to } : null, reason: sev.reason || null, label_ar: PRELIM_SEVERITY_AR } : null,
     demo: !!state.demo, source: 'device', status: 'open',
     title_ar: state.demo ? 'بلاغ تجريبي من هذا الجهاز' : 'بلاغ من هذا الجهاز',
     damage_class: isVoid() ? VOID.code : 'pothole',
@@ -1750,7 +1800,7 @@ async function saveReport() {
   const { saveMyReport, saveCard } = await import('./device-store.js');
   if (!saveMyReport(rep)) { out.textContent = 'تعذّر الحفظ على هذا الجهاز (التخزين غير متاح). نزّل ملف التقرير بدلًا من ذلك.'; return; }
   const chain = await audit.seal(rep.id, [...state.auditEvents,
-    { step: 'submit', at: new Date().toISOString(), detail_ar: `حُفظ البلاغ على هذا الجهاز بموقع GPS${loc.accuracy_m ? ` (دقة نحو ${loc.accuracy_m} م)` : ''}`, data: { lat: loc.lat, lon: loc.lon } }]
+    { step: 'submit', at: new Date().toISOString(), detail_ar: `حُفظ البلاغ على هذا الجهاز بموقع GPS${loc.accuracy_m ? ` (دقة نحو ${loc.accuracy_m} م)` : ''} · الخطورة المعتمدة: ${countedSeverityAr(state.inspectorSeverity)}`, data: { lat: loc.lat, lon: loc.lon, inspector_severity: state.inspectorSeverity || null } }]
     .map((e) => ({ ...e, by: name })));
   audit.store(rep.id, chain);
   state.savedChain = chain; state.auditChain = chain;
@@ -1787,6 +1837,7 @@ async function saveReport() {
     const s = document.createElement('a'); s.href = '#map'; s.textContent = ' · ظهر على خريطة المخاطر في صاهود (بانتظار الاعتماد)'; out.append(s);
   }
   state.saved = rep;
+  syncInspectorSeverity();
   queueSend(rep);
 }
 

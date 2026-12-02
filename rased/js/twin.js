@@ -4,6 +4,7 @@
 // «لا تتوفر بيانات بعد» and what would be needed. Numbers come from js/twin-engine.js, the same
 // engine the agent runs on the server (parity-tested).
 import * as E from './twin-engine.js';
+import { PENDING_INSPECTOR_AR } from './plausibility.js';
 import * as CA from './causes.js';
 import * as SH from './segment-history.js';
 import { loadCases } from './case-record.js';
@@ -326,7 +327,7 @@ export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBo
     ? el('div', {}, el('ol', { class: 'tw-timeline' }, st.flags.map((f) => {
       const r = st.reports.find((x) => x.id === f.report_id);
       return el('li', {}, el('time', { datetime: r.created_at.slice(0, 10), text: r.created_at.slice(0, 10) }),
-        el('span', { text: ` ${r.damage_class === 'subsurface_void' ? 'تجويف' : r.severity ? `خطورة ${r.severity}` : r.damage_class}` }),
+        el('span', { text: ` ${r.damage_class === 'subsurface_void' ? 'تجويف' : r.severity ? `خطورة ${r.severity}` : `${r.damage_class} · ${PENDING_INSPECTOR_AR}`}` }),
         f.flags.map((x) => el('span', { class: `tw-flag f-${x.flag}`, text: x.ar })));
     })))
     : none('يمتلئ ببلاغات راصد بموقع حقيقي على هذا المقطع.'));
@@ -616,7 +617,7 @@ function printReport(a, st, rw, box = $('#twPrint')) {
     sec('حالة الأصل (تقدير من بلاغات راصد)', el('p', { text: c.available ? `${c.pci.join('–')} (${c.band_ar})` : `${E.NO_DATA_AR}: ${c.missing_ar}` }), ev(`الطريقة: ${c.method_ar || '—'}. ${c.source || ''}`)),
     sec('الأهمية', el('p', { text: `${st.importance.score} / 100 (سياسة)` }), ...st.importance.parts.map((x) => ev(`${x.ar}${x.count == null ? '' : `: ${x.count}`} → ${x.value}`)), ev(st.importance.source)),
     sec('الأولوية', el('p', { text: p.available ? `${p.level_ar} (${p.index})` : `${E.NO_DATA_AR}: ${p.missing_ar}` })),
-    sec('بلاغات راصد (موقع حقيقي)', st.reports.length ? el('ul', {}, st.reports.map((r) => el('li', { text: `${r.created_at.slice(0, 10)} · ${r.id} · ${r.damage_class} · ${r.severity || '—'}` })))
+    sec('بلاغات راصد (موقع حقيقي)', st.reports.length ? el('ul', {}, st.reports.map((r) => el('li', { text: `${r.created_at.slice(0, 10)} · ${r.id} · ${r.damage_class} · ${r.severity || PENDING_INSPECTOR_AR}` })))
       : el('p', { text: E.NO_DATA_AR })),
     sec('الأسباب المرجّحة', st.root_causes.length ? el('ul', {}, st.root_causes.map((x) => el('li', { text: `${x.ar}: ${x.evidence.map((e) => `${e.source} — ${e.ar}`).join('؛ ')}` }))) : el('p', { text: 'لا دليل بعد.' })),
     sec('البلدية (بيانات مفتوحة)', area.available ? el('p', { text: (area.forecast?.mean != null ? `بلاغات الطرق في أحيائها: ${area.forecast.series.join('، ')} (${area.forecast.quarters.join('، ')}). `

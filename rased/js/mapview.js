@@ -4,6 +4,7 @@ import { SlippyMap } from './map.js';
 import { mergeReports } from './cases.js';
 import { myReports } from './device-store.js';
 import { SEVERITY_AR } from './rules.js';
+import { PENDING_INSPECTOR_AR } from './plausibility.js';
 import { fmtRange } from './report.js';
 
 export const RADIUS_M = 8;
@@ -27,7 +28,8 @@ export const REPORTS_AR = ['بلاغ واحد', 'بلاغان', 'بلاغات', 
 export const CASES_AR = ['حالة واحدة', 'حالتان', 'حالات', 'حالة'];
 
 export function priorityAr(p) { return p >= 30 ? 'عاجلة' : p >= 20 ? 'مرتفعة' : p >= 10 ? 'متوسطة' : 'منخفضة'; }
-const sevAr = (s) => (s && s !== 'below' ? SEVERITY_AR[s] : 'بلا تصنيف');
+// a case's severity is its reports' counted severity (the inspector's choice); none chosen yet = pending
+const sevAr = (s) => (s && s !== 'below' ? SEVERITY_AR[s] : PENDING_INSPECTOR_AR);
 const dateAr = (iso) => new Date(iso).toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short' });
 
 /** Cases with their reports resolved. */

@@ -41,6 +41,17 @@ export const LATERAL_HIDDEN_AR = 'لا يُقاس الطول ولا العرض �
 export const AREA_ONLY_AR = 'تقدير من الصورة ونوع الضرر، دون أي رقم قياس';
 export const BOTH_HIDDEN_AR = 'لا يُقاس العمق ولا الأبعاد ولا المساحة من صورة — يحتاج مسح ثلاثي الأبعاد للقياس';
 export const SCAN_LABEL_AR = 'من مسح ثلاثي الأبعاد';
+// Severity from a photo is a first estimate (owner, 2026-12-02, after the Al-Ahsa field test: 11 of 11 multi-angle sites
+// got different labels across angles). The severity that counts (case record, map cases, statistics) is the inspector's
+// choice; until then «بانتظار تأكيد المفتش». Same strings in ES-rased backend/rased/plausibility.py.
+export const PRELIM_SEVERITY_AR = 'تقدير أولي — يؤكده المفتش';
+export const PENDING_INSPECTOR_AR = 'بانتظار تأكيد المفتش';
+export const SEVERITY_CHOICES = ['low', 'medium', 'high'];
+const CHOICE_AR = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية' };
+/** The severity that counts: the inspector's choice only; a photo estimate never counts. */
+export const countedSeverity = (rep) => (SEVERITY_CHOICES.includes(rep?.inspector_severity) ? rep.inspector_severity : null);
+/** Arabic for the counted severity, or the pending state. */
+export const countedSeverityAr = (sev) => (CHOICE_AR[sev] ? `${CHOICE_AR[sev]} (اختيار المفتش)` : PENDING_INSPECTOR_AR);
 export const REASON_AR = {
   low_confidence: 'الثقة في المقياس منخفضة',
   implausible: 'النطاق يتجاوز الحد المعقول فيزيائيًا',

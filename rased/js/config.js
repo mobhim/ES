@@ -46,7 +46,9 @@ export const CONFIG = Object.freeze({
   // Box proposal from the whole-photo depth map (js/autobox.js). Off: on the 7 test photos
   // (3 CPRID, 4 Al-Ahsa) it found 0 of 7 potholes (IoU ≥ 0.3), because at whole-photo scale
   // the relative depth model does not show these potholes as depressions. ?autobox=1 turns
-  // it on for testing. The real path is the fine-tuned RF-DETR-Seg above.
+  // it on for testing. The real path is the fine-tuned RF-DETR-Seg above. Al-Ahsa field test (2026-12-02, 86 photos):
+  // it proposed a box on 76 of 86 photos, including 26 of 26 unsorted ones, with no drawn boxes or healthy-road photos to
+  // check it against: a proposal rate, never a detection rate. It stays off.
   AUTO_PROPOSE: false,
 
   // The 3D view exaggerates height so shallow potholes stay readable; the legend says so.
