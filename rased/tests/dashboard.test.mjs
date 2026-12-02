@@ -74,4 +74,19 @@ test('dashboard: forecasts, recommendations, allocation, indicators with a class
   assert.match(road, /ليست نسبة فشل إصلاح/); assert.match(road, /تحتاج سجلات الصيانة/); assert.match(road, /لا تتوفر بيانات بعد/);
   assert.match(road, /قياس الأثر قبل وبعد/); assert.match(road, /فرق الفروق/); assert.match(road, /لا يُدَّعى تحسّن/);
   assert.ok(!/الذكاء الاصطناعي/.test(road));
+  // «مؤشر تكرار البلاغ بعد الإغلاق»: after-closure share beside each neighbourhood's base rate, never repair verification
+  const rc = IND.recurrence_after_closure;
+  assert.ok(road.includes(rc.name_ar) && road.includes(rc.verdict_ar) && road.includes(rc.limit_ar));
+  assert.equal((road.split('id="shRecur"')[1].split('</table>')[0].match(/<tr><td>/g) || []).length, 4);   // 2 classes x 30 / 60 days
+  assert.match(rc.limit_ar, /ليس تحققًا من الإصلاح/);
+  for (const c of Object.values(rc.classes)) for (const x of Object.values(c.windows)) {
+    assert.ok(x.closures > 1000 && x.after_closure > 0 && x.base_rate > 0);
+    assert.equal(x.signal, x.ratio >= rc.policy.min_ratio && x.z >= rc.policy.min_z);
+  }
+  // city-level treatment works beside the 940 reports: descriptive, December 2025 excluded, gaps stated
+  const tr = IND.treatment_city;
+  assert.ok(road.includes('id="shTreatment"') && road.includes(tr.limit_ar) && road.includes(tr.gaps_ar));
+  assert.ok(!('2025-12' in tr.months) && Object.keys(tr.months).length === 11);
+  assert.equal(tr.months['2025-10'].pothole_repair.value, 10758);
+  assert.equal(tr.months['2025-01'].sidewalk_repair.reports, null, 'no sidewalk reports before 2026');
 });

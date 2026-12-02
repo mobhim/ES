@@ -205,6 +205,8 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
     <div class="tw"><table id="shIndWait"><tbody>
       <tr><td><b style="font-weight:500">نسبة اجتياز التحقق (راصد)</b></td><td>${ind.verification.pass_rate == null ? esc(ind.verification.status_ar) : `${pct(ind.verification.pass_rate)} من ${fmt(ind.verification.decided)} حالة`}</td></tr>
       <tr><td><b style="font-weight:500">المؤشرات الأربعة لكل مقاول</b></td><td>${esc(ind.contractor_level.status_ar)}</td></tr></tbody></table></div>
+    ${recurHtml(ind.recurrence_after_closure)}
+    ${treatmentHtml(ind.treatment_city)}
     <details class="sh-more" id="shImpact"><summary>قياس الأثر قبل وبعد: خط الأساس والطريقة</summary>
       <p class="sh-dim">خط الأساس اليوم من بيانات الأمانة المنشورة، قبل أي تطبيق: وسيط إغلاق بلاغ الطرق ${v(ind.classes.roads.closure.median_days)} أيام و90% خلال ${v(ind.classes.roads.closure.p90_days)} يومًا؛ التكرار خلال 30 يومًا من الإغلاق ${pct(ind.classes.roads.repeat.repeat_within_30_days)} على مستوى الحي. لا يُدَّعى تحسّن: لم يُقَس شيء بعد التطبيق.</p>
       <ol class="sh-plain">
@@ -215,6 +217,32 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
         <li>الحكم بفرق الفروق: (التجربة بعد − قبل) − (المقارنة بعد − قبل)، لأن المطر والنمو العام يحركان المجموعتين معًا.</li>
         <li>ربع واحد في حي واحد عيّنة صغيرة: تُنشر الأرقام بأعدادها، ولا تُعمَّم وفورات منها.</li>
       </ol></details>`;
+}
+
+/** «مؤشر تكرار البلاغ بعد الإغلاق» against each neighbourhood's own base rate (indicators-940.json); never repair verification. */
+export function recurHtml(rc) {
+  if (!rc) return '';
+  const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
+  const rows = Object.values(rc.classes).flatMap((c) => Object.entries(c.windows).map(([w, x]) =>
+    `<tr><td>${esc(c.class_ar)}</td><td class="sh-n">${w} يومًا</td><td class="sh-n">${fmt(x.closures)}</td><td class="sh-n">${pct(x.after_closure)}</td><td class="sh-n">${pct(x.base_rate)}</td><td class="sh-n">${x.ratio}</td></tr>`)).join('');
+  return `<h3 class="am-h3" id="shRecurH">${esc(rc.name_ar)}</h3>
+    <p class="sh-dim">${esc(rc.definition_ar)}</p>
+    <div class="tw"><table id="shRecur"><thead><tr><th>الفئة</th><th>المدة</th><th>إغلاقات</th><th>تلاها بلاغ</th><th>المعدل الأساسي للحي</th><th>النسبة</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="sh-verdict" id="shRecurVerdict">${esc(rc.verdict_ar)}</p>
+    <p class="sh-dim">${esc(rc.policy_ar)} ${esc(rc.limit_ar)}</p>`;
+}
+
+/** City-level treatment works beside the city's 940 reports (indicators-940.json `treatment_city`): descriptive only. */
+export function treatmentHtml(tr) {
+  if (!tr) return '';
+  const f = (v) => (v == null ? '—' : fmt(Math.round(v)));
+  const g = (a, k, x) => (a[k] || {})[x];
+  const rows = Object.entries(tr.months).map(([m, a]) => `<tr><td>${esc(m)}</td><td class="sh-n">${f(g(a, 'pothole_repair', 'value'))}</td><td class="sh-n">${f(g(a, 'pothole_repair', 'reports'))}</td>`
+    + `<td class="sh-n">${f(g(a, 'sidewalk_repair', 'value'))}</td><td class="sh-n">${f(g(a, 'sidewalk_repair', 'reports'))}</td><td class="sh-n">${f(g(a, 'pole_repair', 'value'))}</td><td class="sh-n">${f(g(a, 'pole_repair', 'reports'))}</td></tr>`).join('');
+  return `<details class="sh-more" id="shTreatment"><summary>${esc(tr.name_ar)}: الإصلاح المنفّذ شهريًا بجانب بلاغات 940</summary>
+    <p class="sh-dim">${esc(tr.limit_ar)} ${esc(tr.gaps_ar)}</p>
+    <div class="tw"><table><thead><tr><th>الشهر</th><th>حفر الشوارع (م²)</th><th>بلاغات الطرق</th><th>الأرصفة (م طولي)</th><th>بلاغات الأرصفة</th><th>أعمدة الإنارة</th><th>بلاغات الإنارة</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="sh-dim">${esc(tr.note_ar)} المصدر: ${esc(tr.source.publisher)}، «${esc(tr.source.name_ar)}».</p></details>`;
 }
 
 // ---------------------------------------------------------------- overview: the one quarterly chart
@@ -644,7 +672,7 @@ export function fairnessHtml(f) {
  * for the Amanah's maintenance records: no contractor name or figure is ever filled in before they arrive.
  */
 export const PROMISE_STATE_AR = { done: 'منفَّذ', partial: 'منفَّذ جزئيًا', waiting: 'بانتظار البيانات' };
-export function promisesRows(db, fc, ca, al) {
+export function promisesRows(db, fc, ca, al, ind = null) {
   const pc = (x) => `${Math.round(x * 100)}%`;
   const lt = fc.classes.lighting, sw = fc.classes.sidewalk, rb = al.rule_backtest;
   const live = ['road', 'lighting'].map((c) => ['probability', 'surge', 'chronic'].filter((k) => rb[c][k].live).length);
@@ -667,15 +695,17 @@ export function promisesRows(db, fc, ca, al) {
       today: `${fmt(al.total)} تنبيهًا لـ${al.target_ar} من القواعد الحيّة وحدها (${live[0]} للطرق و${live[1]} للإنارة)، لكل منها دقتها المنشورة، مع إجراء وقائي أول خطوة فيه فحص براصد. قاعدة «ارتفاع فوق المعتاد» رُفضت بعد اختبارين ولا تُصدر شيئًا.`,
       waits: 'ملف الربع الرابع 2026 من المنصة الوطنية للبيانات المفتوحة، لتقييم التوقعين المجمَّدين في السجل على الفعلي.' },
     { promise: 'تقييم أداء المقاولين بمؤشرات فعلية', state: 'waiting',
-      today: 'لا مؤشرات مقاول اليوم، ولا أسماء ولا أرقام مقاولين في المنصة. أدوات الحساب جاهزة في قاعدة البيانات وحلقة التحقق في راصد.',
+      // «مؤشر تكرار البلاغ بعد الإغلاق» (owner, 2026-12-02) moves this commitment only when it is a signal; it is stated either way
+      today: 'لا مؤشرات مقاول اليوم، ولا أسماء ولا أرقام مقاولين في المنصة. أدوات الحساب جاهزة في قاعدة البيانات وحلقة التحقق في راصد.'
+        + (ind?.recurrence_after_closure ? ` ${ind.recurrence_after_closure.name_ar} على مستوى الحي: ${ind.recurrence_after_closure.verdict_ar}` : ''),
       waits: 'بانتظار سجلات الصيانة من الأمانة: أمر العمل، والمقاول المنفّذ، وتاريخ الإصلاح، وعودة البلاغ بعده (أمانة الأحساء، إدارة العقود والصيانة).' },
     { promise: 'توصيات استباقية لتحديد الأولويات وتوزيع الموارد', state: 'done',
       today: `لوحة المسؤول: ترتيب الأولوية، وتوصيات مجمّعة حسب البلدية والإجراء (${fmt(al.recommendations_total)} توصية)، وحصص جولات الفحص المقترحة (قاعدة سياسة يعتمدها المسؤول)، ومؤشرات الإغلاق على مستوى البلدية.`,
       waits: 'سجلات الصيانة لقياس أثر كل توصية بعد تنفيذها.' },
   ];
 }
-export function promisesHtml(db, fc, ca, al) {
-  const rows = promisesRows(db, fc, ca, al);
+export function promisesHtml(db, fc, ca, al, ind = null) {
+  const rows = promisesRows(db, fc, ca, al, ind);
   const n = (s) => rows.filter((r) => r.state === s).length;
   return `<h2>وعدنا، نفّذنا، ننتظر بيانات</h2>
     <p class="sub">كل التزام في نص المشاركة مقابل ما يعمل اليوم: ${n('done')} منفَّذ، و${n('partial')} منفَّذ جزئيًا، و${n('waiting')} بانتظار البيانات. ما ينتظر بيانات مكتوب معه نوعها والجهة التي تملكها.</p>
@@ -786,8 +816,8 @@ function about() {
   const promises = mk('shPromises', '<p class="sub">جارٍ تحميل جدول الالتزامات…</p>');
   track.before(promises);
   const real = (f) => loadJSON(new URL(`../../data/real/${f}`, import.meta.url).href);
-  Promise.all(['central-db.json', 'forecast-940.json', 'causes-940.json', 'alerts-940.json'].map(real))
-    .then(([db, fc, ca, al]) => { promises.innerHTML = promisesHtml(db, fc, ca, al); })
+  Promise.all(['central-db.json', 'forecast-940.json', 'causes-940.json', 'alerts-940.json', 'indicators-940.json'].map(real))
+    .then(([db, fc, ca, al, ind]) => { promises.innerHTML = promisesHtml(db, fc, ca, al, ind); })
     .catch(() => drop(promises));
   const base = mk('shBaseline', '<p class="sub">جارٍ تحميل زمن الإغلاق…</p>');
   track.after(base);
