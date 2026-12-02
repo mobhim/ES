@@ -1,6 +1,11 @@
-// Measurement plausibility gate (Python port: ES-rased backend/rased/plausibility.py; parity-tested).
+// Measurement gate (Python port: ES-rased backend/rased/plausibility.py; parity-tested).
 //
-// A number is shown only when the photo can support it. Two checks per measurement family:
+// Photo-only evidence never shows a number (owner, 2026-12-02): depth, length, width, area and volume from a photo are
+// not a measurement (PothRGBD benchmark, docs/bench: median depth error larger than the median pothole). Every one of
+// those fields is removed from `metrics`, so it can never be displayed, saved or quoted; the message is «يحتاج مسح ثلاثي
+// الأبعاد للقياس». Depth and area come only from a 3D scan (js/scan3d.js, labelled «من مسح ثلاثي الأبعاد»).
+// The two checks below are kept INTERNALLY (`plausible`): when the size seen in the photo passes them, a severity band is
+// still given from that size and the visual class («تقدير من الصورة»), with no number shown.
 //  1. scale confidence (js/scale.js scaleConfidence: 0.7 / 0.5 / 0.3 / 0.15 by how wide the
 //     camera-distance range is, halved when cues disagree, 0.15 on a shallow view);
 //  2. a physical plausibility cap on the upper end of the range.
@@ -31,13 +36,15 @@ export const LIMITS = {
   },
 };
 
-export const DEPTH_HIDDEN_AR = 'العمق غير قابل للقياس من هذه الصورة — يحتاج صورة بالجوال مع قراءة الميل';
-export const LATERAL_HIDDEN_AR = 'الطول والعرض والمساحة غير قابلة للقياس من هذه الصورة — يحتاج صورة بالجوال مع قراءة الميل';
-export const AREA_ONLY_AR = 'من المساحة ونوع الضرر فقط، دون عمق';
-export const BOTH_HIDDEN_AR = 'العمق والأبعاد غير قابلة للقياس من هذه الصورة — يحتاج صورة بالجوال مع قراءة الميل';
+export const DEPTH_HIDDEN_AR = 'لا يُقاس العمق من صورة — يحتاج مسح ثلاثي الأبعاد للقياس';
+export const LATERAL_HIDDEN_AR = 'لا يُقاس الطول ولا العرض ولا المساحة من صورة — يحتاج مسح ثلاثي الأبعاد للقياس';
+export const AREA_ONLY_AR = 'تقدير من الصورة ونوع الضرر، دون أي رقم قياس';
+export const BOTH_HIDDEN_AR = 'لا يُقاس العمق ولا الأبعاد ولا المساحة من صورة — يحتاج مسح ثلاثي الأبعاد للقياس';
+export const SCAN_LABEL_AR = 'من مسح ثلاثي الأبعاد';
 export const REASON_AR = {
   low_confidence: 'الثقة في المقياس منخفضة',
   implausible: 'النطاق يتجاوز الحد المعقول فيزيائيًا',
+  photo_only: 'صورة فقط: العمق والأبعاد من الصورة ليست قياسًا (اختبار PothRGBD)',
 };
 
 /** Upper end of the depth range (a lower bound counts by its value). */
@@ -48,14 +55,15 @@ function depthTop(m) {
 }
 
 /**
- * Hide what the photo cannot support.
+ * Photo-only evidence: nothing is shown. `plausible` keeps the internal checks for the severity band only.
  * @param {object|null} m metric ranges (js/scale.js metricRanges, maybe a lower bound)
  * @param {number} confidence scale confidence
- * @returns {{metrics: object|null, depth: {shown: boolean, reason: string|null, top_cm: number|null},
- *   lateral: {shown: boolean, reason: string|null, top_cm: number|null}, hidden: string[]}}
+ * @returns {{metrics: object|null, depth: {shown: false, plausible: boolean, reason: string, top_cm: number|null},
+ *   lateral: {shown: false, plausible: boolean, reason: string, top_cm: number|null}, hidden: string[],
+ *   severity_metrics: {length_cm, width_cm}|null}}
  */
 export function gateMetrics(m, confidence) {
-  if (!m) return { metrics: m, depth: { shown: true, reason: null, top_cm: null }, lateral: { shown: true, reason: null, top_cm: null }, hidden: [] };
+  if (!m) return { metrics: m, depth: { shown: false, plausible: false, reason: 'photo_only', top_cm: null }, lateral: { shown: false, plausible: false, reason: 'photo_only', top_cm: null }, hidden: [], severity_metrics: null };
   const dTop = depthTop(m);
   const lTop = m.length_cm && m.width_cm ? Math.max(m.length_cm.hi, m.width_cm.hi) : null;
   const dReason = !(confidence >= LIMITS.depth.minConfidence) ? 'low_confidence'
@@ -64,13 +72,14 @@ export function gateMetrics(m, confidence) {
     : lTop != null && lTop > LIMITS.lateral.capCm ? 'implausible' : null;
   const out = { ...m };
   const hidden = new Set();
-  if (dReason) for (const k of LIMITS.depth.fields) { if (k in out) hidden.add(k); delete out[k]; }
-  if (lReason) for (const k of LIMITS.lateral.fields) { if (k in out) hidden.add(k); delete out[k]; }
+  for (const k of [...LIMITS.depth.fields, ...LIMITS.lateral.fields]) { if (k in out) hidden.add(k); delete out[k]; }
   return {
     metrics: out,
-    depth: { shown: !dReason, reason: dReason, top_cm: dTop },
-    lateral: { shown: !lReason, reason: lReason, top_cm: lTop },
+    depth: { shown: false, plausible: !dReason, reason: dReason || 'photo_only', top_cm: dTop },
+    lateral: { shown: false, plausible: !lReason, reason: lReason || 'photo_only', top_cm: lTop },
     hidden: [...hidden].sort(),
+    // internal only: the size behind the severity band; never displayed, saved or sent
+    severity_metrics: !lReason && m.length_cm && m.width_cm ? { length_cm: m.length_cm, width_cm: m.width_cm } : null,
   };
 }
 
