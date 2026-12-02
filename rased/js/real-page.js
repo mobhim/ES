@@ -730,8 +730,11 @@ const qAr = (q) => `${Q_AR[q.slice(5)]} ${q.slice(0, 4)}`;
  * scripts/real940/closure_time.py from the ORIGINAL 940 CSVs: only the complete quarters whose closure dates show no
  * day/month swap. No time-saved claim: nothing has been measured against it yet.
  */
-export function baselineHtml(ct) {
+export function baselineHtml(ct, sat = null) {
   const b = ct.baseline, n = Math.round(b.median);
+  // One sentence from the national Balady complaint files (data/real/satisfaction-closure.json, ES-rased
+  // scripts/complaints/satisfaction_closure.py): satisfaction against closure time, an association, with its source.
+  const satAr = sat?.headline_ar ? `<p class="sh-dim" id="shSatClosure">${esc(sat.headline_ar)} (${esc(sat.source_short_ar || '')})</p>` : '';
   const swapQ = Object.entries(b.excluded_quarters).filter(([, why]) => why === 'swap').map(([q]) => qAr(q));
   const incQ = Object.entries(b.excluded_quarters).filter(([, why]) => why === 'incomplete').map(([q]) => qAr(q));
   return `<h2>زمن إغلاق بلاغ الطرق اليوم: الوسيط ${fmt(n)} ${daysAr(n)}</h2>
@@ -739,6 +742,7 @@ export function baselineHtml(ct) {
     <div class="kv"><div><b>${fmt(b.median)}</b>الوسيط (يوم)</div><div><b>${fmt(b.p75)}</b>يُغلق 75% خلالها (يوم)</div><div><b>${fmt(b.p90)}</b>يُغلق 90% خلالها (يوم)</div></div>
     <div class="tw"><table><thead><tr><th>البلدية</th><th>بلاغات</th><th>الوسيط</th><th>75%</th><th>90%</th></tr></thead><tbody>${Object.entries(b.by_municipality).map(([m, v]) =>
       `<tr><td>${esc(m)}</td><td class="sh-n">${fmt(v.n)}</td><td class="sh-n">${fmt(v.median)}</td><td class="sh-n">${fmt(v.p75)}</td><td class="sh-n">${fmt(v.p90)}</td></tr>`).join('')}</tbody></table></div>
+    ${satAr}
     <p class="am-cite">استُبعدت ${swapQ.join(' و')}: في ملفاتها الأصلية ${fmt(b.swapped_closures_in_excluded)} تاريخ إغلاق قبل تاريخ الإنشاء، وكلها يصح بتبديل اليوم والشهر، فلا يُوثق بتواريخ إغلاقها. واستُبعد ${incQ.join(' و')} لأن ملفه ناقص. البلاغات التي لم تُغلق عند النشر (${fmt(b.open_at_publication_excluded)}) ليست في الحساب، فقد يكون الزمن الحقيقي أطول قليلًا. إغلاق البلاغ في النظام لا يعني بالضرورة إتمام الإصلاح، ولا أرقام لوقت موفَّر قبل قياسه. ${esc(ct.source_ar)}.</p>`;
 }
 
@@ -831,8 +835,9 @@ function about() {
   const base = mk('shBaseline', '<p class="sub">جارٍ تحميل زمن الإغلاق…</p>');
   track.after(base);
   base.after(today);
-  loadJSON(new URL('../../data/real/closure-time-940.json', import.meta.url).href)
-    .then((ct) => { base.innerHTML = baselineHtml(ct); })
+  Promise.all([loadJSON(new URL('../../data/real/closure-time-940.json', import.meta.url).href),
+    loadJSON(new URL('../../data/real/satisfaction-closure.json', import.meta.url).href).catch(() => null)])
+    .then(([ct, sat]) => { base.innerHTML = baselineHtml(ct, sat); })
     .catch(() => drop(base));
   (goalsSec || today).after(gov);
   (pilotSec || gov).after(quality);
