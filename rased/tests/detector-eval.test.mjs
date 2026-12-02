@@ -25,4 +25,9 @@ test('evaluated result: mAP, per-class precision and recall, model hash, decisio
   const h = detectorEvalHtml(ev);
   for (const s of ['mAP@0.5 50%', '75%', '55%', 'a'.repeat(64), 'حفرة', 'ويبقى تأكيد النوع للمفتّش']) assert.ok(h.includes(s), s);
   assert.match(detectorEvalHtml({ ...ev, decision: { wire: false, suggest_classes: [], why_ar: 'دون الحد' } }), /لا يُوصل بالراصد: دون الحد/);
+  assert.ok(!h.includes('detectorEvalNote'), 'no note on the exact test list');
+  // a partial test list (at most 1% missing, every missing file named): the count is stated next to the metrics
+  const note = 'تقييم على 2,985 من 2,992 صورة اختبار (7 صور اختلف محتواها في نسخة المصدر)';
+  const hp = detectorEvalHtml({ ...ev, split_status: 'frozen_partial_2985_of_2992', eval_note_ar: note });
+  assert.ok(hp.includes(note) && hp.indexOf(note) < hp.indexOf('<table'), 'the note sits with the metrics');
 });
