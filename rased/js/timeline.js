@@ -1,7 +1,7 @@
 // The analysis timeline «فحص الصورة ← كشف ← قياس ← تقرير», for the on-device run and for
 // the agent's run. Each phase shows its state and one line from the step that produced it.
 
-import { PRELIM_SEVERITY_AR } from './plausibility.js';
+import { PRELIM_SEVERITY_AR, NEEDS_SCAN_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_TOOLS, SCAN_SEVERITY_AR, SCAN_LABEL_AR, shownSeverity } from './plausibility.js';
 
 export const PHASES = [['quality', 'فحص الصورة'], ['detect', 'كشف'], ['measure', 'قياس'], ['report', 'تقرير']];
 const STATE_AR = { done: 'تم', attention: 'يحتاج انتباه', skipped: 'لم يُنفَّذ', pending: 'قيد التنفيذ' };
@@ -14,6 +14,8 @@ export function localPhases(s, { bandAr, confidenceAr }) {
   const isVoid = s.surfaceInfo?.cls === 'subsurface_void', patch = s.surface?.inPatch ? ' · داخل ترقيع سابق' : '';
   const bad = isVoid ? qBad.filter((c) => c.id !== 'view_angle') : qBad;
   const lowerBound = !!m?.max_depth_cm?.lowerBound;
+  // a pothole measured on an imported 3D scan: the measure and severity steps follow the scan (never for a void)
+  const sev = shownSeverity(s), scanOn = !isVoid && (sev.reason === 'scan' || sev.reason === 'scan_unclassified');
   const gated = !isVoid && !!s.gate && s.gate.hidden.length > 0;
   // «إعادة الحساب: تكبير ← تصحيح المنظور ← مقارنة» — the steps that actually ran, and the winner.
   const R = s.recalc;
@@ -24,28 +26,49 @@ export function localPhases(s, { bandAr, confidenceAr }) {
   return [
     { phase: 'quality', state: bad.length ? 'attention' : 'done', detail: bad.length ? bad[0].warn_ar.split('.')[0] : 'الإضاءة والوضوح والتأطير مقبولة' },
     { phase: 'detect', state: 'done', detail: (isVoid ? 'تجويف تحت السطح · ' : '') + BOX_SOURCE_AR[s.boxSource || 'user'] + patch },
-    { phase: 'measure', state: isVoid || r.weakSignal || lowerBound || gated ? 'attention' : 'done',
-      detail: (rc ? `${rc} · ` : '') + (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
+    { phase: 'measure', state: scanOn ? 'done' : isVoid || r.weakSignal || lowerBound || gated ? 'attention' : 'done',
+      detail: scanOn ? `${SCAN_LABEL_AR}: أقصى عمق ${s.scanMeasure.max_depth_cm[1]} سم` : (rc ? `${rc} · ` : '') + (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
         : r.weakSignal ? (s.recalc?.on ? 'لم يظهر منخفض واضح بأي طريقة' : 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر')
           : gated && !s.gate.depth.shown ? 'لا يُقاس العمق ولا الأبعاد من صورة'
           : gated ? 'الطول والعرض غير قابلين للقياس من هذه الصورة'
           : lowerBound ? 'العمق حد أدنى: قاع الحفرة غير ظاهر'
             : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}`) },
-    { phase: 'report', state: s.severity.band ? 'done' : 'attention',
+    { phase: 'report', state: sev.band ? 'done' : 'attention',
       detail: isVoid ? `عالية: فحص ميداني عاجل · ${PRELIM_SEVERITY_AR}`
+        : scanOn ? (sev.band ? `${bandAr(sev.band)} (${SCAN_LABEL_AR}) · ${SCAN_SEVERITY_AR}` : 'بلا تصنيف من المسح')
         : s.severity.band ? `${bandAr(s.severity.band)} (${s.severity.reason === 'area_only' ? 'من المساحة ونوع الضرر فقط' : 'تقديري'}) · ${PRELIM_SEVERITY_AR}` : m ? 'بلا تصنيف' : 'أعد التصوير' },
   ];
 }
 
-/** Phases from the agent's response: the summary of the last step in each phase. */
+/**
+ * The agent's response as the trace shows it. The two measuring tools (estimate_depth, measure_geometry) run only on
+ * an imported 3D scan. With a photo only they are never listed as run: a server or a recording older than that rule may
+ * still list them, so they are taken out here, and the response says they were skipped and why.
+ */
+export function normalizeAgent(resp) {
+  if (!resp || resp.evidence === 'scan') return resp;
+  const steps = (resp.steps || []).filter((st) => !SCAN_TOOLS.includes(st.tool));
+  const skipped = resp.skipped_tools?.length ? resp.skipped_tools
+    : [{ tools: [...SCAN_TOOLS], phase: 'measure', name_ar: SCAN_TOOL_PHOTO_ONLY_AR, reason_ar: NEEDS_SCAN_AR }];
+  const phases = (resp.phases || []).map((p) => (steps.some((st) => st.phase === p.phase) ? p
+    : { ...p, state: 'skipped', tools: [] }));
+  return { ...resp, evidence: 'photo', steps, phases, skipped_tools: skipped };
+}
+
+/** Phases from the agent's response: the summary of the last step in each phase, and the tools under their shown names. */
 export function agentPhases(resp) {
   return PHASES.map(([id]) => {
     const ph = resp.phases.find((p) => p.phase === id) || { state: 'skipped' };
     const steps = resp.steps.filter((st) => st.phase === id);
     const last = steps.find((st) => st.attention) || steps[steps.length - 1];
     const isVoid = resp.report?.defects?.[0]?.type === 'subsurface_void';
+    // tools that are not available for this evidence: the measuring tools on a photo
+    const sk = steps.length ? null : (resp.skipped_tools || []).find((k) => k.phase === id);
+    if (sk) {
+      return { phase: id, state: 'skipped', detail: isVoid ? `لا قياس: عمق التجويف مخفي تحت السطح · ${sk.reason_ar}` : sk.reason_ar, tools: [sk.name_ar] };
+    }
     const skipped = id === 'measure' && isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح' : 'لم يُنفَّذ: قرّر الوكيل التوقف قبله';
-    return { phase: id, state: ph.state, detail: last ? last.summary_ar : skipped, tools: steps.map((st) => st.tool) };
+    return { phase: id, state: ph.state, detail: last ? last.summary_ar : skipped, tools: [...new Set(steps.map((st) => st.tool_ar || st.tool))] };
   });
 }
 
@@ -62,7 +85,8 @@ export function renderTimeline(ol, phases, { pending = false } = {}) {
     const d = document.createElement('p'); d.className = 'tl-detail'; d.textContent = p.detail || '';
     li.append(head, d);
     if (p.tools?.length) {
-      const t = document.createElement('p'); t.className = 'tl-tools'; t.dir = 'ltr'; t.textContent = p.tools.join(' · ');
+      const t = document.createElement('p'); t.className = 'tl-tools'; t.textContent = p.tools.join(' · ');
+      t.dir = /[؀-ۿ]/.test(t.textContent) ? 'rtl' : 'ltr';   // tool names are Latin, the measuring tools' shown name is Arabic
       li.append(t);
     }
     return li;

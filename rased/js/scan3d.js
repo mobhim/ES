@@ -7,8 +7,30 @@
 //             spacing; the largest 8-connected group of cells; nothing smaller than 100 cm² counts;
 //   numbers   max depth = 99th percentile of its points' depths, ± 2 road SD; area = cells; volume = sum of each cell's
 //             mean depth x cell area; length and width along the footprint's principal axes.
+// Imported scans (owner, 2026-12-02): depth is measured against the LOCAL pavement, not the whole scan. A road is
+// cambered and a scan's edges are noisy, so one plane through 2-3 m of road is not the surface the pothole sits in.
+//   ring      once the pothole is found on the whole-scan plane, a ring of pavement around it is taken: from
+//             max(25 cm, 1.25 x the pothole's half length) to 35 cm further out, measured from its centre; the road plane
+//             is refitted on the ring alone (same robust fit) and the pothole is found and measured again against it,
+//             inside the ring's outer circle; repeated until the centre settles (at most 3 times). The result says so
+//             (`reference: 'local_ring'`, the ring's radii, points and scatter). When the ring is not there (the pothole
+//             at the edge of the scan, a small patch), the whole-scan plane stays (`reference: 'whole_scan'`).
+//             The largest depression below the whole-scan plane is not always the pothole: the low side of a
+//             cambered road and a scan's noisy edge are larger. So when the largest has no ring around it, or is no
+//             pothole against its own ring, the next largest (up to 5, each 100 cm² or more) are tried in order.
+//   gate      `gate: true` (the page): a depth is reported only when the scan can carry it (owner, 2026-12-02):
+//             (a) the residual standard deviation of every point of the measuring ring about the ring's own plane
+//             (plain, not the robust scatter the threshold uses) is at most 10 mm, and (b) the pothole's max
+//             depth, taken against each of four rings of different sizes (inner 1.1 / 1.25 / 1.4 / 1.55 x its half
+//             length, never under 25 cm; 30 / 35 / 40 / 45 cm wide), is there for at least three of them and moves by
+//             at most 10 mm between them. Otherwise the result is `rejected` and carries no number at all.
+//   up        `up: 'auto'` (the page): the vertical axis is the one the road's normal lies along, +Y for Scaniverse /
+//             ARKit exports (metres, gravity up), +Z for Z-up exports. A cloud in a sensor's frame (RSRD: the road's
+//             normal along Z, pointing at the sensor) gives its own direction, as before.
 
-export const SCAN_RULES = { trims: 6, k_mad: 2.5, min_tau_m: 0.010, k_tau: 3, cell_factor: 1.5, min_cell_m: 0.005, min_area_m2: 0.01, p_max: 0.99 };
+export const SCAN_RULES = { trims: 6, k_mad: 2.5, min_tau_m: 0.010, k_tau: 3, cell_factor: 1.5, min_cell_m: 0.005, min_area_m2: 0.01, p_max: 0.99,
+  ring_inner_factor: 1.25, ring_inner_min_m: 0.25, ring_width_m: 0.35, ring_min_points: 200, ring_sectors: 12, ring_min_sectors: 9, ring_iters: 3, ring_candidates: 5,
+  gate_ring_sd_m: 0.010, gate_depth_spread_m: 0.010, gate_min_rings: 3, gate_rings: [[1.1, 0.30], [1.25, 0.35], [1.4, 0.40], [1.55, 0.45]] };
 
 /** Parse a PLY (ascii or binary_little_endian / big_endian) or OBJ file into a flat Float64Array [x0,y0,z0,x1,...] (vertices only). */
 export function parseScan(buf, name = '') {
@@ -143,15 +165,24 @@ export function roadPlane(P, { up = [0, 1, 0], R = SCAN_RULES } = {}) {
     idx = keep.length >= 10 ? keep : idx;
   }
   pl = fitPlane(P, idx);
-  let n = pl.n;
-  const toward = up === 'origin' ? pl.c.map((x) => -x) : up;
+  let n = pl.n, upAxis = null;
+  let toward = up === 'origin' ? pl.c.map((x) => -x) : up;
+  if (up === 'auto') {      // the vertical axis is the one the road's normal lies along; gravity-aligned exports point it up
+    const a = n.map(Math.abs), k = a.indexOf(Math.max(...a));
+    upAxis = 'xyz'[k]; toward = [0, 0, 0]; toward[k] = 1;
+  }
   if (n[0] * toward[0] + n[1] * toward[1] + n[2] * toward[2] < 0) n = n.map((x) => -x);
   const depth = new Float64Array(N), r0 = [];
   for (let i = 0; i < N; i++) depth[i] = -((P[3 * i] - pl.c[0]) * n[0] + (P[3 * i + 1] - pl.c[1]) * n[1] + (P[3 * i + 2] - pl.c[2]) * n[2]);
   for (const i of idx) r0.push(depth[i]);
   const m0 = median(r0);
   sd = 1.4826 * median(r0.map((x) => Math.abs(x - m0))) + 1e-9;
-  return { c: pl.c, n, sd, depth, inliers: idx.length };
+  return { c: pl.c, n, sd, depth, inliers: idx.length, up_axis: upAxis };
+}
+
+/** Which axis is «up» in a scan, from the road plane alone: 'x', 'y' or 'z' (Scaniverse / ARKit exports: 'y'). */
+export function detectUpAxis(P, R = SCAN_RULES) {
+  return roadPlane(P, { up: 'auto', R }).up_axis;
 }
 
 /** Depths below a given plane {c, n, sd} (used by the validation's label-based reference). */
@@ -186,22 +217,23 @@ function planeGrid(P, pl, R) {
   return { u, v, cell, nx, ci, spacing };
 }
 
-/** The pothole in a scan: max depth, area, volume, length and width; or found = false. */
-export function measureScan(P, { up = [0, 1, 0], R = SCAN_RULES, labels = null, plane = null } = {}) {
-  const pl = plane ? planeDepths(P, plane) : roadPlane(P, { up, R });
-  const g = planeGrid(P, pl, R);
-  const N = P.length / 3;
-  const tau = Math.max(R.min_tau_m, R.k_tau * pl.sd);
+/**
+ * The 8-connected groups of grid cells whose points lie deeper than the threshold below the given surface (or carry the
+ * label), and the numbers of the largest. `inside`: an optional mask of the points that may take part. `alt`: the next
+ * largest groups (each min_area_m2 or more, at most ring_candidates - 1), with their numbers.
+ */
+function segment(g, depth, sd, R, N, labels, inside) {
+  const tau = Math.max(R.min_tau_m, R.k_tau * sd);
   const cand = new Map();                       // cell -> [point indices]
   for (let i = 0; i < N; i++) {
-    const take = labels ? labels[i] === 1 : pl.depth[i] > tau;
+    if (inside && !inside[i]) continue;
+    const take = labels ? labels[i] === 1 : depth[i] > tau;
     if (!take) continue;
     const k = g.ci[i];
     if (!cand.has(k)) cand.set(k, []);
     cand.get(k).push(i);
   }
-  // largest 8-connected group of candidate cells
-  const seen = new Set(); let best = [];
+  const seen = new Set(), comps = [];
   for (const k of cand.keys()) {
     if (seen.has(k)) continue;
     const comp = [], st = [k]; seen.add(k);
@@ -215,32 +247,149 @@ export function measureScan(P, { up = [0, 1, 0], R = SCAN_RULES, labels = null, 
         if (cand.has(q) && !seen.has(q)) { seen.add(q); st.push(q); }
       }
     }
-    if (comp.length > best.length) best = comp;
+    comps.push(comp);
   }
-  const cellA = g.cell * g.cell, area = best.length * cellA;
-  const base = { method: 'scan3d', rules: R, plane_sd_mm: +(pl.sd * 1000).toFixed(2), tau_mm: +(tau * 1000).toFixed(1), cell_cm: +(g.cell * 100).toFixed(2),
-    spacing_cm: +(g.spacing * 100).toFixed(2), points: N, road_points: pl.inliers };
-  if (!best.length || area < R.min_area_m2) return { ...base, found: false, area_m2: +area.toFixed(4) };
-  const pts = [], du = [], dv = []; let vol = 0;
-  for (const c of best) {
-    const ids = cand.get(c); let s = 0;
-    for (const i of ids) { pts.push(pl.depth[i]); s += Math.max(0, pl.depth[i]); du.push(g.u[i]); dv.push(g.v[i]); }
-    vol += (s / ids.length) * cellA;
+  comps.sort((p, q) => q.length - p.length);    // largest first; equal sizes keep the order they were met in
+  const cellA = g.cell * g.cell;
+  const describe = (best) => {
+    const area = best.length * cellA;
+    if (!best.length || area < R.min_area_m2) return { found: false, tau, area };
+    const pts = [], du = [], dv = []; let vol = 0;
+    for (const c of best) {
+      const ids = cand.get(c); let s = 0;
+      for (const i of ids) { pts.push(depth[i]); s += Math.max(0, depth[i]); du.push(g.u[i]); dv.push(g.v[i]); }
+      vol += (s / ids.length) * cellA;
+    }
+    // footprint extent along its principal axes (2x2 covariance of the points' plane coordinates)
+    const mu = du.reduce((p, q) => p + q, 0) / du.length, mv = dv.reduce((p, q) => p + q, 0) / dv.length;
+    let suu = 0, suv = 0, svv = 0;
+    for (let i = 0; i < du.length; i++) { const p = du[i] - mu, q = dv[i] - mv; suu += p * p; suv += p * q; svv += q * q; }
+    const ang = 0.5 * Math.atan2(2 * suv, suu - svv), ca = Math.cos(ang), sa = Math.sin(ang);
+    let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+    for (let i = 0; i < du.length; i++) {
+      const p = (du[i] - mu) * ca + (dv[i] - mv) * sa, q = -(du[i] - mu) * sa + (dv[i] - mv) * ca;
+      if (p < p0) p0 = p; if (p > p1) p1 = p; if (q < q0) q0 = q; if (q > q1) q1 = q;
+    }
+    const length = Math.max(p1 - p0, q1 - q0) + g.cell, width = Math.min(p1 - p0, q1 - q0) + g.cell;
+    return { found: true, tau, area, vol, dmax: quantile(pts, R.p_max), length, width, cu: mu, cv: mv, half: length / 2, cells: best, cand, npts: pts.length };
+  };
+  const first = describe(comps[0] || []);
+  first.alt = first.found ? comps.slice(1, R.ring_candidates).filter((c) => c.length * cellA >= R.min_area_m2).map(describe) : [];
+  return first;
+}
+
+/**
+ * The pavement between two radii around a centre on the scan's plane, and the road plane fitted on it alone (same robust
+ * fit). `sd`: the robust scatter of the ring's road points about that plane; `rms`: the plain scatter of every ring point.
+ * Null when the ring is not there: too few points, or the scan does not surround the centre.
+ */
+function ringPlane(P, g, cu, cv, rIn, rOut, nUp, R) {
+  const N = P.length / 3, idx = [], inside = new Uint8Array(N), sect = new Int32Array(R.ring_sectors);
+  for (let i = 0; i < N; i++) {
+    const a = g.u[i] - cu, b = g.v[i] - cv, r = Math.hypot(a, b);
+    if (r > rOut) continue;
+    inside[i] = 1;
+    if (r > rIn) { idx.push(i); sect[Math.min(R.ring_sectors - 1, Math.floor(((Math.atan2(b, a) + Math.PI) / (2 * Math.PI)) * R.ring_sectors))]++; }
   }
-  // footprint extent along its principal axes (2x2 covariance of the points' plane coordinates)
-  const mu = du.reduce((a, b) => a + b, 0) / du.length, mv = dv.reduce((a, b) => a + b, 0) / dv.length;
-  let suu = 0, suv = 0, svv = 0;
-  for (let i = 0; i < du.length; i++) { const a = du[i] - mu, b = dv[i] - mv; suu += a * a; suv += a * b; svv += b * b; }
-  const ang = 0.5 * Math.atan2(2 * suv, suu - svv), ca = Math.cos(ang), sa = Math.sin(ang);
-  let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
-  for (let i = 0; i < du.length; i++) {
-    const a = (du[i] - mu) * ca + (dv[i] - mv) * sa, b = -(du[i] - mu) * sa + (dv[i] - mv) * ca;
-    if (a < p0) p0 = a; if (a > p1) p1 = a; if (b < q0) q0 = b; if (b > q1) q1 = b;
+  const share = idx.length / R.ring_sectors / 4;          // a sector counts when it holds a quarter of its even share
+  const sectors = sect.reduce((s, c) => s + (c >= Math.max(3, share)), 0);
+  if (idx.length < R.ring_min_points || sectors < R.ring_min_sectors) return null;
+  const Q = new Float64Array(idx.length * 3);
+  for (let k = 0; k < idx.length; k++) { const i = idx[k]; Q[3 * k] = P[3 * i]; Q[3 * k + 1] = P[3 * i + 1]; Q[3 * k + 2] = P[3 * i + 2]; }
+  const rp = roadPlane(Q, { up: nUp, R });
+  const depth = planeDepths(P, { c: rp.c, n: rp.n, sd: rp.sd }).depth;
+  let s1 = 0, s2 = 0;
+  for (const i of idx) { s1 += depth[i]; s2 += depth[i] * depth[i]; }
+  const rms = Math.sqrt(Math.max(0, s2 / idx.length - (s1 / idx.length) ** 2));
+  return { depth, sd: rp.sd, rms, inside, rIn, rOut, points: idx.length, sectors };
+}
+
+/** The measuring ring around a found pothole: from max(ring_inner_min_m, ring_inner_factor x its half length) to ring_width_m further out. */
+function pavementRing(P, g, seg, nUp, R) {
+  const rIn = Math.max(R.ring_inner_min_m, R.ring_inner_factor * seg.half);
+  return ringPlane(P, g, seg.cu, seg.cv, rIn, rIn + R.ring_width_m, nUp, R);
+}
+
+/**
+ * The quality gate of an imported scan: can this scan carry a depth? (a) the measuring ring's residual standard deviation
+ * (every ring point about the ring's plane, plain) is at most gate_ring_sd_m; (b) the pothole's max depth against each ring of gate_rings (those the scan has) is there
+ * for at least gate_min_rings of them and moves by at most gate_depth_spread_m between them.
+ */
+function ringGate(P, g, seg, ringSd, nUp, R) {
+  const ids = [];
+  for (const c of seg.cells) for (const i of seg.cand.get(c)) ids.push(i);
+  const rings = [];
+  for (const [f, w] of R.gate_rings) {
+    const rIn = Math.max(R.ring_inner_min_m, f * seg.half), rp = ringPlane(P, g, seg.cu, seg.cv, rIn, rIn + w, nUp, R);
+    if (!rp) continue;
+    rings.push({ inner_cm: +(rIn * 100).toFixed(1), outer_cm: +((rIn + w) * 100).toFixed(1), sd_mm: +(rp.rms * 1000).toFixed(2),
+      max_depth_cm: +(quantile(ids.map((i) => rp.depth[i]), R.p_max) * 100).toFixed(2) });
   }
-  const dmax = quantile(pts, R.p_max), unc = 2 * pl.sd;
+  const d = rings.map((x) => x.max_depth_cm), spread = d.length ? (Math.max(...d) - Math.min(...d)) * 10 : null;
+  const reason = ringSd > R.gate_ring_sd_m ? 'ring_noisy' : rings.length < R.gate_min_rings ? 'too_few_rings'
+    : spread > R.gate_depth_spread_m * 1000 ? 'depth_unstable' : null;
+  return { ok: !reason, reason, ring_sd_mm: +(ringSd * 1000).toFixed(2), depth_spread_mm: spread === null ? null : +spread.toFixed(1), rings,
+    limits: { ring_sd_mm: R.gate_ring_sd_m * 1000, depth_spread_mm: R.gate_depth_spread_m * 1000, min_rings: R.gate_min_rings } };
+}
+
+/**
+ * The pothole in a scan: max depth, area, volume, length and width; or found = false.
+ * `local` (default): the depth is measured against the ring of pavement around the pothole when the scan has one
+ * (`reference: 'local_ring'`), else against the whole scan's plane (`reference: 'whole_scan'`). `up`: 'auto' (default),
+ * a direction, or 'origin'. `labels` + `plane`: the validation's label-based reference, on the given plane as it is.
+ * `gate` (the page's import): the quality gate above. A scan that fails it, or has no ring of pavement around the
+ * pothole, comes back `found: false, rejected: true` with `quality` saying why, and no number.
+ */
+export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, plane = null, local = true, gate = false } = {}) {
+  const pl = plane ? planeDepths(P, plane) : roadPlane(P, { up, R });
+  const g = planeGrid(P, pl, R);
+  const N = P.length / 3;
+  const first = segment(g, pl.depth, pl.sd, R, N, labels, null);
+  let seg = first, sd = pl.sd, rms = null, ref = { reference: 'whole_scan' };
+  let seen = first.found ? first : null;                 // the last pothole found: what the gate looks at
+  // One depression against the ring of pavement around it; null when there is no such ring.
+  const refine = (start) => {
+    let cur = start, out = null;
+    for (let it = 0; it < R.ring_iters; it++) {
+      const ring = pavementRing(P, g, cur, pl.n, R);
+      if (!ring) break;
+      const next = segment(g, ring.depth, ring.sd, R, N, null, ring.inside);
+      out = { seg: next, sd: ring.sd, rms: ring.rms, seen: next.found ? next : (out?.seen || start),
+        ref: { reference: 'local_ring', ring: { inner_cm: +(ring.rIn * 100).toFixed(1), outer_cm: +(ring.rOut * 100).toFixed(1), points: ring.points,
+          sectors: ring.sectors, sd_mm: +(ring.sd * 1000).toFixed(2), residual_sd_mm: +(ring.rms * 1000).toFixed(2) } } };
+      const settled = next.found && Math.hypot(next.cu - cur.cu, next.cv - cur.cv) < g.cell && Math.abs(next.half - cur.half) < 0.05 * cur.half;
+      if (!next.found || settled) break;                 // against its own pavement there is no pothole, or the centre has settled
+      cur = next;
+    }
+    return out;
+  };
+  if (local && !labels && !plane && first.found) {
+    // The largest depression first; when it has no ring around it, or is no pothole against its ring, the next largest.
+    // With no ring around any of them the whole-scan plane stays, on the largest.
+    let ringed = null;
+    for (const start of [first, ...first.alt]) {
+      const out = refine(start);
+      if (!out) continue;
+      if (out.seg.found) { ringed = out; break; }
+      ringed ??= out;
+    }
+    if (ringed) ({ seg, sd, rms, ref, seen } = ringed);
+  }
+  const base = { method: 'scan3d', rules: R, ...ref, up_axis: pl.up_axis ?? null, plane_sd_mm: +(sd * 1000).toFixed(2), whole_scan_sd_mm: +(pl.sd * 1000).toFixed(2),
+    tau_mm: +(seg.tau * 1000).toFixed(1), cell_cm: +(g.cell * 100).toFixed(2), spacing_cm: +(g.spacing * 100).toFixed(2), points: N, road_points: pl.inliers };
+  let quality = null;
+  if (gate && !labels && !plane) {
+    // No pothole seen at all on a surface noisier than the limit: the scan cannot tell. A pothole seen: its ring decides.
+    quality = !seen ? (sd > R.gate_ring_sd_m ? { ok: false, reason: 'surface_noisy', surface_sd_mm: +(sd * 1000).toFixed(2), ring_sd_mm: null, depth_spread_mm: null, rings: [] } : null)
+      : ref.reference !== 'local_ring' ? { ok: false, reason: 'no_ring', ring_sd_mm: null, depth_spread_mm: null, rings: [] }
+        : ringGate(P, g, seen, rms, pl.n, R);
+    if (quality && !quality.ok) return { ...base, found: false, rejected: true, quality };
+  }
+  if (!seg.found) return { ...base, found: false, area_m2: +seg.area.toFixed(4), ...(quality ? { quality } : {}) };
+  const unc = 2 * sd;
   const inPothole = new Uint8Array(N);
-  for (const c of best) for (const i of cand.get(c)) inPothole[i] = 1;
-  return { ...base, found: true, max_depth_cm: [Math.max(0, dmax - unc) * 100, dmax * 100, (dmax + unc) * 100].map((x) => +x.toFixed(2)),
-    area_m2: +area.toFixed(4), volume_l: +(vol * 1000).toFixed(2), length_cm: +(Math.max(p1 - p0, q1 - q0) * 100 + g.cell * 100).toFixed(1),
-    width_cm: +(Math.min(p1 - p0, q1 - q0) * 100 + g.cell * 100).toFixed(1), pothole_points: pts.length, inPothole };
+  for (const c of seg.cells) for (const i of seg.cand.get(c)) inPothole[i] = 1;
+  return { ...base, found: true, max_depth_cm: [Math.max(0, seg.dmax - unc) * 100, seg.dmax * 100, (seg.dmax + unc) * 100].map((x) => +x.toFixed(2)),
+    area_m2: +seg.area.toFixed(4), volume_l: +(seg.vol * 1000).toFixed(2), length_cm: +(seg.length * 100).toFixed(1),
+    width_cm: +(seg.width * 100).toFixed(1), pothole_points: seg.npts, inPothole, ...(quality ? { quality } : {}) };
 }

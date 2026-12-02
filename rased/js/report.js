@@ -2,7 +2,8 @@
 // PLAN.md / the brief), and the report card PNG in the SAHOOD identity.
 import { SEVERITY_SOURCE, TREATMENT } from './rules.js';
 import { demoSource } from './demo.js';
-import { LIMITS, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, countedSeverityAr } from './plausibility.js';
+import { LIMITS, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, countedSeverityAr,
+  SCAN_SEVERITY_AR, SCAN_LABEL_AR, NO_COST_SCAN_AR, scanMetrics, shownSeverity } from './plausibility.js';
 import { VOID, IN_PATCH } from './surface.js';
 
 /** Treatment for the report: the void's urgent field check overrides the severity table. */
@@ -203,7 +204,13 @@ export function buildReport(s) {
       severity: sev.severity,
       severity_band: sev.band ? { from: sev.band.from, to: sev.band.to } : null,
       severity_provisional: true,
-      severity_label_ar: PRELIM_SEVERITY_AR,
+      // photo: a first estimate; from an imported scan's numbers: built on a measurement. The inspector confirms either.
+      severity_label_ar: sev.label_ar || PRELIM_SEVERITY_AR,
+      scan_measurement: sev.label_ar === SCAN_SEVERITY_AR ? (() => {
+        const sm = scanMetrics(s.scanMeasure), q = s.scanMeasure;
+        return { source_ar: SCAN_LABEL_AR, max_depth_cm: triple(sm.max_depth_cm, 2), length_cm: triple(sm.length_cm), width_cm: triple(sm.width_cm),
+          area_m2: round(sm.area_m2.mid, 4), volume_l: round(sm.volume_l.mid, 2), reference: q.reference || null, ring: q.ring || null, cost: null, cost_note_ar: NO_COST_SCAN_AR };
+      })() : null,
       // the severity that counts: the inspector's choice, or null («بانتظار تأكيد المفتش»)
       inspector_severity: s.inspectorSeverity || null, severity_counted_ar: s.inspectorSeverity ? countedSeverityAr(s.inspectorSeverity) : PENDING_INSPECTOR_AR,
       severity_reason: sev.reason,
@@ -277,21 +284,28 @@ function round(v, d = 1) { return Number.isFinite(v) ? Math.round(v * 10 ** d) /
  * whose floor is hidden reads «≥ X», a void has no depth at all, and a weak depth signal gives no centimetres.
  */
 export function reportTexts(s) {
-  const top = s.severity?.top || s.severity?.severity || null;
   const isVoid = s.surfaceInfo?.cls === VOID.code;
-  const weak = !!s.result?.weakSignal && !isVoid;
+  // With a pothole measured on an imported scan, the card follows the scan: its severity, its numbers, its label.
+  const sm = isVoid ? null : scanMetrics(s.scanMeasure), scanOn = !!sm;
+  const sevS = scanOn ? shownSeverity(s) : s.severity;
+  const top = sevS?.top || sevS?.severity || null;
+  const weak = !!s.result?.weakSignal && !isVoid && !scanOn;
   const m = s.metrics || {};
-  const reason = s.severity?.reason;
+  const reason = sevS?.reason;
   const depthHidden = !isVoid && !!s.gate && !s.gate.depth.shown;
   const title0 = isVoid ? VOID.ar : weak ? 'عمق غير واضح، أعد التصوير'
+    : reason === 'scan' ? `الخطورة ${s.bandAr}`
+    : reason === 'scan_unclassified' ? 'الخطورة غير مصنّفة من المسح'
     : reason === 'area_only' ? `الخطورة ${s.bandAr} (${AREA_ONLY_AR})`
     : reason === 'not_measurable' ? 'الخطورة غير مصنّفة: القياس غير ممكن من هذه الصورة'
     : s.bandAr ? `الخطورة ${s.bandAr} (تقديري)` : 'الخطورة بانتظار القياس';
   // a severity read from the photo is a first estimate the inspector confirms (owner, 2026-12-02)
-  const prelim = !weak && !s.scanMeasure?.found && (isVoid || reason === 'area_only' || !!s.bandAr);
-  const title = prelim ? `${title0} · ${PRELIM_SEVERITY_AR}` : title0;
+  const prelim = !weak && !scanOn && (isVoid || reason === 'area_only' || !!s.bandAr);
+  // from a scan's numbers: built on a measurement, and still the inspector's to confirm (same words as the agent)
+  const title = prelim ? `${title0} · ${PRELIM_SEVERITY_AR}` : reason === 'scan' ? `${title0} · ${SCAN_SEVERITY_AR}` : title0;
   const counted_ar = `الخطورة المعتمدة: ${countedSeverityAr(s.inspectorSeverity)}`;
   const sub0 = isVoid ? 'العمق مخفي تحت الأسفلت، فلا يُقدَّر من صورة: الخطورة عالية حتى الفحص الميداني.'
+    : scanOn ? `الأرقام ${SCAN_LABEL_AR}، والفئة وفق جدول PAVER، بانتظار التحقق من الكود السعودي`
     : depthHidden && !s.gate.lateral.shown ? BOTH_HIDDEN_AR
     : depthHidden ? DEPTH_HIDDEN_AR
     : s.gate && !s.gate.lateral.shown ? LATERAL_HIDDEN_AR
@@ -300,7 +314,10 @@ export function reportTexts(s) {
       : 'فئة مؤقتة من نطاق القياس وفق جدول PAVER، بانتظار التحقق من الكود السعودي';
   const sub = s.surface?.inPatch ? `${sub0} ${IN_PATCH.ar}.` : sub0;
   const hid = (k, v) => (!isVoid && s.gate?.hidden?.includes(k) ? 'غير مقيس' : v);
-  const cells = [
+  const cells = scanOn ? [
+    ['أقصى عمق', fmtRange(sm.max_depth_cm), 'سم'], ['متوسط العمق', '—', 'سم'], ['الطول', fmtRange(sm.length_cm, 0), 'سم'],
+    ['العرض', fmtRange(sm.width_cm, 0), 'سم'], ['المساحة', fmtRange(sm.area_m2, 2), 'م²'], ['الحجم', fmtRange(sm.volume_l), 'لتر'],
+  ] : [
     ['أقصى عمق', hid('max_depth_cm', m.max_depth_cm?.lowerBound ? `≥ ${fmt(m.max_depth_cm.lo, 1)}` : fmtRange(m.max_depth_cm)), 'سم'], ['متوسط العمق', hid('avg_depth_cm', fmtRange(m.avg_depth_cm)), 'سم'], ['الطول', hid('length_cm', fmtRange(m.length_cm, 0)), 'سم'],
     ['العرض', hid('width_cm', fmtRange(m.width_cm, 0)), 'سم'], ['المساحة', hid('area_m2', fmtRange(m.area_m2, 2)), 'م²'], ['الحجم', hid('volume_l', fmtRange(m.volume_l)), 'لتر'],
   ];
@@ -309,7 +326,7 @@ export function reportTexts(s) {
     : s.bandAr ? 'المعالجة: لا شيء الآن، دون حد التصنيف' : 'المعالجة: بعد القياس';
   // The cost only with a measured depth; its label comes from config/costs.json (one place).
   const measured = !!m.max_depth_cm && !depthHidden && !m.max_depth_cm.lowerBound && !weak && !isVoid;
-  const costLine = s.cost && measured ? `${s.cost.label_ar}: ${fmtRange(s.cost.mass_kg, 0)} كغ · الكلفة ${fmtRange(s.cost.total_sar, 0)} ريال — ${s.cost.status}`
+  const costLine = scanOn ? (t ? `${NO_COST_SCAN_AR}.` : '') : s.cost && measured ? `${s.cost.label_ar}: ${fmtRange(s.cost.mass_kg, 0)} كغ · الكلفة ${fmtRange(s.cost.total_sar, 0)} ريال — ${s.cost.status}`
     : t ? 'لا كلفة ولا كمية خلطة دون عمق مقيس.' : '';
   const photoSource = !s.demo ? 'صورة من جوال المستخدم، حُلّلت على الجهاز.' : `عرض تجريبي · ${demoSource(s.demo).ar}`;
   return {

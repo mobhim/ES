@@ -13,6 +13,7 @@
 // consent.external_llm; the server enforces it and keeps everything local without a yes.
 
 import { CONFIG } from './config.js';
+import { scanBlock } from './plausibility.js';
 
 const QS = new URLSearchParams(location.search);
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
@@ -139,6 +140,9 @@ export function buildBundle(s, { waterSuspect = false, image = null, consentExte
     // Inspector-confirmed classes (js/surface.js); the server applies the same rules.
     surface: { void: !!s.surface?.void, in_patch: !!s.surface?.inPatch },
     consent: { external_llm: consentExternal === true },
+    // An imported 3D scan's measured numbers (js/plausibility.js scanBlock), or null for a photo only. The agent's two
+    // measuring tools (estimate_depth, measure_geometry) run only when this is present.
+    scan: scanBlock(s.scanMeasure),
   };
   if (image) b.image = image;
   // Digital twin link (js/twin.js twinLinkFor): an asset id or a public post's neighbourhood;

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseScan, measureScan, smallestEigvec } from '../js/scan3d.js';
+import { parseScan, measureScan, smallestEigvec, detectUpAxis, SCAN_RULES } from '../js/scan3d.js';
 import { benchHtml } from '../js/bench-view.js';
 
 // a 1.2 m x 1.2 m road patch, Y up, tilted 3°, 4 mm points, mm noise, with a spherical-cap pothole (radius 0.15 m, 50 mm deep)
@@ -68,4 +68,96 @@ test('benchmark table on the Rased page: references named plainly, never a tape 
   assert.doesNotMatch(h, /شريط|tape/i);
   if (B.scan_validation) assert.match(h, /سحابة نقاط LiDAR/);
   assert.equal((h.match(/<tr data-set=/g) || []).length, Object.keys(B.sets).length);
+});
+
+// ---- imported scans: the local ring of pavement, the up axis, and the quality gate (owner, 2026-12-02) ----
+// A generated road (test input only): `size` m square, `camber` (crowned across x), `dish` (the road sags around the
+// pothole), `edge` (extra noise beyond 1 m from the middle, as a scan's edges have), one bowl, and the up axis.
+function road({ size = 2.4, step = 0.01, noise = 0.001, camber = 0, dish = 0, edge = 0, hole = { cx: 0.3, cz: 0.1, r: 0.2, depth: 0.08 }, up = 'y', seed = 11 } = {}) {
+  let s = seed; const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5) * 2;
+  const pts = [], h = size / 2;
+  for (let x = -h; x <= h; x += step) for (let z = -h; z <= h; z += step) {
+    const d2 = (x - hole.cx) ** 2 + (z - hole.cz) ** 2;
+    let y = -camber * x * x + dish * d2 + rnd() * (noise + (Math.hypot(x, z) > 1 ? edge : 0));
+    if (d2 < hole.r * hole.r) y -= hole.depth * (1 - d2 / (hole.r * hole.r));
+    if (up === 'y') pts.push(x, y, z); else pts.push(x, z, y);
+  }
+  return Float64Array.from(pts);
+}
+
+test('a cambered road with noisy edges: the depth is measured against the ring of pavement around the pothole', () => {
+  const P = road({ camber: 0.02, edge: 0.03 });
+  const m = measureScan(P);
+  assert.equal(m.found, true);
+  assert.equal(m.reference, 'local_ring');
+  assert.ok(m.ring.inner_cm >= 25 && m.ring.outer_cm - m.ring.inner_cm === 35 && m.ring.sectors >= 9, JSON.stringify(m.ring));
+  assert.ok(Math.abs(m.max_depth_cm[1] - 8) < 0.5, `depth against the ring ${m.max_depth_cm[1]}`);
+  assert.ok(m.plane_sd_mm < m.whole_scan_sd_mm, 'the ring is quieter than the whole scan');
+  assert.equal(m.plane_sd_mm, m.ring.sd_mm);
+  assert.ok(m.ring.residual_sd_mm >= m.ring.sd_mm * 0.5 && m.ring.residual_sd_mm < 10, `plain residual SD of the ring ${m.ring.residual_sd_mm}`);
+  const whole = measureScan(P, { local: false });
+  assert.equal(whole.reference, 'whole_scan');
+  assert.ok(whole.max_depth_cm[2] - whole.max_depth_cm[1] > m.max_depth_cm[2] - m.max_depth_cm[1], 'a tighter error against the ring');
+});
+
+test('the up axis is detected: a Y-up scan (Scaniverse OBJ) and a Z-up one give the same pothole', () => {
+  const y = road(), z = road({ up: 'z' });
+  assert.equal(detectUpAxis(y), 'y');
+  assert.equal(detectUpAxis(z), 'z');
+  const a = measureScan(y), b = measureScan(z);
+  assert.deepEqual([a.up_axis, b.up_axis], ['y', 'z']);
+  assert.equal(a.found && b.found, true);
+  assert.ok(Math.abs(a.max_depth_cm[1] - b.max_depth_cm[1]) < 0.05 && Math.abs(a.area_m2 - b.area_m2) < 0.005);
+  assert.ok(Math.abs(a.max_depth_cm[1] - 8) < 0.4);
+});
+
+test('no ring of pavement around the pothole (it sits at the edge of the scan): the whole-scan plane stays, and says so', () => {
+  const P = road({ size: 1.2, step: 0.005, hole: { cx: 0.42, cz: 0.42, r: 0.12, depth: 0.05 } });
+  const m = measureScan(P);
+  assert.equal(m.found, true);
+  assert.equal(m.reference, 'whole_scan');
+  assert.equal(m.ring, undefined);
+  assert.ok(Math.abs(m.max_depth_cm[1] - 5) < 0.4);
+});
+
+const NUMBERS = ['max_depth_cm', 'area_m2', 'volume_l', 'length_cm', 'width_cm', 'pothole_points', 'inPothole'];
+test('quality gate: a quiet ring and a depth that holds across ring sizes pass, with the numbers', () => {
+  const m = measureScan(road({ camber: 0.02, edge: 0.03 }), { gate: true });
+  assert.equal(m.found, true);
+  assert.equal(m.rejected, undefined);
+  assert.equal(m.quality.ok, true);
+  assert.equal(m.quality.ring_sd_mm, m.ring.residual_sd_mm, 'the gate tests the plain residual SD of the measuring ring');
+  assert.ok(m.quality.rings.length >= 3 && m.quality.ring_sd_mm <= 10 && m.quality.depth_spread_mm <= 10, JSON.stringify(m.quality));
+  assert.deepEqual(m.quality.limits, { ring_sd_mm: 10, depth_spread_mm: 10, min_rings: 3 });
+  // the gate does not change the measurement
+  const { quality, ...rest } = m, plain = measureScan(road({ camber: 0.02, edge: 0.03 }));
+  assert.deepEqual({ ...rest, inPothole: null }, { ...plain, inPothole: null });
+});
+
+test('quality gate: a noisy ring, a depth that moves with the ring size, or no ring are rejected with no number', () => {
+  const cases = {
+    ring_noisy: road({ noise: 0.02 }),                                                           // 2 cm scatter on the pavement
+    depth_unstable: road({ dish: 0.06, hole: { cx: 0, cz: 0, r: 0.3, depth: 0.12 } }),           // the road sags around the pothole
+    no_ring: road({ size: 1.2, step: 0.005, hole: { cx: 0.42, cz: 0.42, r: 0.12, depth: 0.05 } }),
+    surface_noisy: road({ noise: 0.06, hole: { cx: 0, cz: 0, r: 0.15, depth: 0.04 } }),          // nothing can be told apart
+  };
+  for (const [reason, P] of Object.entries(cases)) {
+    const m = measureScan(P, { gate: true });
+    assert.equal(m.found, false, reason);
+    assert.equal(m.rejected, true, reason);
+    assert.equal(m.quality.ok, false, reason);
+    assert.equal(m.quality.reason, reason, JSON.stringify(m.quality));
+    for (const k of NUMBERS) assert.ok(!(k in m), `${reason}: ${k} must not be reported`);
+  }
+  // a flat, quiet road is not a rejection: there is simply no pothole
+  const flat = measureScan(road({ hole: { cx: 0, cz: 0, r: 0.2, depth: 0 } }), { gate: true });
+  assert.equal(flat.found, false);
+  assert.equal(flat.rejected, undefined);
+});
+
+test('the page imports through the gate, and the validation does not use it', () => {
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /S3\.measureScan\(P, \{ gate: true \}\)/);
+  assert.equal((app.match(/measureScan\(/g) || []).length, 1, 'one import path');
+  assert.deepEqual([SCAN_RULES.gate_ring_sd_m, SCAN_RULES.gate_depth_spread_m, SCAN_RULES.gate_min_rings, SCAN_RULES.gate_rings.length], [0.010, 0.010, 3, 4]);
 });
