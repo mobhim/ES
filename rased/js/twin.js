@@ -216,7 +216,7 @@ function renderArea() {
   const facts = el('dl', { class: 'tw-facts' },
     fc?.mean != null ? el('div', {}, el('dt', { text: `بلاغات الطرق في أحيائها، ${quarterAr(fc.last_complete)}` }), el('dd', { class: 'num', text: fmt(fc.last_quarter_reports) })) : null,
     fc?.mean != null ? el('div', {}, el('dt', { text: `المتوقع، ${quarterAr(fc.target)}` }), el('dd', { class: 'num', text: `نحو ${fmt(fc.mean)}` }),
-      el('dd', { class: 'muted small', text: `التوقع المنشور على الموقع (${fc.method_ar})` })) : null,
+      el('dd', { class: 'muted small', text: `التوقع المنشور على الموقع (${fc.method_ar})؛ أداة لترتيب الأولوية لا لتقدير العدد: خطأ العدد في الاختبار ${Math.round((fc.wape ?? 0) * 100)}%` })) : null,
     area.permits ? el('div', {}, el('dt', { text: 'تصاريح الحفريات (2025 – منتصف 2026)' }), el('dd', { class: 'num', text: fmt(area.permits.permits) }),
       el('dd', { class: 'muted small', text: `${fmt(area.permits.trench_km)} كم أطوال حفر` })) : null);
   box.replaceChildren(head, facts, el('figure', { class: 'tw-fig' }, chart,

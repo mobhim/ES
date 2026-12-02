@@ -55,17 +55,17 @@ test('forecast: three asset classes, each with the verdict its own test supports
   assert.deepEqual(FC_CLASSES.map(([k]) => k), FC.class_order);
   const L = FC.classes.lighting, S = FC.classes.sidewalk;
   assert.equal(L.class, 'lighting'); assert.equal(L.target, FC.target);
-  assert.deepEqual(L.backtest.quarters, ['2026-q1', '2026-q2']);
+  assert.deepEqual(L.backtest.quarters, FC.backtest.quarters);
   for (const k of ['mae', 'spearman', 'precision_at_k', 'recall_at_k', 'pr_auc']) assert.equal(L.backtest.published[k], L.backtest.models[L.method][k], k);
   if (!L.model_beats_baseline) assert.ok(['last', 'avg_all', 'avg_2'].includes(L.method));
   assert.ok(L.backtest.prob.brier < L.backtest.prob.brier_climatology);
   assert.equal(L.hoods_list.length, L.hoods);
   assert.ok(L.hoods_list.every((h) => h.factors.every((f) => !/تصريح حفر/.test(f.ar))), 'no excavation signal on a lighting forecast');
-  // sidewalks: not trainable, one baseline test, low confidence, no interval and no tier
-  assert.equal(S.trainable, false); assert.equal(S.months_available, 6);
-  assert.deepEqual(S.backtest.quarters, ['2026-q2']);
+  // sidewalks: not trainable, two baseline tests (Jan-Sep 2026), low confidence, no interval and no tier
+  assert.equal(S.trainable, false); assert.equal(S.months_available, 9);
+  assert.deepEqual(S.backtest.quarters, ['2026-q2', '2026-q3']);
   assert.match(S.verdict_ar, /لا تكفي/);
-  assert.ok(S.hoods_list.length > 0 && S.hoods_list.every((h) => h.conf === 'low' && h.tier === undefined && h.lo === undefined && h.q.length === 2));
+  assert.ok(S.hoods_list.length > 0 && S.hoods_list.every((h) => h.conf === 'low' && h.tier === undefined && h.lo === undefined && h.q.length === 3));
   assert.ok(S.backtest.published.spearman < 0.5, 'a weak result is published as weak');
 });
 
@@ -73,7 +73,8 @@ test('forecast on the page: class chips; lighting numbers; sidewalks say plainly
   const road = forecastHtml(FC, (h) => h.k, 'road'), light = forecastHtml(FC, (h) => h.k, 'lighting'), side = forecastHtml(FC, (h) => h.k, 'sidewalk');
   for (const h of [road, light, side]) assert.equal((h.match(/data-fc-class="/g) || []).length, 3);
   assert.match(road, /data-class="road"/); assert.match(road, /aria-pressed="true" data-fc-class="road"/);
-  assert.match(light, /توقع بلاغات الإنارة/); assert.ok(light.includes(FC.classes.lighting.backtest.published.mae.toFixed(1)));
+  assert.match(light, /ترتيب أولوية الأحياء: بلاغات الإنارة/); assert.ok(light.includes(FC.classes.lighting.backtest.published.spearman.toFixed(2)));
+  assert.ok(light.includes(FC.classes.lighting.backtest.wape_note_ar));
   assert.match(light, /ليست قياسًا لحالة الأعمدة/); assert.ok(!/PCI/.test(light));
   assert.match(side, /لا تكفي لتنبؤ يُعتمد عليه/); assert.match(side, /هذه الأرقام ضعيفة/);
   assert.ok(side.includes(FC.classes.sidewalk.backtest.published.spearman.toFixed(2)));

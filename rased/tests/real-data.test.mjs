@@ -39,7 +39,9 @@ test('open data in MODEL reproduces the published totals', () => {
   assert.equal(Math.round(sum(Object.values(o.munis).map((v) => sum(v.exc)))) + o.excavation_unplaced, pub.excavation_total.permits);
   assert.ok(o.excavation_unplaced >= 0 && o.excavation_unplaced < 20, 'only a handful of permits fall outside the published quarters');
   const lf = o.quarters.indexOf(o.last_full_quarter);
-  assert.equal(o.quarters[lf + 1], o.partial);
+  // no quarter is marked incomplete (owner, 2026-12-02): 2026-Q3 covers every day; its lower volume is stated per class
+  assert.equal(o.partial, null); assert.equal(lf, o.quarters.length - 1);
+  assert.match(o.q3_note_ar, /41% .*44% .*90%/); assert.ok(!o.quarters_ar.some((x) => /ناقص/.test(x)));
   for (let i = 1; i < o.hoods_rising.length; i++) {
     const a = o.hoods_rising[i - 1], b = o.hoods_rising[i];
     assert.ok(a.last - a.mean >= b.last - b.mean, 'rising list is sorted by increase');

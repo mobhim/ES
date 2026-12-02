@@ -127,8 +127,9 @@ function home() {
  * «التنبيهات المبكرة» on the overview: neighbourhoods flagged by an alert rule that beat its baseline when tested on its
  * own, each with a suggested preventive action whose first step is a Rased field inspection
  * (data/real/alerts-940.json, ES-rased scripts/forecast/build_alerts.py). A signal, never a confirmed defect.
- * Each rule's precision is shown with its own rule; no single figure is applied to all alerts. Neighbourhoods flagged
- * only by a rule that failed its test are an unproven pattern to watch, listed apart and never counted as alerts.
+ * Each rule's precision is shown with its own rule; no single figure is applied to all alerts. Only live rules raise
+ * alerts (owner, 2026-12-02): «ارتفاع فوق المعتاد» failed two backtests and is documented as rejected; «النمط المزمن»
+ * is a validated signal for roads only. There is no watch list.
  */
 export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 10) {
   const rows = doc.alerts.filter((a) => cls === 'all' || a.class === cls);
@@ -147,16 +148,14 @@ export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 10) {
   const RULES_AR = { probability: 'توقع ضمن الأعلى واحتمال 60% فأعلى', surge: 'ارتفاع فوق المعتاد', chronic: 'نمط مزمن' };
   const ruleRows = ['road', 'lighting'].flatMap((k) => Object.keys(RULES_AR).map((n) => {
     const r = doc.rule_backtest[k][n];
-    return `<tr data-rule="${n}" data-class="${k}" data-passed="${r.passed}"><td>${RULES_AR[n]}</td><td>${k === 'road' ? 'الطرق' : 'الإنارة'}</td><td>${pct(r.precision)}</td><td>${pct(r.recall)}</td><td>${pct(r.baseline_precision)}</td><td>${r.passed ? 'تفوّقت: تُصدر تنبيهًا' : '<b>لم تتفوّق: لا تُصدر تنبيهًا</b>'}</td></tr>`;
+    return `<tr data-rule="${n}" data-class="${k}" data-passed="${r.passed}" data-live="${r.live}"><td>${RULES_AR[n]}</td><td>${k === 'road' ? 'الطرق' : 'الإنارة'}</td><td>${pct(r.precision)}</td><td>${pct(r.recall)}</td><td>${pct(r.baseline_precision)}</td><td>${r.live ? esc(r.status_ar) : `<b>${esc(r.status_ar)}</b>`}</td></tr>`;
   })).join('');
-  const watch = (doc.watch || []).filter((w) => cls === 'all' || w.class === cls);
   return `<h2>التنبيهات المبكرة</h2>
     <p class="sub">أحياء رفعتها قاعدة اختُبرت وحدها على أرباع لم تدخل التدريب وتفوقت على خط المقارنة، لـ${esc(doc.target_ar)}، ومع كل تنبيه إجراء وقائي مقترح. لكل قاعدة دقتها، ولا تنطبق نسبة واحدة على كل التنبيهات. ${esc(doc.disclaimer_ar)}</p>
     <p class="sh-dim sh-issue" id="shAlertIssue">${esc(doc.issue_ar)}</p>
     <div class="sh-tally"><div><b>${fmt(doc.total)}</b>تنبيهًا<span class="sh-dim">${fmt(tot('road'))} للطرق و${fmt(tot('lighting'))} للإنارة</span></div>
       <div><b>${fmt((c.road?.high || 0) + (c.lighting?.high || 0))}</b>بمستوى «عالٍ»<span class="sh-dim">قاعدتان مختبَرتان فأكثر، أو احتمال ${pct(doc.rules.high.min_probability)} فأعلى</span></div>
-      <div><b>${fmt((c.road?.chronic || 0) + (c.lighting?.chronic || 0))}</b>نمط مزمن<span class="sh-dim">ضمن الأعلى في ${doc.rules.chronic.min_quarters} أرباع من 6</span></div>
-      <div><b>${fmt(doc.watch_total || 0)}</b>نمطًا غير مثبت للمراقبة<span class="sh-dim">ليست تنبيهات: قاعدتها لم تتفوق في الاختبار</span></div></div>
+      <div><b>${fmt(c.road?.chronic || 0)}</b>نمط مزمن في الطرق<span class="sh-dim">ضمن الأعلى في ${doc.rules.chronic.min_quarters} أرباع من 6؛ إشارة مثبتة للطرق وحدها</span></div></div>
     <div class="sh-cls" role="group" aria-label="فئة الأصول">${chips.map(([k, ar]) => `<button type="button" class="chip" aria-pressed="${k === cls}" data-alert-class="${k}">${ar}</button>`).join('')}</div>
     <div class="tw"><table id="shAlertTable"><thead><tr><th>المستوى</th><th>الحي</th><th>لماذا</th><th>السبب المحتمل</th><th>الإجراء الوقائي المقترح</th></tr></thead><tbody>${rows.slice(0, limit).map(row).join('')}</tbody></table></div>
     ${rows.length > limit ? `<details class="sh-more"><summary>بقية التنبيهات (${fmt(rows.length - limit)})</summary><div class="tw"><table><tbody>${rows.slice(limit).map(row).join('')}</tbody></table></div></details>` : ''}
@@ -164,9 +163,9 @@ export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 10) {
     <p class="sh-dim">${esc(doc.tested_ar)} الدقة: نسبة الأحياء التي رفعتها القاعدة وكانت فعلًا ضمن أعلى 20% في الربع التالي. الاسترجاع: نسبة الأحياء الأعلى التي التقطتها.</p>
     <div class="tw"><table id="shRuleTable"><thead><tr><th>القاعدة</th><th>الفئة</th><th>الدقة</th><th>الاسترجاع</th><th>دقة خط المقارنة</th><th>الحكم</th></tr></thead><tbody>${ruleRows}</tbody></table></div>
     <p class="sh-dim">${esc(doc.rule_backtest.road.chronic.untested_ar)}</p>
-    ${watch.length ? `<details class="sh-more" id="shWatch"><summary>أنماط غير مثبتة للمراقبة (${fmt(watch.length)})</summary><p class="sh-dim">${esc(doc.watch_ar)}</p>
-      <div class="tw"><table><thead><tr><th>الحي</th><th>ما رُصد</th></tr></thead><tbody>${watch.map((w) => `<tr data-class="${w.class}"><td>${hood(w)}</td><td>${w.triggers.map(ev).join('')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
-    <p class="sh-dim" id="shAlertRule">حدود القواعد: توقع ضمن أعلى 20% واحتمال ${pct(doc.rules.hotspot.min_probability)} فأعلى؛ أو ربع أخير ${doc.rules.surge.ratio} ضعف المتوسط (${doc.rules.surge.min_reports.road} بلاغ طرق أو ${doc.rules.surge.min_reports.lighting} بلاغ إنارة على الأقل)؛ أو ضمن أعلى 20% في ${doc.rules.chronic.min_quarters} أرباع من 6. السبب المحتمل يختار الإجراء فقط ولا يرفع تنبيهًا. ${esc(doc.rules.note_ar)}</p>
+    <p class="sh-dim" id="shRejected">${esc(doc.rejected.surge.ar)}</p>
+    <p class="sh-dim" id="shNotValidated">${esc(doc.not_validated.lighting.chronic.ar)}</p>
+    <p class="sh-dim" id="shAlertRule">حدود القواعد الحيّة: توقع ضمن أعلى 20% واحتمال ${pct(doc.rules.hotspot.min_probability)} فأعلى (الطرق والإنارة)؛ أو ضمن أعلى 20% في ${doc.rules.chronic.min_quarters} أرباع من 6 (الطرق وحدها). السبب المحتمل يختار الإجراء فقط ولا يرفع تنبيهًا. ${esc(doc.rules.note_ar)}</p>
     <p class="sh-dim">${esc(doc.no_alerts_ar.sidewalk)}</p>`;
 }
 
@@ -179,15 +178,14 @@ export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 10) {
 export function dashboardHtml(al, ind, fc, cls = 'roads') {
   const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`), v = (x) => (x == null ? '—' : fmt(x));
   const c = ind.classes[cls], light = fc.classes.lighting;
-  const sumPred = (d) => d.hoods_list.reduce((s, h) => s + h.pred, 0);
   const high = (al.counts.road?.high || 0) + (al.counts.lighting?.high || 0);
   const chips = Object.entries(ind.classes).map(([k, x]) => `<button type="button" class="chip" aria-pressed="${k === cls}" data-ind-class="${k}">${esc(x.class_ar)}</button>`).join('');
   return `<h2>لوحة المسؤول</h2>
-    <p class="sub">ما المتوقع في ${esc(fc.target_ar)}، وأين تذهب الفرق أولًا، وكيف يسير الإغلاق اليوم. كل رقم من البيانات المفتوحة الحقيقية؛ التوقع تحليل مختبَر، والتوصيات اقتراح يعتمده المسؤول.</p>
+    <p class="sub">أي الأحياء أولى في ${esc(fc.target_ar)}، وأين تذهب الفرق أولًا، وكيف يسير الإغلاق اليوم. كل رقم من البيانات المفتوحة الحقيقية؛ ترتيب الأولوية تحليل مختبَر، والتوصيات اقتراح يعتمده المسؤول.</p>
     <p class="sh-dim sh-issue" id="shDashIssue">${esc(fc.issue_ar)}</p>
     <div class="sh-tally" id="shDashKpi">
-      <div><b>${fmt(sumPred(fc))}</b>بلاغ طرق متوقَّع في ${esc(fc.target_ar)}<span class="sh-dim">في ${fmt(fc.hoods)} حيًا؛ خطأ الاختبار ${pct(fc.backtest.published.wape)} من الحجم</span></div>
-      <div><b>${fmt(sumPred(light))}</b>بلاغ إنارة متوقَّع<span class="sh-dim">في ${fmt(light.hoods)} حيًا؛ خطأ الاختبار ${pct(light.backtest.published.wape)} من الحجم</span></div>
+      <div><b>${pct(fc.backtest.published.precision_at_k)}</b>دقة ترتيب أولوية الطرق<span class="sh-dim">من أعلى 20% ترتيبًا في الاختبار كانت فعلًا في الأعلى؛ تطابق الترتيب ${fc.backtest.published.spearman.toFixed(2)}، بين ${fmt(fc.hoods)} حيًا</span></div>
+      <div><b>${pct(light.backtest.published.precision_at_k)}</b>دقة ترتيب أولوية الإنارة<span class="sh-dim">تطابق الترتيب ${light.backtest.published.spearman.toFixed(2)}، بين ${fmt(light.hoods)} حيًا. أداة ترتيب لا تقدير عدد: خطأ العدد ${pct(fc.backtest.published.wape)} للطرق و${pct(light.backtest.published.wape)} للإنارة</span></div>
       <div><b>${fmt(high)}</b>تنبيهًا بمستوى «عالٍ»<span class="sh-dim">من ${fmt(al.total)} تنبيهًا مبكرًا</span></div>
       <div><b>${v(ind.classes.roads.closure.median_days)}</b>أيام وسيط إغلاق بلاغ الطرق اليوم<span class="sh-dim">و${v(ind.classes.lighting.closure.median_days)} لبلاغ الإنارة (خط الأساس)</span></div></div>
     <h3 class="am-h3">التوصيات الاستباقية</h3>
@@ -229,7 +227,7 @@ function overview() {
     <div class="sh-sr"><table><caption>بلاغات الطرق والأرصفة حسب الربع</caption><tbody>${road.map((n, i) => `<tr><th scope="row">${QA[i]}</th><td>${fmt(n)}</td></tr>`).join('')}</tbody></table></div>`;
   done(arc);
   const leg = arc.parentElement.querySelector('.legend');
-  if (leg) leg.innerHTML = '<span><i class="sh-k"></i>ربع مكتمل</span><span><i class="sh-k on"></i>آخر ربع مكتمل</span><span><i class="sh-k partial"></i>منشور ناقصًا</span>';
+  if (leg) leg.innerHTML = `<span><i class="sh-k"></i>ربع منشور</span><span><i class="sh-k on"></i>آخر ربع منشور</span>${O.partial ? '<span><i class="sh-k partial"></i>منشور ناقصًا</span>' : ''}`;
   // early alerts: one section on the overview, filled when its JSON arrives; removed if it cannot load
   const v = $('#v-overview');
   if (v && !$('#shAlerts')) {
@@ -301,17 +299,17 @@ const fcDoc = (all, cls) => (!all ? null : cls === 'road' ? all : all.classes?.[
 const fcChips = (all, cls) => `<div class="sh-cls" role="group" aria-label="فئة الأصول">${FC_CLASSES.filter(([k]) => fcDoc(all, k)).map(([k, ar]) =>
   `<button type="button" class="chip" aria-pressed="${k === cls}" data-fc-class="${k}">${ar}</button>`).join('')}</div>`;
 
-/** Sidewalks: six months of data. What was observed, the single baseline test as it is, and the honest verdict. */
+/** Sidewalks: nine months of data. What was observed, the two baseline tests as they are, and the honest verdict. */
 function sidewalkHtml(all, fc, linkOf) {
   const b = fc.backtest, m = b.published, pct = (x) => `${Math.round(x * 100)}%`;
-  return `<div class="sh-fc" id="shForecast" data-class="sidewalk"><h4>بلاغات الأرصفة: ما رُصد، ولماذا لا يُعتمد توقعها بعد</h4>${fcChips(all, 'sidewalk')}
+  return `<div class="sh-fc" id="shForecast" data-class="sidewalk"><h4>بلاغات الأرصفة: ما رُصد، ولماذا لا يُعتمد ترتيبها بعد</h4>${fcChips(all, 'sidewalk')}
     <p class="sh-warn" id="shFcVerdict">${esc(fc.verdict_ar)}</p>
-    <div class="tw"><table><thead><tr><th>الحي</th><th>الربع الأول 2026</th><th>الربع الثاني 2026</th><th>المتوسط</th></tr></thead><tbody>${fc.hoods_list.slice(0, 10).map((h) => {
+    <div class="tw"><table><thead><tr><th>الحي</th>${fc.quarters_ar.map((q) => `<th>${esc(q)}</th>`).join('')}<th>المتوسط</th></tr></thead><tbody>${fc.hoods_list.slice(0, 10).map((h) => {
       const k = linkOf(h);
-      return `<tr><td>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${fmt(h.q[0])}</td><td class="sh-n">${fmt(h.q[1])}</td><td class="sh-n">${h.pred}</td></tr>`;
+      return `<tr><td>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td>${h.q.map((x) => `<td class="sh-n">${fmt(x)}</td>`).join('')}<td class="sh-n">${h.pred}</td></tr>`;
     }).join('')}</tbody></table></div>
-    <div class="sh-fcq" id="shFcQuality"><h4>ما دقة التوقع؟</h4>
-      <p class="sh-dim">${fmt(fc.reports_jan_jun_2026)} بلاغ أرصفة في ${fmt(fc.hoods_with_reports)} حيًا خلال ${fc.months_available} أشهر مكتملة. الاختبار الوحيد الممكن: «${esc(b.method_tested_ar)}» على ${b.quarters_ar[0]} (${fmt(b.hoods[0])} حيًا، ${fmt(b.reports_in_test_quarter)} بلاغًا).</p>
+    <div class="sh-fcq" id="shFcQuality"><h4>ما دقة الترتيب؟</h4>
+      <p class="sh-dim">${fmt(fc.reports_2026)} بلاغ أرصفة في ${fmt(fc.hoods_with_reports)} حيًا خلال ${fc.months_available} أشهر. الاختبار الممكن: «${esc(b.method_tested_ar)}» على ${b.quarters_ar.map((q, i) => `${q} (${fmt(b.hoods[i])} حيًا، ${fmt(b.reports_in_test_quarter[i])} بلاغًا)`).join(' و')}.</p>
       <p class="sh-dim" id="shFcScale">حجم الخطأ: متوسط البلاغات الفعلية ${m.mean_actual.toFixed(2)} للحي في الربع، والخطأ النسبي (WAPE) ${pct(m.wape)}: الخطأ أكبر من حجم البلاغات نفسها.</p>
       <div class="sh-fckv"><div><b>${m.mae.toFixed(2)}</b>متوسط الخطأ (توقُّع صفر للجميع يعطي ${m.mae_of_predicting_zero.toFixed(2)})</div><div><b>${m.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(m.precision_at_k)}</b>دقة أعلى 20%</div></div>
       <p class="sh-verdict">هذه الأرقام ضعيفة: الربع السابق لا يدل على مواضع بلاغات الأرصفة في الربع التالي. لا نموذج مدرَّب، ولا فئات خطورة، ولا نطاق.</p>
@@ -334,23 +332,26 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road') {
   const vl = b.vs_last, dc = all.date_check;
   const cov = b.interval_coverage.map((c) => pct(c.coverage)).join(' و');
   const road = fc.class === 'road';
-  return `<div class="sh-fc" id="shForecast" data-class="${fc.class}"><h4>توقع بلاغات ${esc(fc.class_ar)} في ${esc(fc.target_ar)}</h4>${fcChips(all, fc.class)}
+  return `<div class="sh-fc" id="shForecast" data-class="${fc.class}"><h4>ترتيب أولوية الأحياء: بلاغات ${esc(fc.class_ar)} في ${esc(fc.target_ar)}</h4>${fcChips(all, fc.class)}
+    <p class="sh-dim" id="shFcPurpose">${esc(all.purpose_ar || '')}</p>
     <p class="sh-dim sh-issue">${esc(fc.issue_ar || all.issue_ar || '')}</p>
+    ${all.ledger_ar ? `<p class="sh-dim" id="shFcLedger">${esc(all.ledger_ar)}</p>` : ''}
+    ${all.q3_status_ar ? `<p class="sh-dim" id="shFcQ3">${esc(all.q3_status_ar)}</p>` : ''}
     <p class="sh-dim">${road ? 'درجة أولوية الطريق' : 'درجة الأولوية'}: ترتيب ${fmt(fc.hoods)} حيًا حسب بلاغات ${esc(fc.class_ar)} المتوقعة، ${esc(fc.origin_ar)}. ${road ? 'ليست مؤشر حالة الرصف (PCI).' : 'ليست قياسًا لحالة الأعمدة.'} لوّن الخريطة بها من «تلوين الطرق حسب».</p>
-    <div class="tw"><table><thead><tr><th>الحي</th><th>المتوقَّع</th><th>نطاق 80%</th><th>الدرجة</th></tr></thead><tbody>${top.map((h) => {
+    <div class="tw"><table><thead><tr><th>الحي</th><th>الدرجة</th><th>العدد المتوقَّع (يحدد الترتيب)</th><th>نطاق 80%</th></tr></thead><tbody>${top.map((h) => {
       const k = linkOf(h);
-      return `<tr><td><i class="sh-tier t-${h.tier}"></i>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${fmt(h.pred)}</td><td class="sh-n">${h.lo != null ? `<bdi dir="ltr">${fmt(h.lo)}–${fmt(h.hi)}</bdi>` : '—'}</td><td class="sh-n">${h.score}</td></tr>`;
+      return `<tr><td><i class="sh-tier t-${h.tier}"></i>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${h.score}</td><td class="sh-n">${fmt(h.pred)}</td><td class="sh-n">${h.lo != null ? `<bdi dir="ltr">${fmt(h.lo)}–${fmt(h.hi)}</bdi>` : '—'}</td></tr>`;
     }).join('')}</tbody></table></div>
-    <div class="sh-fcq" id="shFcQuality"><h4>ما دقة التوقع؟</h4>
+    <div class="sh-fcq" id="shFcQuality"><h4>ما دقة الترتيب؟</h4>
       <p class="sh-dim">اختبار زمني على ${b.quarters_ar.join('، ')}: يتدرّب على ما قبل الربع فقط ثم يُقاس على ربع لم يره (${b.hoods.join('، ')} حيًا).</p>
-      <div class="sh-fckv"><div><b>${p.mae.toFixed(1)}</b>متوسط الخطأ (بلاغ للحي في الربع)</div><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% توقعًا كانت فعلًا في أعلى 20%</div></div>
-      <p class="sh-dim" id="shFcScale">حجم الخطأ: متوسط البلاغات الفعلية ${p.mean_actual.toFixed(1)} للحي في الربع، فالخطأ النسبي (WAPE: مجموع الأخطاء على مجموع البلاغات) ${pct(p.wape)}. الترتيب أدق من العدد: يصلح لتحديد أين تذهب الفرق أولًا أكثر مما يصلح لتقدير العدد بدقة.</p>
+      <div class="sh-fckv"><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% ترتيبًا كانت فعلًا في أعلى 20%</div><div><b>${pct(p.wape)}</b>خطأ العدد (WAPE)</div></div>
+      <p class="sh-dim" id="shFcScale">${esc(b.wape_note_ar)}</p>
       <p class="sh-dim" id="shFcVsLast">مقابل أبسط خط أساس ممكن («الربع السابق فقط»: خطأ ${vl.last.mae.toFixed(2)}، خطأ نسبي ${pct(vl.last.wape)}، سبيرمان ${vl.last.spearman.toFixed(2)}، دقة أعلى 20% ${pct(vl.last.precision_at_k)}): المتوسط التاريخي يخفض الخطأ ${vl.mae_cut_pct.toFixed(0)}% ويرفع تطابق الترتيب ${vl.spearman_gain.toFixed(2)} ودقة أعلى 20% ${vl.precision_gain_points.toFixed(1)} نقطة.</p>
       <p class="sh-verdict">${verdict}</p>
       <details class="sh-more"><summary>المقارنة كاملة والمعايرة</summary>
         <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>الخطأ النسبي</th><th>سبيرمان</th><th>دقة أعلى 20%</th><th>استرجاع</th><th>PR-AUC</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
           `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${pct(m.wape)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td><td class="sh-n">${pct(m.recall_at_k)}</td><td class="sh-n">${m.pr_auc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
-        <p class="sh-dim">أعلى 20% من الأحياء توقعًا جمعت ${pct(p.share_of_reports_in_top_k)} من البلاغات الفعلية. احتمال «ضمن أعلى 20%»: مقياس براير ${b.prob.brier.toFixed(3)} مقابل ${b.prob.brier_climatology.toFixed(3)} لنسبة ثابتة بلا معرفة (الأقل أفضل). نطاق 80% احتوى القيمة الفعلية في ${cov} من الأحياء عند اختباره على ربعين لاحقين.</p>
+        <p class="sh-dim">أعلى 20% من الأحياء توقعًا جمعت ${pct(p.share_of_reports_in_top_k)} من البلاغات الفعلية. احتمال «ضمن أعلى 20%»: مقياس براير ${b.prob.brier.toFixed(3)} مقابل ${b.prob.brier_climatology.toFixed(3)} لنسبة ثابتة بلا معرفة (الأقل أفضل). نطاق 80% احتوى القيمة الفعلية في ${cov} من الأحياء عند اختباره على ${b.interval_coverage.length} أرباع لاحقة.</p>
         <div class="tw"><table><caption class="sh-dim">المعايرة: الاحتمال المتوقَّع مقابل ما حدث</caption><thead><tr><th>الاحتمال</th><th>أحياء</th><th>حدث فعلًا</th></tr></thead><tbody>${b.prob.reliability.map((r) =>
           `<tr><td>${r.bin}</td><td class="sh-n">${fmt(r.n)}</td><td class="sh-n">${r.observed == null ? '—' : pct(r.observed)}</td></tr>`).join('')}</tbody></table></div>
         <div class="tw"><table><caption class="sh-dim">حسب البلدية (الطريقة المنشورة)</caption><thead><tr><th>البلدية</th><th>أحياء</th><th>الخطأ</th><th>سبيرمان</th></tr></thead><tbody>${Object.entries(b.by_municipality).map(([m, v]) =>
@@ -431,7 +432,7 @@ const MONTH_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ما�
 const monthAr = (m) => `${MONTH_AR[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
 
 /** Recurring patterns per neighbourhood and asset class (18 complete months): the chronic neighbourhoods and their share. */
-export function patternsHtml(doc, linkOf = () => null) {
+export function patternsHtml(doc, linkOf = () => null, notValidatedAr = '') {
   const P = doc.patterns, pct = (x) => `${Math.round(x * 100)}%`;
   const table = (s) => `<div class="tw"><table><thead><tr><th>الحي</th><th>أرباع ضمن أعلى 20% (من 6)</th><th>أشهر فيها بلاغات (من 18)</th><th>الاتجاه</th><th>البلاغات في الأرباع الستة</th></tr></thead><tbody>${P[s].top.map((h) => {
     const k = linkOf(h);
@@ -439,10 +440,10 @@ export function patternsHtml(doc, linkOf = () => null) {
   }).join('')}</tbody></table></div>`;
   return `<h2>الأنماط المتكررة</h2>
     <p class="sub">لكل حي ولكل فئة أصول، من يناير 2025 إلى يونيو 2026: هل يتكرر ظهوره بين الأعلى بلاغات ربعًا بعد ربع؟ ${esc(P.rule_ar)}</p>
-    <div class="sh-tally">${['road', 'lighting'].map((s) => `<div><b>${fmt(P[s].chronic)}</b>حيًا مزمنًا في بلاغات ${esc(P[s].class_ar)}<span class="sh-dim">تجمع ${pct(P[s].chronic_share_of_reports)} من بلاغات الفئة، من ${fmt(P[s].hoods)} حيًا</span></div>
+    <div class="sh-tally">${['road', 'lighting'].map((s) => `<div><b>${fmt(P[s].chronic)}</b>${s === 'road' ? `حيًا مزمنًا في بلاغات ${esc(P[s].class_ar)}` : `حيًا بنمط متكرر في بلاغات ${esc(P[s].class_ar)} (وصفي، غير مثبت)`}<span class="sh-dim">تجمع ${pct(P[s].chronic_share_of_reports)} من بلاغات الفئة، من ${fmt(P[s].hoods)} حيًا</span></div>
       <div><b>${fmt(P[s].trends.rising || 0)}</b>حيًا اتجاه بلاغات ${esc(P[s].class_ar)} فيه صاعد<span class="sh-dim">و${fmt(P[s].trends.falling || 0)} هابط، و${fmt(P[s].every_month)} فيها بلاغ في كل شهر</span></div>`).join('')}</div>
     <h3 class="am-h3">الأحياء المزمنة في بلاغات الطرق</h3>${table('road')}
-    <details class="sh-more"><summary>الأحياء المزمنة في بلاغات الإنارة</summary>${table('lighting')}</details>
+    <details class="sh-more" id="shLightPattern"><summary>نمط متكرر في بلاغات الإنارة (وصفي، غير مثبت إشارةً)</summary>${notValidatedAr ? `<p class="sh-dim">${esc(notValidatedAr)}</p>` : ''}${table('lighting')}</details>
     <p class="sh-dim">التكرار هنا تكرار بلاغات في الحي نفسه، لا إثبات أن الضرر نفسه عاد: البلاغات بلا إحداثيات. الأرصفة غير مشمولة لأن بياناتها ستة أشهر فقط.</p>`;
 }
 
@@ -483,7 +484,7 @@ function causes() {
   drop($('#cChips'));
   drop($('#cPat')?.closest('.sec')); // factor weights and patterns: no real data
   $('#cTitle').textContent = 'أنواع بلاغات الطرق في 2026';
-  const sub = $('#cTitle').nextElementSibling; if (sub) sub.textContent = 'بلاغات 940 «الطرق والأرصفة» في 2026 حسب التصنيف التخصصي (الربع الثالث منشور ناقصًا). ما يقوله المبلّغ، لا السبب الجذري.';
+  const sub = $('#cTitle').nextElementSibling; if (sub) sub.textContent = 'بلاغات 940 «الطرق والأرصفة» في 2026 حسب التصنيف التخصصي. ما يقوله المبلّغ، لا السبب الجذري.';
   const st = Object.entries(O.road_subtypes_2026).filter(([k]) => !EXCAVATION.includes(k)); // their total is on a home card
   const top = st.slice(0, 8), rest = st.slice(8).reduce((s, [, n]) => s + n, 0);
   const rows = rest ? [...top, ['أنواع أخرى', rest]] : top, mx = Math.max(...rows.map(([, n]) => n));
@@ -503,8 +504,10 @@ function causes() {
     const sec = document.createElement('div'); sec.className = 'sec sh-about'; sec.id = 'shCauses';
     sec.innerHTML = '<p class="sub">جارٍ تحميل الأسباب المحتملة…</p>';
     (ex || $('#cBars')?.closest('.sec') || v.lastElementChild).after(sec);
-    loadJSON(new URL('../../data/real/causes-940.json', import.meta.url).href)
-      .then((doc) => { sec.innerHTML = `<div id="shPatterns">${patternsHtml(doc, (h) => h.k)}</div><div id="shClimate" class="sh-block">${climateHtml(doc)}</div><div id="shCauseTable" class="sh-block">${causesHtml(doc, (h) => h.k)}</div>`; })
+    // the alerts file says why the lighting pattern is not a validated signal; the section still fills without it
+    const nv = loadJSON(new URL('../../data/real/alerts-940.json', import.meta.url).href).then((al) => al.not_validated?.lighting?.chronic?.ar || '').catch(() => '');
+    Promise.all([loadJSON(new URL('../../data/real/causes-940.json', import.meta.url).href), nv])
+      .then(([doc, nvAr]) => { sec.innerHTML = `<div id="shPatterns">${patternsHtml(doc, (h) => h.k, nvAr)}</div><div id="shClimate" class="sh-block">${climateHtml(doc)}</div><div id="shCauseTable" class="sh-block">${causesHtml(doc, (h) => h.k)}</div>`; })
       .catch(() => drop(sec));
     sec.addEventListener('click', (e) => {
       const a = e.target.closest('[data-pc-hood]'); if (!a) return;
@@ -524,7 +527,7 @@ export function qualityRows(o) {
       ['أحياء بلاغات 940 على الخريطة', `${fmt(m.hoods_matched)} من ${fmt(m.hoods_940)} حيًا (${fmt(m.hoods_polygon)} بحدود و${fmt(m.hoods_point)} نقطة من OpenStreetMap)`],
       ['بلاغات الطرق في هذه الأحياء', `${Math.round(m.rate_reports * 100)}% من بلاغات الطرق المسجّلة بحي (${fmt(m.road_reports_matched)} من ${fmt(m.road_reports_with_hood)})`],
       ['بلاغات طرق بلا حي في الملف', fmt(m.road_reports_total - m.road_reports_with_hood)],
-      ['الربع الناقص', `${o.quarters_ar[o.quarters.indexOf(o.partial)]}: الملف المنشور لا يغطي الربع كاملًا`],
+      o.partial ? ['الربع الناقص', `${o.quarters_ar[o.quarters.indexOf(o.partial)]}: الملف المنشور لا يغطي الربع كاملًا`] : ['الربع الثالث 2026', o.q3_note_ar || ''],
       ['تصاريح حفر خارج الأرباع المنشورة', fmt(o.excavation_unplaced)],
     ],
     missing: [
@@ -644,7 +647,7 @@ export const PROMISE_STATE_AR = { done: 'منفَّذ', partial: 'منفَّذ �
 export function promisesRows(db, fc, ca, al) {
   const pc = (x) => `${Math.round(x * 100)}%`;
   const lt = fc.classes.lighting, sw = fc.classes.sidewalk, rb = al.rule_backtest;
-  const passed = ['probability', 'surge', 'chronic'].filter((k) => rb.road[k].passed);
+  const live = ['road', 'lighting'].map((c) => ['probability', 'surge', 'chronic'].filter((k) => rb[c][k].live).length);
   const tally = ca.first_cause_tally || {}, sumv = (o) => Object.values(o || {}).reduce((s, v) => s + v, 0);
   const nCards = Object.values(tally).reduce((s, o) => s + sumv(o), 0), unknown = sumv(tally.unknown);
   return [
@@ -652,22 +655,22 @@ export function promisesRows(db, fc, ca, al) {
       today: `${fmt(db.reports.total)} بلاغ 940 و${fmt(db.permits.total)} تصريح حفر و${fmt(db.links.segments)} مقطع طريق من OpenStreetMap و${fmt(db.climate.days)} يوم مناخ في نموذج بيانات واحد بمفاتيح مترابطة. جدولا سجلات الصيانة والمقاولين جاهزان وفارغان.`,
       waits: 'سجلات الصيانة وأوامر العمل، من أمانة الأحساء (إدارة الصيانة)؛ واستضافة القاعدة لدى الأمانة بدل ملف محلي.' },
     { promise: 'نماذج تعلّم الآلة تكتشف الأنماط المتكررة', state: 'partial',
-      today: `أنماط بقواعد عتبات معلنة لا بنموذج تعلّم آلة: ${fmt(ca.patterns.road.chronic)} حيًا مزمنًا تجمع ${pc(ca.patterns.road.chronic_share_of_reports)} من بلاغات الطرق، و${fmt(ca.patterns.lighting.chronic)} للإنارة.`,
+      today: `أنماط بقواعد عتبات معلنة لا بنموذج تعلّم آلة: ${fmt(ca.patterns.road.chronic)} حيًا مزمنًا تجمع ${pc(ca.patterns.road.chronic_share_of_reports)} من بلاغات الطرق (إشارة مثبتة في الاختبار). نمط الإنارة (${fmt(ca.patterns.lighting.chronic)} حيًا) وصفي غير مثبت.`,
       waits: 'بلاغات بإحداثياتها وسجلات صيانة، من أمانة الأحساء: بها يمكن تدريب نموذج على مستوى الموقع واختباره.' },
     { promise: 'تتنبأ بالأصول الأكثر عرضة للتلف (طرق، إنارة، أرصفة)', state: 'partial',
-      today: `توقع عدد البلاغات لكل حي لا تلف الأصل نفسه: الطرق والإنارة مختبَران على أرباع لم تدخل التدريب (${fc.method_ar}؛ خطأ ${pc(fc.backtest.published.wape)} و${pc(lt.backtest.published.wape)} من الحجم). الأرصفة: ${fmt(sw.reports_jan_jun_2026)} بلاغًا في ستة أشهر، لا تكفي.`,
+      today: `ترتيب أولوية الأحياء حسب البلاغات المتوقعة، لا تلف الأصل نفسه: الطرق والإنارة مختبَران على أرباع لم تدخل التدريب (${fc.method_ar}؛ دقة أعلى 20% ${pc(fc.backtest.published.precision_at_k)} و${pc(lt.backtest.published.precision_at_k)}). الأرصفة: ${fmt(sw.reports_2026)} بلاغًا في ${sw.months_available} أشهر، لا تكفي.`,
       waits: 'بلاغات بإحداثياتها، ومسح حالة الرصف، وجرد أعمدة الإنارة والأرصفة، من أمانة الأحساء.' },
     { promise: 'تحلل السبب الجذري (مناخ، مواد، مقاول)', state: 'partial',
       today: `سبب محتمل لكل حي بقواعد معلنة وثقة منخفضة أو متوسطة، و${fmt(unknown)} من ${fmt(nCards)} حيًا «غير معروف». المناخ مقيس من ERA5؛ المواد والمقاول لا يُقيَّمان بعد.`,
       waits: 'سجلات الصيانة بالمواد المستعملة والمقاول المنفّذ ونتائج فحص المواد والدمك، من أمانة الأحساء (إدارة العقود والمختبرات).' },
     { promise: 'تنبيهات مبكرة وإجراء وقائي قبل تفاقم المشكلة', state: 'done',
-      today: `${fmt(al.total)} تنبيهًا لـ${al.target_ar} من ${passed.length === 2 ? 'قاعدتين' : `${passed.length} قواعد`} تفوقتا في الاختبار، لكل منها دقتها المنشورة، مع إجراء وقائي أول خطوة فيه فحص براصد. قاعدة «ارتفاع فوق المعتاد» لم تتفوق، فأحياؤها أنماط غير مثبتة للمراقبة.`,
-      waits: 'الربع الثالث 2026 كاملًا من المنصة الوطنية للبيانات المفتوحة، لمقارنة التوقع المنشور بالفعلي.' },
+      today: `${fmt(al.total)} تنبيهًا لـ${al.target_ar} من القواعد الحيّة وحدها (${live[0]} للطرق و${live[1]} للإنارة)، لكل منها دقتها المنشورة، مع إجراء وقائي أول خطوة فيه فحص براصد. قاعدة «ارتفاع فوق المعتاد» رُفضت بعد اختبارين ولا تُصدر شيئًا.`,
+      waits: 'ملف الربع الرابع 2026 من المنصة الوطنية للبيانات المفتوحة، لتقييم التوقعين المجمَّدين في السجل على الفعلي.' },
     { promise: 'تقييم أداء المقاولين بمؤشرات فعلية', state: 'waiting',
       today: 'لا مؤشرات مقاول اليوم، ولا أسماء ولا أرقام مقاولين في المنصة. أدوات الحساب جاهزة في قاعدة البيانات وحلقة التحقق في راصد.',
       waits: 'بانتظار سجلات الصيانة من الأمانة: أمر العمل، والمقاول المنفّذ، وتاريخ الإصلاح، وعودة البلاغ بعده (أمانة الأحساء، إدارة العقود والصيانة).' },
     { promise: 'توصيات استباقية لتحديد الأولويات وتوزيع الموارد', state: 'done',
-      today: `لوحة المسؤول: التوقع، وتوصيات مجمّعة حسب البلدية والإجراء (${fmt(al.recommendations_total)} توصية)، وحصص جولات الفحص المقترحة (قاعدة سياسة يعتمدها المسؤول)، ومؤشرات الإغلاق على مستوى البلدية.`,
+      today: `لوحة المسؤول: ترتيب الأولوية، وتوصيات مجمّعة حسب البلدية والإجراء (${fmt(al.recommendations_total)} توصية)، وحصص جولات الفحص المقترحة (قاعدة سياسة يعتمدها المسؤول)، ومؤشرات الإغلاق على مستوى البلدية.`,
       waits: 'سجلات الصيانة لقياس أثر كل توصية بعد تنفيذها.' },
   ];
 }
