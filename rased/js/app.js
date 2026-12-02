@@ -16,7 +16,7 @@ import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { measureField } from './case-record.js';
 import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR,
   PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr,
-  SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity } from './plausibility.js';
+  SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr } from './plausibility.js';
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes } from './detector.js';
@@ -993,6 +993,38 @@ function mountReferenceBox() {
 /** Engineering tier: a 3D scan of the same pothole (Scaniverse PLY / OBJ, metres; the up axis is detected) measured on
  *  the device by js/scan3d.js: the depth against the ring of pavement around the pothole, not the whole scan (roads are
  *  cambered and a scan's edges are noisy). The math is validated on LiDAR point clouds (docs/bench). */
+/** Which depression of the scan was measured: the sentence (a warning when it is not the largest), and a top-down view of
+ *  the scan with the measured depression in red, the other depressions that were looked at in blue, and the ring. */
+function scanPickedNodes(s, p) {
+  const text = scanPickedAr(s);
+  if (!text) return [];
+  const line = p(text, s.picked.rank > 1 ? 'refbox-warn' : ''); line.id = 'scanPicked';
+  if (!s.plan) return [line];
+  const cv = document.createElement('canvas'); cv.id = 'scanPlan'; cv.className = 'scan-plan'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', text);
+  drawScanPlan(cv, s.plan);
+  const others = s.plan.other.some(Boolean);
+  return [line, cv, p(`منظر علوي للمسح، والأغمق أعمق: الأحمر هو الانخفاض المقيس${s.plan.ring ? '، والدائرتان المتقطعتان حلقة الرصف المرجعية' : ''}${others ? '، والأزرق انخفاضات أخرى في المسح لم تُقَس' : ''}.`, 'muted small')];
+}
+function drawScanPlan(cv, pl) {
+  const k = Math.max(2, Math.floor(288 / Math.max(pl.w, pl.h)));
+  cv.width = pl.w * k; cv.height = pl.h * k;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#F4EBDD'; c.fillRect(0, 0, cv.width, cv.height);                 // no points here
+  let dmax = 20;                                                                    // mm: the shade's full scale
+  for (let q = 0; q < pl.depth_mm.length; q++) if (pl.measured[q] && pl.depth_mm[q] > dmax) dmax = pl.depth_mm[q];
+  const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+  for (let q = 0; q < pl.depth_mm.length; q++) {
+    const d = pl.depth_mm[q];
+    if (d === null) continue;
+    const t = Math.max(0, Math.min(1, d / dmax));
+    c.fillStyle = pl.measured[q] ? mix([240, 138, 110], [150, 22, 30], t) : pl.other[q] ? mix([150, 178, 208], [52, 84, 124], t) : mix([223, 205, 176], [120, 98, 76], t);
+    c.fillRect((q % pl.w) * k, Math.floor(q / pl.w) * k, k, k);
+  }
+  const [x, y] = pl.centre.map((v) => v * k);
+  c.strokeStyle = '#2A1F17'; c.lineWidth = 1.5;
+  if (pl.ring) { c.setLineDash([5, 4]); for (const r of [pl.ring.inner, pl.ring.outer]) { c.beginPath(); c.arc(x, y, r * k, 0, 2 * Math.PI); c.stroke(); } c.setLineDash([]); }
+  c.beginPath(); c.moveTo(x - 5, y); c.lineTo(x + 5, y); c.moveTo(x, y - 5); c.lineTo(x, y + 5); c.stroke();
+}
 /** What the scan's depth was measured against, in words. */
 function scanReferenceAr(sc) {
   return sc.reference === 'local_ring'
@@ -1021,7 +1053,7 @@ function mountScanBox() {
       if (step > 1) { const q = new Float64Array(Math.floor(n / step) * 3); for (let i = 0, j = 0; j < q.length; i += step, j += 3) q.set(P.subarray(3 * i, 3 * i + 3), j); P = q; }
       // the up axis is detected; the depth is against the ring of pavement around the pothole; the quality gate decides
       // whether the scan can carry a number at all (a rejected scan comes back with none)
-      const m = S3.measureScan(P, { gate: true });
+      const m = S3.measureScan(P, { gate: true, plan: true });
       const d = await crypto.subtle.digest('SHA-256', buf), sha = [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
       delete m.inPothole;
       state.scanMeasure = { ...m, file: f.name, sha256: sha, points_read: n, subsampled: step > 1 ? step : null };
@@ -1043,6 +1075,7 @@ function mountScanBox() {
   else {
     const e = (s.max_depth_cm[2] - s.max_depth_cm[1]).toFixed(1);
     kids.push(p(`${SCAN_LABEL_AR}: أقصى العمق ${s.max_depth_cm[1]} سم (± ${e}) · المساحة ${s.area_m2} م² · الحجم ${s.volume_l} لتر · الطول ${s.length_cm} سم والعرض ${s.width_cm} سم`),
+      ...scanPickedNodes(s, p),
       p(`${scanReferenceAr(s)} المسح ${s.points.toLocaleString('en-US')} نقطة${s.subsampled ? ` (نقطة من كل ${s.subsampled})` : ''}. الملف: ${s.file}.`, 'muted small'),
       p(`يُحفظ في سجل الحالة بطريقة «مسح ثلاثي الأبعاد» إلى جانب تقدير راصد من الصورة لا بدلًا منه. الخطورة أعلاه من أرقام المسح: ${SCAN_SEVERITY_AR}. ${NO_COST_SCAN_AR}. طريقة الحساب متحقق منها على سحب نقاط LiDAR (المواصفات).`, 'muted small'));
   }
@@ -1841,7 +1874,8 @@ async function saveReport() {
         const f = (v, err) => ({ value: [Math.max(0, v - err), v, v + err].map((x) => +x.toFixed(1)), method: M, confidence: SCAN_CONFIDENCE, error_cm: err, note_ar: null });
         return { length_cm: f(sc.length_cm, cell), width_cm: f(sc.width_cm, cell), depth_cm: f(sc.max_depth_cm[1], e), area_m2: sc.area_m2, volume_l: sc.volume_l,
           tier: 'engineering', scan: { file: sc.file, sha256: sc.sha256, points: sc.points, plane_sd_mm: sc.plane_sd_mm, cell_cm: cell, rules: sc.rules,
-            reference: sc.reference, ring: sc.ring || null, up_axis: sc.up_axis ?? null, quality: sc.quality || null },
+            reference: sc.reference, ring: sc.ring || null, up_axis: sc.up_axis ?? null, quality: sc.quality || null,
+            picked: sc.picked || null, picked_ar: scanPickedAr(sc) || null },
           ...(ref ? { reference: ref.reference } : {}), rased_estimate: est };
       }
       return ref ? { length_cm: pick('length_cm') || est.length_cm, width_cm: pick('width_cm') || est.width_cm, depth_cm: pick('depth_cm') || est.depth_cm,

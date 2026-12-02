@@ -24,6 +24,10 @@
 //             depth, taken against each of four rings of different sizes (inner 1.1 / 1.25 / 1.4 / 1.55 x its half
 //             length, never under 25 cm; 30 / 35 / 40 / 45 cm wide), is there for at least three of them and moves by
 //             at most 10 mm between them. Otherwise the result is `rejected` and carries no number at all.
+//   picked    the result says WHICH depression was measured, so the inspector can tell a wrong pick: `picked.rank`
+//             (1 = the largest in the scan), how many were looked at, how far its centre is from the middle of the
+//             scan, and each larger one that was passed over with the reason. `plan: true` (the page) adds a small
+//             top-down raster of the scan with the measured depression, the others and the ring marked.
 //   up        `up: 'auto'` (the page): the vertical axis is the one the road's normal lies along, +Y for Scaniverse /
 //             ARKit exports (metres, gravity up), +Z for Z-up exports. A cloud in a sensor's frame (RSRD: the road's
 //             normal along Z, pointing at the sensor) gives its own direction, as before.
@@ -214,7 +218,7 @@ function planeGrid(P, pl, R) {
   const nx = Math.floor((u1 - u0) / cell) + 1;
   const ci = new Int32Array(N);
   for (let i = 0; i < N; i++) ci[i] = Math.floor((v[i] - v0) / cell) * nx + Math.floor((u[i] - u0) / cell);
-  return { u, v, cell, nx, ci, spacing };
+  return { u, v, cell, nx, ci, spacing, u0, u1, v0, v1 };
 }
 
 /**
@@ -333,20 +337,42 @@ function ringGate(P, g, seg, ringSd, nUp, R) {
 }
 
 /**
+ * A small top-down raster of the scan (seen from above, at most 72 cells on its longer side) for the page to draw: each
+ * cell's mean depth below the whole-scan plane, the cells of the measured depression, the cells of the other depressions
+ * that were looked at (by rank), the measured centre and the ring's two radii, all in cells.
+ */
+function planView(g, depth, inPothole, cands, pick, seg, ring, K = 72) {
+  const W = g.u1 - g.u0 || 1e-6, H = g.v1 - g.v0 || 1e-6, s = Math.max(W, H) / K;
+  const w = Math.max(1, Math.ceil(W / s)), h = Math.max(1, Math.ceil(H / s)), N = depth.length;
+  const n = new Int32Array(w * h), sum = new Float64Array(w * h), hit = new Int32Array(w * h), other = new Uint8Array(w * h);
+  const cellOf = (i) => Math.min(h - 1, Math.floor((g.v1 - g.v[i]) / s)) * w + Math.min(w - 1, Math.floor((g.u[i] - g.u0) / s));
+  for (let i = 0; i < N; i++) { const c = cellOf(i); n[c]++; sum[c] += depth[i]; if (inPothole[i]) hit[c]++; }
+  cands.forEach((cd, k) => { if (k !== pick) for (const c of cd.cells) for (const i of cd.cand.get(c)) { const q = cellOf(i); if (!other[q]) other[q] = k + 1; } });
+  const measured = Array.from(n, (c, q) => (c && hit[q] / c >= 0.3 ? 1 : 0));
+  return { w, h, cell_cm: +(s * 100).toFixed(2), depth_mm: Array.from(n, (c, q) => (c ? Math.round((sum[q] / c) * 1000) : null)), measured,
+    other: Array.from(other, (r, q) => (measured[q] ? 0 : r)), centre: [+((seg.cu - g.u0) / s).toFixed(2), +((g.v1 - seg.cv) / s).toFixed(2)],
+    ring: ring ? { inner: +(ring.inner_cm / 100 / s).toFixed(2), outer: +(ring.outer_cm / 100 / s).toFixed(2) } : null };
+}
+
+/**
  * The pothole in a scan: max depth, area, volume, length and width; or found = false.
  * `local` (default): the depth is measured against the ring of pavement around the pothole when the scan has one
  * (`reference: 'local_ring'`), else against the whole scan's plane (`reference: 'whole_scan'`). `up`: 'auto' (default),
  * a direction, or 'origin'. `labels` + `plane`: the validation's label-based reference, on the given plane as it is.
  * `gate` (the page's import): the quality gate above. A scan that fails it, or has no ring of pavement around the
  * pothole, comes back `found: false, rejected: true` with `quality` saying why, and no number.
+ * A found pothole carries `picked` (which depression it is); `plan: true` adds the top-down raster `plan`.
  */
-export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, plane = null, local = true, gate = false } = {}) {
+export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, plane = null, local = true, gate = false, plan = false } = {}) {
   const pl = plane ? planeDepths(P, plane) : roadPlane(P, { up, R });
   const g = planeGrid(P, pl, R);
   const N = P.length / 3;
   const first = segment(g, pl.depth, pl.sd, R, N, labels, null);
   let seg = first, sd = pl.sd, rms = null, ref = { reference: 'whole_scan' };
   let seen = first.found ? first : null;                 // the last pothole found: what the gate looks at
+  // Which depression is measured: the candidates in order of area (rank 1 = the largest), what happened to each tried.
+  const cands = first.found ? [first, ...first.alt] : [], tried = [];
+  let pick = 0;
   // One depression against the ring of pavement around it; null when there is no such ring.
   const refine = (start) => {
     let cur = start, out = null;
@@ -367,11 +393,12 @@ export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, pla
     // The largest depression first; when it has no ring around it, or is no pothole against its ring, the next largest.
     // With no ring around any of them the whole-scan plane stays, on the largest.
     let ringed = null;
-    for (const start of [first, ...first.alt]) {
+    for (const [k, start] of cands.entries()) {
       const out = refine(start);
+      tried.push(!out ? 'no_ring' : out.seg.found ? 'measured' : 'no_pothole');
       if (!out) continue;
-      if (out.seg.found) { ringed = out; break; }
-      ringed ??= out;
+      if (out.seg.found) { ringed = out; pick = k; break; }
+      if (!ringed) { ringed = out; pick = k; }
     }
     if (ringed) ({ seg, sd, rms, ref, seen } = ringed);
   }
@@ -389,7 +416,12 @@ export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, pla
   const unc = 2 * sd;
   const inPothole = new Uint8Array(N);
   for (const c of seg.cells) for (const i of seg.cand.get(c)) inPothole[i] = 1;
-  return { ...base, found: true, max_depth_cm: [Math.max(0, seg.dmax - unc) * 100, seg.dmax * 100, (seg.dmax + unc) * 100].map((x) => +x.toFixed(2)),
+  const uc = (g.u0 + g.u1) / 2, vc = (g.v0 + g.v1) / 2, far = (s) => Math.round(Math.hypot(s.cu - uc, s.cv - vc) * 100);
+  const picked = { rank: pick + 1, candidates: Math.max(1, cands.length), distance_cm: far(seg),
+    at: [+((seg.cu - g.u0) / (g.u1 - g.u0 || 1)).toFixed(3), +((g.v1 - seg.cv) / (g.v1 - g.v0 || 1)).toFixed(3)],     // across, down (as the plan is drawn)
+    larger_skipped: cands.slice(0, pick).map((s, k) => ({ rank: k + 1, area_m2: +s.area.toFixed(4), distance_cm: far(s), why: tried[k] === 'no_ring' ? 'no_ring' : 'no_pothole' })) };
+  const view = plan ? planView(g, pl.depth, inPothole, cands, pick, seg, ref.ring) : null;
+  return { ...base, found: true, picked, ...(view ? { plan: view } : {}), max_depth_cm: [Math.max(0, seg.dmax - unc) * 100, seg.dmax * 100, (seg.dmax + unc) * 100].map((x) => +x.toFixed(2)),
     area_m2: +seg.area.toFixed(4), volume_l: +(seg.vol * 1000).toFixed(2), length_cm: +(seg.length * 100).toFixed(1),
     width_cm: +(seg.width * 100).toFixed(1), pothole_points: seg.npts, inPothole, ...(quality ? { quality } : {}) };
 }

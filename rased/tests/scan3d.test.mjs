@@ -93,6 +93,12 @@ test('a cambered road with noisy edges: the depth is measured against the ring o
   assert.ok(m.ring.inner_cm >= 25 && m.ring.outer_cm - m.ring.inner_cm === 35 && m.ring.sectors >= 9, JSON.stringify(m.ring));
   assert.ok(Math.abs(m.max_depth_cm[1] - 8) < 0.5, `depth against the ring ${m.max_depth_cm[1]}`);
   assert.ok(m.plane_sd_mm < m.whole_scan_sd_mm, 'the ring is quieter than the whole scan');
+  // the result says which depression it measured: here not the largest (the noisy edge is larger and has no ring)
+  assert.ok(m.picked.rank > 1 && m.picked.rank <= m.picked.candidates, JSON.stringify(m.picked));
+  assert.equal(m.picked.larger_skipped.length, m.picked.rank - 1);
+  assert.ok(m.picked.larger_skipped.every((x) => ['no_ring', 'no_pothole'].includes(x.why) && x.area_m2 > 0 && x.distance_cm >= 0));
+  assert.ok(Math.abs(m.picked.distance_cm - Math.hypot(30, 10)) < 6, `the pothole sits 32 cm from the middle: ${m.picked.distance_cm}`);
+  assert.equal(m.plan, undefined, 'the top-down raster only when asked');
   assert.equal(m.plane_sd_mm, m.ring.sd_mm);
   assert.ok(m.ring.residual_sd_mm >= m.ring.sd_mm * 0.5 && m.ring.residual_sd_mm < 10, `plain residual SD of the ring ${m.ring.residual_sd_mm}`);
   const whole = measureScan(P, { local: false });
@@ -109,6 +115,27 @@ test('the up axis is detected: a Y-up scan (Scaniverse OBJ) and a Z-up one give 
   assert.equal(a.found && b.found, true);
   assert.ok(Math.abs(a.max_depth_cm[1] - b.max_depth_cm[1]) < 0.05 && Math.abs(a.area_m2 - b.area_m2) < 0.005);
   assert.ok(Math.abs(a.max_depth_cm[1] - 8) < 0.4);
+});
+
+test('which depression was measured: rank, place, and a top-down raster for the page', () => {
+  const m = measureScan(road(), { gate: true, plan: true });
+  assert.deepEqual([m.picked.rank, m.picked.candidates, m.picked.larger_skipped], [1, 1, []]);
+  assert.ok(Math.abs(m.picked.distance_cm - 32) < 4 && m.picked.at.every((v) => v > 0 && v < 1), JSON.stringify(m.picked));
+  const pl = m.plan;
+  assert.ok(Math.max(pl.w, pl.h) <= 72 && pl.depth_mm.length === pl.w * pl.h && pl.measured.length === pl.w * pl.h && pl.other.length === pl.w * pl.h);
+  const cells = pl.measured.reduce((a, b) => a + b, 0), area = cells * (pl.cell_cm / 100) ** 2;
+  assert.ok(Math.abs(area - m.area_m2) / m.area_m2 < 0.35, `the red cells cover the measured area: ${area} vs ${m.area_m2}`);
+  const at = Math.floor(pl.centre[1]) * pl.w + Math.floor(pl.centre[0]);
+  assert.equal(pl.measured[at], 1, 'the centre is inside the red cells');
+  assert.ok(pl.depth_mm[at] > 50, `and deep there: ${pl.depth_mm[at]} mm`);
+  assert.ok(pl.ring.inner > 0 && pl.ring.outer > pl.ring.inner && Math.abs((pl.ring.outer - pl.ring.inner) * pl.cell_cm - 35) < 1);
+  // a larger depression that is passed over is on the raster too, by its rank
+  const e = measureScan(road({ camber: 0.02, edge: 0.03 }), { gate: true, plan: true });
+  assert.ok(e.picked.rank > 1 && e.plan.other.some((r) => r === 1), 'the largest, not measured, is marked');
+  assert.ok(e.plan.other.every((r, q) => !(r && e.plan.measured[q])));
+  // nothing of the kind on a rejected scan
+  const bad = measureScan(road({ noise: 0.02 }), { gate: true, plan: true });
+  assert.ok(bad.rejected && !('picked' in bad) && !('plan' in bad));
 });
 
 test('no ring of pavement around the pothole (it sits at the edge of the scan): the whole-scan plane stays, and says so', () => {
@@ -157,7 +184,7 @@ test('quality gate: a noisy ring, a depth that moves with the ring size, or no r
 
 test('the page imports through the gate, and the validation does not use it', () => {
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /S3\.measureScan\(P, \{ gate: true \}\)/);
+  assert.match(app, /S3\.measureScan\(P, \{ gate: true, plan: true \}\)/);
   assert.equal((app.match(/measureScan\(/g) || []).length, 1, 'one import path');
   assert.deepEqual([SCAN_RULES.gate_ring_sd_m, SCAN_RULES.gate_depth_spread_m, SCAN_RULES.gate_min_rings, SCAN_RULES.gate_rings.length], [0.010, 0.010, 3, 4]);
 });
