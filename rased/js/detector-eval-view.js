@@ -15,7 +15,7 @@ export function detectorEvalHtml(d) {
   const rows = Object.entries(d.per_class).map(([c, v]) => `<tr><td>${esc(d.class_ar[c] || c)}</td><td class="num">${pct(v.ap50)}</td><td class="num">${pct(v.precision)}</td><td class="num">${pct(v.recall)}</td><td class="num">${n(v.gt_boxes)}</td></tr>`).join('');
   const dec = d.decision;
   return `<h3 class="h3">دقة كاشف الأضرار</h3>
-    <p>${esc(d.model)} مدرَّب على مجموعة VPP، ومقيس مرة واحدة على عينة الاختبار المحجوزة: mAP@0.5 ${pct(d.map50)}، وmAP@0.5:0.95 ${pct(d.map50_95)}. الدقة والاسترجاع عند عتبة ثقة ${d.threshold} اختيرت على عينة التحقق.</p>
+    <p>${esc(d.model)} مدرَّب على مجموعة VPP، ومقيس مرة واحدة على عينة الاختبار المحجوزة: mAP@0.5 ${pct(d.map50)}، وmAP@0.5:0.95 ${pct(d.map50_95)}. الدقة والاسترجاع عند عتبة ثقة ${d.threshold} اختيرت على عينة التحقق.${d.eval_note_ar ? ` <b id="detectorEvalNote">${esc(d.eval_note_ar)}</b>.` : ''}</p>
     <div class="table-wrap"><table class="cases"><thead><tr><th>الفئة</th><th>AP@0.5</th><th>الدقة</th><th>الاسترجاع</th><th>مربعات الاختبار</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="muted small">${split} بصمة النموذج (ONNX): <code dir="ltr">${esc(d.onnx_sha256)}</code>.</p>
     <p class="muted small">${dec.wire ? `يُقترح المربع تلقائيًا في راصد للفئات: ${dec.suggest_classes.map((c) => esc(d.class_ar[c] || c)).join('، ')}؛ ويبقى تأكيد النوع للمفتّش.` : `لا يُوصل بالراصد: ${esc(dec.why_ar)}. يبقى المربع يرسمه المفتّش.`}
