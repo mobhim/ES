@@ -346,7 +346,7 @@ function sidewalkHtml(all, fc, linkOf) {
     </div></div>`;
 }
 
-export function forecastHtml(all, linkOf = () => null, cls = 'road') {
+export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IMPACT) {
   const fc = fcDoc(all, cls) || fcDoc(all, 'road');
   if (!fc) return `<div class="sh-fc" id="shForecast"><h4>توقع الربع التالي</h4><p class="sh-dim">لا تتوفر بيانات بعد.</p></div>`;
   if (fc.class === 'sidewalk') return sidewalkHtml(all, fc, linkOf);
@@ -363,6 +363,9 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road') {
   // covered 75–85%, else «نطاق تقديري»; the measured coverage is always beside it.
   const iv = fc.interval || {};
   const road = fc.class === 'road';
+  // Coverage on the same backtest folds (data/real/impact-coverage-940.json, ES-rased scripts/forecast/impact_coverage.py):
+  // one descriptive sentence, the forecast beside «the last quarter alone»; nothing when the file did not load.
+  const impactAr = impact?.classes?.[fc.class]?.headline_ar || '';
   return `<div class="sh-fc" id="shForecast" data-class="${fc.class}"><h4>ترتيب أولوية الأحياء: بلاغات ${esc(fc.class_ar)} في ${esc(fc.target_ar)}</h4>${fcChips(all, fc.class)}
     <p class="sh-dim" id="shFcPurpose">${esc(all.purpose_ar || '')}</p>
     <p class="sh-dim sh-issue">${esc(fc.issue_ar || all.issue_ar || '')}</p>
@@ -380,6 +383,7 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road') {
       <p class="sh-dim" id="shFcScale">${esc(b.wape_note_ar)}</p>
       <p class="sh-dim" id="shFcVsLast">مقابل أبسط خط أساس ممكن («الربع السابق فقط»: خطأ ${vl.last.mae.toFixed(2)}، خطأ نسبي ${pct(vl.last.wape)}، سبيرمان ${vl.last.spearman.toFixed(2)}، دقة أعلى 20% ${pct(vl.last.precision_at_k)}): المتوسط التاريخي يخفض الخطأ ${vl.mae_cut_pct.toFixed(0)}% ويرفع تطابق الترتيب ${vl.spearman_gain.toFixed(2)} ودقة أعلى 20% ${vl.precision_gain_points.toFixed(1)} نقطة.</p>
       <p class="sh-verdict">${verdict}</p>
+      ${impactAr ? `<p class="sh-dim" id="shFcCoverage">${esc(impactAr)}</p>` : ''}
       <details class="sh-more"><summary>المقارنة كاملة والمعايرة</summary>
         <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>الخطأ النسبي</th><th>سبيرمان</th><th>دقة أعلى 20%</th><th>استرجاع</th><th>PR-AUC</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
           `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${pct(m.wape)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td><td class="sh-n">${pct(m.recall_at_k)}</td><td class="sh-n">${m.pr_auc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
@@ -418,7 +422,7 @@ export function centralHtml(db) {
     <p class="sh-dim">المناخ: ${esc(cm.name_ar)}، ${fmt(db.climate.days)} يومًا من ${db.climate.from} إلى ${db.climate.to}. المصدر: <a class="more" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">${esc(cm.publisher)}</a> (${esc(cm.licence)})؛ ${esc(cm.note_ar)}.</p>`;
 }
 
-let dpMuni = 'الهفوف', fcCls = 'road';
+let dpMuni = 'الهفوف', fcCls = 'road', IMPACT = null;
 function dp() {
   const box = $('#dp'); if (!box || !O) return;
   const v = O.munis[dpMuni]; if (!v) return;
@@ -452,6 +456,7 @@ function wireDp() {
     const h = e.target.closest('[data-hood]'); if (h && window.__twinMap) window.__twinMap.openHood(Number(h.dataset.hood));
   });
   addEventListener('twinmap:ready', dp);
+  loadJSON(new URL('../../data/real/impact-coverage-940.json', import.meta.url).href).then((d) => { IMPACT = d; dp(); }).catch(() => {});
 }
 
 /**
