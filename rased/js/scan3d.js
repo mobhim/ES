@@ -19,7 +19,8 @@
 //             cambered road and a scan's noisy edge are larger. So when the largest has no ring around it, or is no
 //             pothole against its own ring, the next largest (up to 5, each 100 cm² or more) are tried in order.
 //   gate      `gate: true` (the page): a depth is reported only when the scan can carry it (owner, 2026-12-02):
-//             (a) the scatter of the measuring ring about its own plane is at most 10 mm, and (b) the pothole's max
+//             (a) the residual standard deviation of every point of the measuring ring about the ring's own plane
+//             (plain, not the robust scatter the threshold uses) is at most 10 mm, and (b) the pothole's max
 //             depth, taken against each of four rings of different sizes (inner 1.1 / 1.25 / 1.4 / 1.55 x its half
 //             length, never under 25 cm; 30 / 35 / 40 / 45 cm wide), is there for at least three of them and moves by
 //             at most 10 mm between them. Otherwise the result is `rejected` and carries no number at all.
@@ -310,8 +311,8 @@ function pavementRing(P, g, seg, nUp, R) {
 }
 
 /**
- * The quality gate of an imported scan: can this scan carry a depth? (a) the measuring ring's scatter about its own plane
- * is at most gate_ring_sd_m; (b) the pothole's max depth against each ring of gate_rings (those the scan has) is there
+ * The quality gate of an imported scan: can this scan carry a depth? (a) the measuring ring's residual standard deviation
+ * (every ring point about the ring's plane, plain) is at most gate_ring_sd_m; (b) the pothole's max depth against each ring of gate_rings (those the scan has) is there
  * for at least gate_min_rings of them and moves by at most gate_depth_spread_m between them.
  */
 function ringGate(P, g, seg, ringSd, nUp, R) {
@@ -321,7 +322,7 @@ function ringGate(P, g, seg, ringSd, nUp, R) {
   for (const [f, w] of R.gate_rings) {
     const rIn = Math.max(R.ring_inner_min_m, f * seg.half), rp = ringPlane(P, g, seg.cu, seg.cv, rIn, rIn + w, nUp, R);
     if (!rp) continue;
-    rings.push({ inner_cm: +(rIn * 100).toFixed(1), outer_cm: +((rIn + w) * 100).toFixed(1), sd_mm: +(rp.sd * 1000).toFixed(2),
+    rings.push({ inner_cm: +(rIn * 100).toFixed(1), outer_cm: +((rIn + w) * 100).toFixed(1), sd_mm: +(rp.rms * 1000).toFixed(2),
       max_depth_cm: +(quantile(ids.map((i) => rp.depth[i]), R.p_max) * 100).toFixed(2) });
   }
   const d = rings.map((x) => x.max_depth_cm), spread = d.length ? (Math.max(...d) - Math.min(...d)) * 10 : null;
@@ -344,7 +345,7 @@ export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, pla
   const g = planeGrid(P, pl, R);
   const N = P.length / 3;
   const first = segment(g, pl.depth, pl.sd, R, N, labels, null);
-  let seg = first, sd = pl.sd, ref = { reference: 'whole_scan' };
+  let seg = first, sd = pl.sd, rms = null, ref = { reference: 'whole_scan' };
   let seen = first.found ? first : null;                 // the last pothole found: what the gate looks at
   // One depression against the ring of pavement around it; null when there is no such ring.
   const refine = (start) => {
@@ -353,9 +354,9 @@ export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, pla
       const ring = pavementRing(P, g, cur, pl.n, R);
       if (!ring) break;
       const next = segment(g, ring.depth, ring.sd, R, N, null, ring.inside);
-      out = { seg: next, sd: ring.sd, seen: next.found ? next : (out?.seen || start),
+      out = { seg: next, sd: ring.sd, rms: ring.rms, seen: next.found ? next : (out?.seen || start),
         ref: { reference: 'local_ring', ring: { inner_cm: +(ring.rIn * 100).toFixed(1), outer_cm: +(ring.rOut * 100).toFixed(1), points: ring.points,
-          sectors: ring.sectors, sd_mm: +(ring.sd * 1000).toFixed(2) } } };
+          sectors: ring.sectors, sd_mm: +(ring.sd * 1000).toFixed(2), residual_sd_mm: +(ring.rms * 1000).toFixed(2) } } };
       const settled = next.found && Math.hypot(next.cu - cur.cu, next.cv - cur.cv) < g.cell && Math.abs(next.half - cur.half) < 0.05 * cur.half;
       if (!next.found || settled) break;                 // against its own pavement there is no pothole, or the centre has settled
       cur = next;
@@ -372,7 +373,7 @@ export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, pla
       if (out.seg.found) { ringed = out; break; }
       ringed ??= out;
     }
-    if (ringed) ({ seg, sd, ref, seen } = ringed);
+    if (ringed) ({ seg, sd, rms, ref, seen } = ringed);
   }
   const base = { method: 'scan3d', rules: R, ...ref, up_axis: pl.up_axis ?? null, plane_sd_mm: +(sd * 1000).toFixed(2), whole_scan_sd_mm: +(pl.sd * 1000).toFixed(2),
     tau_mm: +(seg.tau * 1000).toFixed(1), cell_cm: +(g.cell * 100).toFixed(2), spacing_cm: +(g.spacing * 100).toFixed(2), points: N, road_points: pl.inliers };
@@ -381,7 +382,7 @@ export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, pla
     // No pothole seen at all on a surface noisier than the limit: the scan cannot tell. A pothole seen: its ring decides.
     quality = !seen ? (sd > R.gate_ring_sd_m ? { ok: false, reason: 'surface_noisy', surface_sd_mm: +(sd * 1000).toFixed(2), ring_sd_mm: null, depth_spread_mm: null, rings: [] } : null)
       : ref.reference !== 'local_ring' ? { ok: false, reason: 'no_ring', ring_sd_mm: null, depth_spread_mm: null, rings: [] }
-        : ringGate(P, g, seen, sd, pl.n, R);
+        : ringGate(P, g, seen, rms, pl.n, R);
     if (quality && !quality.ok) return { ...base, found: false, rejected: true, quality };
   }
   if (!seg.found) return { ...base, found: false, area_m2: +seg.area.toFixed(4), ...(quality ? { quality } : {}) };

@@ -94,6 +94,7 @@ test('a cambered road with noisy edges: the depth is measured against the ring o
   assert.ok(Math.abs(m.max_depth_cm[1] - 8) < 0.5, `depth against the ring ${m.max_depth_cm[1]}`);
   assert.ok(m.plane_sd_mm < m.whole_scan_sd_mm, 'the ring is quieter than the whole scan');
   assert.equal(m.plane_sd_mm, m.ring.sd_mm);
+  assert.ok(m.ring.residual_sd_mm >= m.ring.sd_mm * 0.5 && m.ring.residual_sd_mm < 10, `plain residual SD of the ring ${m.ring.residual_sd_mm}`);
   const whole = measureScan(P, { local: false });
   assert.equal(whole.reference, 'whole_scan');
   assert.ok(whole.max_depth_cm[2] - whole.max_depth_cm[1] > m.max_depth_cm[2] - m.max_depth_cm[1], 'a tighter error against the ring');
@@ -125,6 +126,7 @@ test('quality gate: a quiet ring and a depth that holds across ring sizes pass, 
   assert.equal(m.found, true);
   assert.equal(m.rejected, undefined);
   assert.equal(m.quality.ok, true);
+  assert.equal(m.quality.ring_sd_mm, m.ring.residual_sd_mm, 'the gate tests the plain residual SD of the measuring ring');
   assert.ok(m.quality.rings.length >= 3 && m.quality.ring_sd_mm <= 10 && m.quality.depth_spread_mm <= 10, JSON.stringify(m.quality));
   assert.deepEqual(m.quality.limits, { ring_sd_mm: 10, depth_spread_mm: 10, min_rings: 3 });
   // the gate does not change the measurement

@@ -996,7 +996,7 @@ function mountReferenceBox() {
 /** What the scan's depth was measured against, in words. */
 function scanReferenceAr(sc) {
   return sc.reference === 'local_ring'
-    ? `مرجع العمق: حلقة رصف حول الحفرة، من ${sc.ring.inner_cm} إلى ${sc.ring.outer_cm} سم من مركزها (${sc.ring.points.toLocaleString('en-US')} نقطة، انحرافها ${sc.ring.sd_mm} مم)، لا المسح كله.`
+    ? `مرجع العمق: حلقة رصف حول الحفرة، من ${sc.ring.inner_cm} إلى ${sc.ring.outer_cm} سم من مركزها (${sc.ring.points.toLocaleString('en-US')} نقطة، انحرافها المعياري ${sc.ring.residual_sd_mm} مم)، لا المسح كله.`
     : `مرجع العمق: سطح المسح كله (${sc.road_points.toLocaleString('en-US')} نقطة، انحرافه ${sc.plane_sd_mm} مم)، إذ لا حلقة رصف كاملة حول الحفرة في المسح.`;
 }
 const SCAN_MAX_MB = 200, SCAN_MAX_POINTS = 1_500_000, SCAN_CONFIDENCE = 0.95; // confidence: policy for the engineer, not measured

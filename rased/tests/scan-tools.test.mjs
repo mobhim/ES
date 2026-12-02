@@ -92,7 +92,7 @@ test('wiring: the bundle carries the scan block, and every agent reply goes thro
 });
 
 // ---- with a scan: the severity on the device follows the scan under its own label, and no cost is shown (owner, 2026-12-02) ----
-const SC = { found: true, method: 'scan3d', reference: 'local_ring', ring: { inner_cm: 35.2, outer_cm: 70.2, points: 20411, sectors: 12, sd_mm: 2.72 },
+const SC = { found: true, method: 'scan3d', reference: 'local_ring', ring: { inner_cm: 35.2, outer_cm: 70.2, points: 20411, sectors: 12, sd_mm: 2.72, residual_sd_mm: 3.4 },
   max_depth_cm: [5.6, 6.2, 6.8], length_cm: 48, width_cm: 35.5, area_m2: 0.1312, volume_l: 4.85, cell_cm: 1.2, plane_sd_mm: 3, points: 182000, sha256: 'cd'.repeat(32), file: 'pothole.obj' };
 const PHOTO_SEV = { top: 'high', band: { from: 'medium', to: 'high' }, reason: 'area_only' };
 const STATE = { severity: PHOTO_SEV, bandAr: 'متوسطة', result: { weakSignal: false }, metrics: {}, surface: {},
