@@ -1,7 +1,7 @@
 // The analysis timeline «فحص الصورة ← كشف ← قياس ← تقرير», for the on-device run and for
 // the agent's run. Each phase shows its state and one line from the step that produced it.
 
-import { PRELIM_SEVERITY_AR, NEEDS_SCAN_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_TOOLS } from './plausibility.js';
+import { PRELIM_SEVERITY_AR, NEEDS_SCAN_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_TOOLS, SCAN_SEVERITY_AR, SCAN_LABEL_AR, shownSeverity } from './plausibility.js';
 
 export const PHASES = [['quality', 'فحص الصورة'], ['detect', 'كشف'], ['measure', 'قياس'], ['report', 'تقرير']];
 const STATE_AR = { done: 'تم', attention: 'يحتاج انتباه', skipped: 'لم يُنفَّذ', pending: 'قيد التنفيذ' };
@@ -14,6 +14,8 @@ export function localPhases(s, { bandAr, confidenceAr }) {
   const isVoid = s.surfaceInfo?.cls === 'subsurface_void', patch = s.surface?.inPatch ? ' · داخل ترقيع سابق' : '';
   const bad = isVoid ? qBad.filter((c) => c.id !== 'view_angle') : qBad;
   const lowerBound = !!m?.max_depth_cm?.lowerBound;
+  // a pothole measured on an imported 3D scan: the measure and severity steps follow the scan (never for a void)
+  const sev = shownSeverity(s), scanOn = !isVoid && (sev.reason === 'scan' || sev.reason === 'scan_unclassified');
   const gated = !isVoid && !!s.gate && s.gate.hidden.length > 0;
   // «إعادة الحساب: تكبير ← تصحيح المنظور ← مقارنة» — the steps that actually ran, and the winner.
   const R = s.recalc;
@@ -24,15 +26,16 @@ export function localPhases(s, { bandAr, confidenceAr }) {
   return [
     { phase: 'quality', state: bad.length ? 'attention' : 'done', detail: bad.length ? bad[0].warn_ar.split('.')[0] : 'الإضاءة والوضوح والتأطير مقبولة' },
     { phase: 'detect', state: 'done', detail: (isVoid ? 'تجويف تحت السطح · ' : '') + BOX_SOURCE_AR[s.boxSource || 'user'] + patch },
-    { phase: 'measure', state: isVoid || r.weakSignal || lowerBound || gated ? 'attention' : 'done',
-      detail: (rc ? `${rc} · ` : '') + (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
+    { phase: 'measure', state: scanOn ? 'done' : isVoid || r.weakSignal || lowerBound || gated ? 'attention' : 'done',
+      detail: scanOn ? `${SCAN_LABEL_AR}: أقصى عمق ${s.scanMeasure.max_depth_cm[1]} سم` : (rc ? `${rc} · ` : '') + (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
         : r.weakSignal ? (s.recalc?.on ? 'لم يظهر منخفض واضح بأي طريقة' : 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر')
           : gated && !s.gate.depth.shown ? 'لا يُقاس العمق ولا الأبعاد من صورة'
           : gated ? 'الطول والعرض غير قابلين للقياس من هذه الصورة'
           : lowerBound ? 'العمق حد أدنى: قاع الحفرة غير ظاهر'
             : `عمق على الجهاز · ${confidenceAr(s.scale.confidence)}`) },
-    { phase: 'report', state: s.severity.band ? 'done' : 'attention',
+    { phase: 'report', state: sev.band ? 'done' : 'attention',
       detail: isVoid ? `عالية: فحص ميداني عاجل · ${PRELIM_SEVERITY_AR}`
+        : scanOn ? (sev.band ? `${bandAr(sev.band)} (${SCAN_LABEL_AR}) · ${SCAN_SEVERITY_AR}` : 'بلا تصنيف من المسح')
         : s.severity.band ? `${bandAr(s.severity.band)} (${s.severity.reason === 'area_only' ? 'من المساحة ونوع الضرر فقط' : 'تقديري'}) · ${PRELIM_SEVERITY_AR}` : m ? 'بلا تصنيف' : 'أعد التصوير' },
   ];
 }

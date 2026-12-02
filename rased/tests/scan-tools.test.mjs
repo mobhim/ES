@@ -5,7 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NEEDS_SCAN_AR, SCAN_TOOL_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_SEVERITY_AR, PRELIM_SEVERITY_AR, SCAN_TOOLS, scanBlock } from '../js/plausibility.js';
+import { NEEDS_SCAN_AR, SCAN_TOOL_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_SEVERITY_AR, PRELIM_SEVERITY_AR, SCAN_TOOLS, scanBlock,
+  NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, scanSeverity, shownSeverity } from '../js/plausibility.js';
 import { agentPhases, normalizeAgent } from '../js/timeline.js';
 
 const src = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
@@ -85,5 +86,85 @@ test('wiring: the bundle carries the scan block, and every agent reply goes thro
   const app = src('app.js');
   assert.match(app, /state\.agent = normalizeAgent\(await agentApi\.analyzeWithAgent\(bundle\)\);/);
   assert.match(app, /const a = normalizeAgent\(\{\s*\.\.\.a0, evidence: 'photo',/);
-  assert.equal((app.match(/state\.agent = /g) || []).length, 2, 'the server reply and the recorded replay: both normalized');
+  // (a reset to null, when the evidence changes, is not a reply)
+  assert.equal((app.match(/state\.agent = (?!null)/g) || []).length, 2, 'the server reply and the recorded replay: both normalized');
+  assert.match(app, /state\.agent = null;\s+\/\/ an agent answer given before this import was about other evidence/);
+});
+
+// ---- with a scan: the severity on the device follows the scan under its own label, and no cost is shown (owner, 2026-12-02) ----
+const SC = { found: true, method: 'scan3d', reference: 'local_ring', ring: { inner_cm: 35.2, outer_cm: 70.2, points: 20411, sectors: 12, sd_mm: 2.72 },
+  max_depth_cm: [5.6, 6.2, 6.8], length_cm: 48, width_cm: 35.5, area_m2: 0.1312, volume_l: 4.85, cell_cm: 1.2, plane_sd_mm: 3, points: 182000, sha256: 'cd'.repeat(32), file: 'pothole.obj' };
+const PHOTO_SEV = { top: 'high', band: { from: 'medium', to: 'high' }, reason: 'area_only' };
+const STATE = { severity: PHOTO_SEV, bandAr: 'متوسطة', result: { weakSignal: false }, metrics: {}, surface: {},
+  gate: { depth: { shown: false }, lateral: { shown: false, plausible: true }, hidden: ['max_depth_cm', 'length_cm', 'width_cm', 'area_m2', 'volume_l'] } };
+
+test('the words for no cost and for a rejected scan', () => {
+  assert.equal(NO_COST_SCAN_AR, 'لا تُعرض كلفة: أسعار الوحدات افتراضات عرض وليست بدقة قياس المسح');
+  assert.equal(SCAN_REJECTED_AR, 'المسح غير صالح للقياس — أعد المسح أقرب وبمساحة أصغر');
+  for (const k of ['ring_noisy', 'surface_noisy', 'depth_unstable', 'too_few_rings', 'no_ring']) {
+    assert.ok(SCAN_REJECT_WHY_AR[k], k);
+    assert.doesNotMatch(SCAN_REJECT_WHY_AR[k], /\d/, 'the reason is in words: a rejected scan shows no number');
+  }
+  assert.doesNotMatch(SCAN_REJECTED_AR, /\d/);
+});
+
+test('severity from the scan: the same ends as the agent, its own label, never for a void or a rejected scan', () => {
+  assert.deepEqual(scanMetrics(SC), { max_depth_cm: { lo: 5.6, mid: 6.2, hi: 6.8 }, length_cm: { lo: 46.8, mid: 48, hi: 49.2 }, width_cm: { lo: 34.3, mid: 35.5, hi: 36.7 },
+    area_m2: { lo: 0.1312, mid: 0.1312, hi: 0.1312 }, volume_l: { lo: 4.85, mid: 4.85, hi: 4.85 } });
+  const sv = scanSeverity(SC);      // the agent's own test gives medium for the same numbers (backend tests/test_agent.py)
+  assert.deepEqual(sv, { band: { from: 'medium', to: 'medium', single: true }, severity: 'medium', top: 'medium', reason: 'scan', label_ar: SCAN_SEVERITY_AR });
+  assert.equal(shownSeverity({ severity: PHOTO_SEV, scanMeasure: SC }).reason, 'scan');
+  assert.equal(shownSeverity({ severity: PHOTO_SEV, scanMeasure: null }), PHOTO_SEV);
+  assert.equal(shownSeverity({ severity: PHOTO_SEV, scanMeasure: SC, surfaceInfo: { cls: 'subsurface_void' } }), PHOTO_SEV, 'a void: the scan of its opening does not grade it');
+  const rejected = { found: false, rejected: true, quality: { ok: false, reason: 'ring_noisy' }, file: 'big.obj', sha256: 'ab'.repeat(32) };
+  assert.equal(scanBlock(rejected), null);       // the agent gets no scan: photo-only flow
+  assert.equal(scanMetrics(rejected), null);
+  assert.equal(scanSeverity(rejected), null);
+  assert.equal(shownSeverity({ severity: PHOTO_SEV, scanMeasure: rejected }), PHOTO_SEV);
+  assert.equal(scanSeverity({ found: false, area_m2: 0 }), null);
+});
+
+test('card, PDF and timeline with a scan: the scan label, the scan numbers, no cost', async () => {
+  const { reportTexts } = await import('../js/report.js');
+  const { localPhases } = await import('../js/timeline.js');
+  const t = reportTexts({ ...STATE, scanMeasure: SC, cost: { label_ar: 'خلطة', mass_kg: { lo: 1, hi: 2 }, total_sar: { lo: 10, hi: 20 }, status: 'x' } });
+  assert.equal(t.title, `الخطورة متوسطة · ${SCAN_SEVERITY_AR}`);
+  assert.ok(!t.title.includes(PRELIM_SEVERITY_AR));
+  assert.equal(t.top, 'medium');
+  assert.equal(t.costLine, `${NO_COST_SCAN_AR}.`);
+  assert.doesNotMatch(t.costLine, /ريال|كغ/);
+  assert.match(t.sub, /من مسح ثلاثي الأبعاد/);
+  assert.deepEqual(t.cells.map((c) => c[1].replace(/[⁦⁩]/g, '')), ['5.6–6.8', '—', '47–49', '34–37', '0.13', '4.9']);
+  assert.match(t.treatment, /المعالجة المقترحة/);
+  // a void keeps its own decision, whatever was scanned
+  const v = reportTexts({ ...STATE, severity: { top: 'high', band: { from: 'high', to: 'high', single: true }, reason: 'subsurface_void' }, bandAr: 'عالية',
+    surfaceInfo: { cls: 'subsurface_void' }, scanMeasure: SC });
+  assert.ok(v.title.endsWith(PRELIM_SEVERITY_AR) && !v.title.includes(SCAN_SEVERITY_AR));
+  // a rejected scan changes nothing: the photo's first estimate, no scan number
+  const r = reportTexts({ ...STATE, bandAr: 'متوسطة إلى عالية', scanMeasure: { found: false, rejected: true, quality: { reason: 'ring_noisy' } } });
+  assert.ok(r.title.endsWith(PRELIM_SEVERITY_AR));
+  assert.ok(r.cells.every((c) => c[1] === 'غير مقيس' || c[1] === '—'), JSON.stringify(r.cells));
+  const base = { quality: { checks: [] }, postChecks: [], result: {}, metrics: {}, severity: PHOTO_SEV, gate: STATE.gate, scale: { confidence: 0.5 }, surface: {} };
+  const ph = localPhases({ ...base, scanMeasure: SC }, { bandAr: () => 'متوسطة', confidenceAr: () => '' });
+  assert.ok(ph.find((p) => p.phase === 'report').detail.endsWith(SCAN_SEVERITY_AR));
+  assert.deepEqual([ph.find((p) => p.phase === 'measure').state, ph.find((p) => p.phase === 'measure').detail], ['done', 'من مسح ثلاثي الأبعاد: أقصى عمق 6.2 سم']);
+  const ph0 = localPhases({ ...base, scanMeasure: { found: false, rejected: true } }, { bandAr: () => 'متوسطة إلى عالية', confidenceAr: () => '' });
+  assert.ok(ph0.find((p) => p.phase === 'report').detail.endsWith(PRELIM_SEVERITY_AR));
+});
+
+test('wiring on the page: the scan label on the severity box, no cost with a scan, the rejection with no number', () => {
+  const app = src('app.js');
+  assert.match(app, /else if \(scanOn && sev\.band\) \$\('#sevTitle'\)\.textContent \+= ` · \$\{SCAN_SEVERITY_AR\}`;/);
+  assert.match(app, /const scanShown = \(\) => !isVoid\(\) && !!scanMetrics\(state\.scanMeasure\);/);
+  assert.match(app, /const photoSeverityShown = \(\) => !scanShown\(\) &&/);
+  assert.match(app, /state\.cost = !scanOn && t && depthMeasured/);
+  assert.match(app, /sev = shownSeverity\(state\), s = state\.scale;/);
+  assert.match(app, /severity: shownSeverity\(state\), bandAr: bandAr\(shownSeverity\(state\)\.band\),/);
+  assert.match(app, /else if \(s\.rejected\) \{[^\n]*\n\s*const bad = p\(SCAN_REJECTED_AR, 'refbox-warn'\); bad\.id = 'scanRejected';/);
+  assert.match(app, /await renderReview\(\);\s+\/\/ the severity box, the treatment and the trace follow the scan/);
+  // what is saved: the inspector's choice is the severity; the scan's band is kept apart under its label, like the photo's
+  assert.match(app, /severity: state\.inspectorSeverity \|\| null,/);
+  assert.match(app, /scan_severity: scanShown\(\) \? \{[^\n]*label_ar: SCAN_SEVERITY_AR \} : null,/);
+  assert.match(app, /scan_rejected: state\.scanMeasure\?\.rejected \?/);
+  assert.match(src('report.js'), /severity_label_ar: sev\.label_ar \|\| PRELIM_SEVERITY_AR,/);
 });

@@ -15,7 +15,8 @@ import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { measureField } from './case-record.js';
 import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR,
-  PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr } from './plausibility.js';
+  PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr,
+  SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity } from './plausibility.js';
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes } from './detector.js';
@@ -334,7 +335,10 @@ async function autoPropose(photo) {
 }
 
 // ---------------------------------------------------------------- the inspector's severity (the one that counts)
-const photoSeverityShown = () => !state.scanMeasure?.found && (!!state.severity?.band || state.severity?.reason === 'subsurface_void');
+/** A pothole was measured on an imported 3D scan: the severity box, the treatment and the report follow the scan's numbers
+    (js/plausibility.js scanSeverity), under the scan label. Never for a void: its depth is hidden under the surface. */
+const scanShown = () => !isVoid() && !!scanMetrics(state.scanMeasure);
+const photoSeverityShown = () => !scanShown() && (!!state.severity?.band || state.severity?.reason === 'subsurface_void');
 /** Three buttons under the severity box. A photo severity is a first estimate; this choice is what the case record, the
     map cases and every statistic count. Nothing chosen = «بانتظار تأكيد المفتش». Locked once the report is saved. */
 function mountInspectorSeverity() {
@@ -362,9 +366,10 @@ function syncInspectorSeverity() {
   document.querySelectorAll('#inspSev [data-sev]').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.sev === state.inspectorSeverity)); b.disabled = !!state.savedChain;
   });
+  const est = scanShown() ? 'تصنيف المسح لا يُحتسب' : 'تقدير الصورة أولي ولا يُحتسب';
   $('#inspSevState').textContent = state.inspectorSeverity
-    ? `المعتمدة: ${countedSeverityAr(state.inspectorSeverity)}. تقدير الصورة أولي ولا يُحتسب.`
-    : `${PENDING_INSPECTOR_AR}: تقدير الصورة أولي ولا يُحتسب في الحالة ولا في الإحصاءات حتى يختار المفتش.`;
+    ? `المعتمدة: ${countedSeverityAr(state.inspectorSeverity)}. ${est}.`
+    : `${PENDING_INSPECTOR_AR}: ${est} في الحالة ولا في الإحصاءات حتى يختار المفتش.`;
 }
 
 // Trained box detector (js/detector.js): returns [] at once while no weights are installed.
@@ -840,6 +845,10 @@ function scaleSourceAr(s) {
 function overlayLabel() {
   const r = state.result, sev = state.severity, m = state.metrics;
   if (isVoid()) return 'تجويف تحت السطح · خطر';
+  if (scanShown()) {
+    const ss = shownSeverity(state);
+    return `حفرة · ${ss.band ? bandAr(ss.band) : 'بلا تصنيف'} · ${fmt(state.scanMeasure.max_depth_cm[1], 1)} سم ${SCAN_LABEL_AR}`;
+  }
   if (r.weakSignal) return 'عيب · عمق غير واضح';
   if (!m) return 'حفرة · بانتظار القياس';
   if (depthHidden()) return `حفرة · ${sev.band ? bandAr(sev.band) : 'بلا تصنيف'} · العمق غير مقيس`;
@@ -857,6 +866,14 @@ function rationale() {
     parts.push('عمق التجويف مخفي تحت السطح ولا تراه الكاميرا، فلا يُعرض رقم للعمق ولا المساحة ولا الحجم ولا الكلفة.');
     parts.push('الخطورة عالية على الأقل لأن السطح قد ينهار تحت الحمل، والمطلوب فحص ميداني عاجل.');
     parts.push(state.surfaceCue?.suspect ? 'اقترحه التحليل من لون الفتحة وانغلاقها، وأقرّه المفتش.' : 'حدّده المفتش.');
+    return parts.join(' ') + patchNote;
+  }
+  if (scanShown()) {
+    const sc = state.scanMeasure, sm = scanMetrics(sc), ss = shownSeverity(state);
+    parts.push(`القياس ${SCAN_LABEL_AR}: أقصى عمق بين ${fmtRange(sm.max_depth_cm, 1)} سم، ومتوسط القطر بين ${fmtRange(avgDiameter(sm), 0)} سم.`);
+    parts.push(scanReferenceAr(sc));
+    parts.push(ss.band ? `الخطورة ${bandAr(ss.band)} وفق جدول PAVER: ${SCAN_SEVERITY_AR}.` : `لا تصنيف للخطورة من المسح: ${PENDING_INSPECTOR_AR}.`);
+    parts.push(`${NO_COST_SCAN_AR}.`);
     return parts.join(' ') + patchNote;
   }
   const rc = state.recalc;
@@ -973,8 +990,15 @@ function mountReferenceBox() {
   box.replaceChildren(...kids);
 }
 
-/** Engineering tier: a 3D scan of the same pothole (Scaniverse PLY / OBJ, metres, +Y up) measured on the device by
- *  js/scan3d.js, the math validated on LiDAR point clouds (docs/bench). Kept beside Rased's photo estimate. */
+/** Engineering tier: a 3D scan of the same pothole (Scaniverse PLY / OBJ, metres; the up axis is detected) measured on
+ *  the device by js/scan3d.js: the depth against the ring of pavement around the pothole, not the whole scan (roads are
+ *  cambered and a scan's edges are noisy). The math is validated on LiDAR point clouds (docs/bench). */
+/** What the scan's depth was measured against, in words. */
+function scanReferenceAr(sc) {
+  return sc.reference === 'local_ring'
+    ? `مرجع العمق: حلقة رصف حول الحفرة، من ${sc.ring.inner_cm} إلى ${sc.ring.outer_cm} سم من مركزها (${sc.ring.points.toLocaleString('en-US')} نقطة، انحرافها ${sc.ring.sd_mm} مم)، لا المسح كله.`
+    : `مرجع العمق: سطح المسح كله (${sc.road_points.toLocaleString('en-US')} نقطة، انحرافه ${sc.plane_sd_mm} مم)، إذ لا حلقة رصف كاملة حول الحفرة في المسح.`;
+}
 const SCAN_MAX_MB = 200, SCAN_MAX_POINTS = 1_500_000, SCAN_CONFIDENCE = 0.95; // confidence: policy for the engineer, not measured
 function mountScanBox() {
   const ref = $('#refBox'); if (!ref) return;
@@ -995,25 +1019,32 @@ function mountScanBox() {
       let P = S3.parseScan(buf, f.name);
       const n = P.length / 3, step = Math.ceil(n / SCAN_MAX_POINTS);
       if (step > 1) { const q = new Float64Array(Math.floor(n / step) * 3); for (let i = 0, j = 0; j < q.length; i += step, j += 3) q.set(P.subarray(3 * i, 3 * i + 3), j); P = q; }
-      const m = S3.measureScan(P, { up: [0, 1, 0] });
+      // the up axis is detected; the depth is against the ring of pavement around the pothole; the quality gate decides
+      // whether the scan can carry a number at all (a rejected scan comes back with none)
+      const m = S3.measureScan(P, { gate: true });
       const d = await crypto.subtle.digest('SHA-256', buf), sha = [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
       delete m.inPothole;
       state.scanMeasure = { ...m, file: f.name, sha256: sha, points_read: n, subsampled: step > 1 ? step : null };
       auditEdit('scan', m.found ? `قاس المفتّش من مسح ثلاثي الأبعاد (${f.name}) — أقصى عمق ${m.max_depth_cm[1]} سم، المساحة ${m.area_m2} م²، الحجم ${m.volume_l} لتر`
+        : m.rejected ? `استورد المفتّش مسحًا ثلاثي الأبعاد (${f.name}) ورُفض: ${SCAN_REJECTED_AR}`
         : `استورد المفتّش مسحًا ثلاثي الأبعاد (${f.name}) ولم يظهر فيه انخفاض واضح`);
-      mountScanBox();
+      state.agent = null;            // an agent answer given before this import was about other evidence: it is asked again
+      await renderReview();          // the severity box, the treatment and the trace follow the scan (it remounts this box)
     } catch (e) {
       msg.textContent = /not_ply_or_obj|bad_ply|no_vertices|no_xyz|too_few/.test(String(e.message)) ? 'الملف ليس مسحًا مدعومًا: صدّر من Scaniverse بصيغة PLY أو OBJ.' : 'تعذّر قراءة المسح على هذا الجهاز.';
     }
   });
   const kids = [p(`القياس ${SCAN_LABEL_AR}`, 'refbox-h')];
   if (!s) kids.push(p('صوّر الحفرة بمسح ثلاثي الأبعاد (مثل Scaniverse على جوال فيه LiDAR) وصدّره PLY أو OBJ بوحدة المتر، ثم استورده هنا: يُحسب أقصى العمق والمساحة والحجم من سطح الطريق حول الحفرة. لا يُرفع الملف إلى أي خادم.', 'muted small'));
-  else if (!s.found) kids.push(p(`لم يظهر في المسح انخفاض أعمق من ${s.tau_mm} مم بمساحة 100 سم² فأكثر. تأكد أن المسح يشمل الحفرة وما حولها من الطريق.`));
+  else if (s.rejected) {      // the quality gate: the message, why in words, and no number of any kind
+    const bad = p(SCAN_REJECTED_AR, 'refbox-warn'); bad.id = 'scanRejected';
+    kids.push(bad, p(`${SCAN_REJECT_WHY_AR[s.quality?.reason] || SCAN_REJECT_WHY_AR.surface_noisy}. لا يُعرض من هذا المسح عمق ولا مساحة ولا حجم ولا خطورة.`, 'muted small'));
+  } else if (!s.found) kids.push(p(`لم يظهر في المسح انخفاض أعمق من ${s.tau_mm} مم بمساحة 100 سم² فأكثر. تأكد أن المسح يشمل الحفرة وما حولها من الطريق.`));
   else {
     const e = (s.max_depth_cm[2] - s.max_depth_cm[1]).toFixed(1);
     kids.push(p(`${SCAN_LABEL_AR}: أقصى العمق ${s.max_depth_cm[1]} سم (± ${e}) · المساحة ${s.area_m2} م² · الحجم ${s.volume_l} لتر · الطول ${s.length_cm} سم والعرض ${s.width_cm} سم`),
-      p(`سطح الطريق من ${s.road_points.toLocaleString('en-US')} نقطة، انحرافه ${s.plane_sd_mm} مم؛ ${s.points.toLocaleString('en-US')} نقطة${s.subsampled ? ` (نقطة من كل ${s.subsampled})` : ''}. الملف: ${s.file}.`, 'muted small'),
-      p('يُحفظ في سجل الحالة بطريقة «مسح ثلاثي الأبعاد» إلى جانب تقدير راصد من الصورة لا بدلًا منه. طريقة الحساب متحقق منها على سحب نقاط LiDAR (المواصفات).', 'muted small'));
+      p(`${scanReferenceAr(s)} المسح ${s.points.toLocaleString('en-US')} نقطة${s.subsampled ? ` (نقطة من كل ${s.subsampled})` : ''}. الملف: ${s.file}.`, 'muted small'),
+      p(`يُحفظ في سجل الحالة بطريقة «مسح ثلاثي الأبعاد» إلى جانب تقدير راصد من الصورة لا بدلًا منه. الخطورة أعلاه من أرقام المسح: ${SCAN_SEVERITY_AR}. ${NO_COST_SCAN_AR}. طريقة الحساب متحقق منها على سحب نقاط LiDAR (المواصفات).`, 'muted small'));
   }
   kids.push(input, lab, msg);
   box.replaceChildren(...kids);
@@ -1022,7 +1053,9 @@ function mountScanBox() {
 async function renderReview() {
   queueMicrotask(mountReferenceBox);
   queueMicrotask(mountScanBox);
-  const r = state.result, m = state.metrics, sev = state.severity, s = state.scale;
+  // With a pothole measured on an imported scan, the severity and the numbers shown are the scan's (never for a void).
+  const r = state.result, m = state.metrics, sev = shownSeverity(state), s = state.scale;
+  const scanOn = scanShown(), sm = scanOn ? scanMetrics(state.scanMeasure) : null;
 
   // 3D.
   if (!state.viewer) {
@@ -1070,6 +1103,8 @@ async function renderReview() {
   box.style.setProperty('--sev', severityColor(top));
   const rc = state.recalc;
   $('#sevTitle').textContent = sev.reason === 'subsurface_void' ? VOID.ar
+    : sev.reason === 'scan' ? `الخطورة ${bandAr(sev.band)}`
+    : sev.reason === 'scan_unclassified' ? 'الخطورة غير مصنّفة من المسح'
     : sev.reason === 'area_only' ? `الخطورة ${bandAr(sev.band)} (${AREA_ONLY_AR}، تقديري)`
     : sev.reason === 'not_measurable' ? 'الخطورة غير مصنّفة من هذه الصورة'
     : sev.reason === 'weak_depth_signal' ? (rc?.retakeAr ? 'قاع الحفرة غير ظاهر من هذه المسافة' : 'عمق غير واضح، أعد التصوير')
@@ -1077,6 +1112,8 @@ async function renderReview() {
         : `الخطورة ${bandAr(sev.band)} (تقديري)`;
   $('#sevNote').textContent = sev.reason === 'subsurface_void'
     ? 'العمق مخفي تحت الأسفلت، فلا يُعرض رقم للعمق ولا الحجم ولا الكلفة. الخطورة عالية على الأقل حتى الفحص الميداني.'
+    : scanOn
+      ? `فئة من أرقام المسح (أقصى عمق ${fmtRange(sm.max_depth_cm, 1)} سم، متوسط القطر ${fmtRange(avgDiameter(sm), 0)} سم) وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433). ${NO_COST_SCAN_AR}.`
     : sev.reason === 'area_only' || sev.reason === 'not_measurable'
       ? `${BOTH_HIDDEN_AR}.` + (sev.reason === 'area_only'
         ? ' صُنّفت الخطورة تقديرًا من حجم الحفرة الظاهر في الصورة ونوع الضرر (حفرة) وفق جدول PAVER على كل صفوف العمق، دون عرض أي رقم.'
@@ -1089,6 +1126,8 @@ async function renderReview() {
         : `فئة مؤقتة من نطاق القياس وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433)، ${confidenceAr(s.confidence)}. يضيق النطاق مع قياس ميل الجوال أو مراجعة المفتش.`;
   // A severity read from the photo is a first estimate (owner, 2026-12-02): the inspector's choice below is the one that counts.
   if (photoSeverityShown()) $('#sevTitle').textContent += ` · ${PRELIM_SEVERITY_AR}`;
+  // From a scan's numbers it is built on a measurement, and still the inspector's to confirm (same words as the agent).
+  else if (scanOn && sev.band) $('#sevTitle').textContent += ` · ${SCAN_SEVERITY_AR}`;
   mountInspectorSeverity();
   renderSurface();
 
@@ -1112,7 +1151,7 @@ async function renderReview() {
     ['المساحة', 'area_m2', 'م²', 2], ['الحجم', 'volume_l', 'لتر', 1],
   ];
   $('#metrics').replaceChildren(...cells.map(([label, key, unit, d]) => {
-    const v = m?.[key] || null;
+    const v = (sm ? sm[key] : m?.[key]) || null;
     const div = document.createElement('div'); div.className = 'metric';
     const dt = document.createElement('dt'); dt.textContent = label;
     const dd = document.createElement('dd');
@@ -1120,7 +1159,8 @@ async function renderReview() {
     num.textContent = v?.lowerBound ? `≥ ${fmt(v.lo, d)}` : v ? fmtRange(v, d) : '—';
     const un = document.createElement('span'); un.className = 'unit'; un.textContent = v ? unit : '';
     const tag = document.createElement('span'); tag.className = 'tag';
-    tag.textContent = v?.lowerBound ? 'حد أدنى · قاع الحفرة غير ظاهر'
+    tag.textContent = sm ? (v ? SCAN_LABEL_AR : 'غير محسوب من المسح')
+      : v?.lowerBound ? 'حد أدنى · قاع الحفرة غير ظاهر'
       : v ? `تقديري · ${confidenceAr(s.confidence)}`
       : sev.reason === 'lower_bound' && ['avg_depth_cm', 'volume_l'].includes(key) ? 'بعد معرفة القاع'
       : state.gate?.hidden.includes(key) && !isVoid() ? 'يحتاج مسح ثلاثي الأبعاد'
@@ -1129,7 +1169,8 @@ async function renderReview() {
     div.append(dt, dd, tag);
     return div;
   }));
-  $('#metricsNote').textContent = depthHidden() || lateralHidden() ? `${BOTH_HIDDEN_AR}. استورد مسحًا ثلاثيًا أدناه لقياس العمق والمساحة.`
+  $('#metricsNote').textContent = sm ? `الأرقام ${SCAN_LABEL_AR} (تفاصيله أدناه): العمق ± ضعف انحراف مرجعه، والطول والعرض ± خلية واحدة. تقدير الصورة لا يُعرض معها.`
+    : depthHidden() || lateralHidden() ? `${BOTH_HIDDEN_AR}. استورد مسحًا ثلاثيًا أدناه لقياس العمق والمساحة.`
     : m
     ? 'كل قيمة نطاق تقديري من صورة واحدة بلا مرجع: يُحسب من ارتفاع الجوال وزاوية التصوير' + (s.method === 'reference' ? ' (هنا من مرجع المعايرة).' : '، ويضيق كلما توفرت قرائن أكثر.')
     : 'لا قياس بالسنتيمتر لهذه الصورة.';
@@ -1146,11 +1187,12 @@ async function renderReview() {
   // The cost is shown only when the depth is measured (config/costs.json shown_only_when): not hidden by the
   // plausibility gate, not a lower bound, not a weak signal, not a void.
   const depthMeasured = !!m?.max_depth_cm && !depthHidden() && !m.max_depth_cm.lowerBound && !state.result?.weakSignal && !isVoid();
-  state.cost = t && depthMeasured && m.volume_l ? estimateCost(m.volume_l, t.code, await loadCosts()) : null;
+  // No cost beside a scan either: the unit prices are display assumptions, a measured depth is not (owner, 2026-12-02).
+  state.cost = !scanOn && t && depthMeasured && m.volume_l ? estimateCost(m.volume_l, t.code, await loadCosts()) : null;
   renderCost();
   $('#recTitle').textContent = t ? t.ar : sev.band ? 'لا معالجة: دون حد التصنيف' : 'لا توصية قبل القياس';
-  $('#recDetail').textContent = (t ? `${t.detail_ar}${!isVoid() && sev.band && !sev.band.single ? ' (حسب الطرف الأعلى من النطاق احتياطًا)' : ''}${depthHidden() ? ' لا كلفة دون عمق مقيس.' : ''}`
-    : r.weakSignal ? 'أعد التصوير عن قرب ومن الأعلى ثم حلّل مرة أخرى.'
+  $('#recDetail').textContent = (t ? `${t.detail_ar}${!isVoid() && sev.band && !sev.band.single ? ' (حسب الطرف الأعلى من النطاق احتياطًا)' : ''}${scanOn ? ` ${NO_COST_SCAN_AR}.` : depthHidden() ? ' لا كلفة دون عمق مقيس.' : ''}`
+    : r.weakSignal && !scanOn ? 'أعد التصوير عن قرب ومن الأعلى ثم حلّل مرة أخرى.'
       : sev.band ? 'يتابعها المفتش عند الجولة القادمة.' : 'يقيس المفتش الحفرة في الموقع.')
     + (state.surface?.inPatch ? ` ${IN_PATCH.scorecard_ar}` : '');
   $('#rationale').textContent = rationale();
@@ -1419,7 +1461,8 @@ function reportState() {
   return {
     ...state,
     label: overlayLabel(),
-    bandAr: bandAr(state.severity.band),
+    // what the card and the PDF show: the scan's severity when a pothole was measured on one, else the photo's
+    severity: shownSeverity(state), bandAr: bandAr(shownSeverity(state).band),
     scaleAr: scaleSourceAr(state.scale),
     rationaleAr: rationale(),
     pending: state.metrics ? [] : [...METRIC_FIELDS],
@@ -1753,12 +1796,17 @@ async function saveReport() {
   audit.setInspectorName(name);
   const m = state.metrics, sev = state.severity;
   const top = sev.top || sev.severity || null;
+  // with a scan the treatment follows the scan's band; the photo's estimate is still kept apart below
+  const shown = shownSeverity(state), shownTop = shown.top || shown.severity || null;
   const rep = {
     // `severity` is the severity that counts: the inspector's choice, or null («بانتظار تأكيد المفتش»). The photo's
     // estimate is kept apart, labelled a first estimate, and never counted (owner, 2026-12-02).
     id: state.reportId, lat: loc.lat, lon: loc.lon, severity: state.inspectorSeverity || null, created_at: state.createdAt,
     inspector_severity: state.inspectorSeverity || null,
     photo_severity: top || sev.band ? { top, band: sev.band ? { from: sev.band.from, to: sev.band.to } : null, reason: sev.reason || null, label_ar: PRELIM_SEVERITY_AR } : null,
+    // from an imported scan's numbers: built on a measurement, and like the photo's never counted before the inspector chooses
+    scan_rejected: state.scanMeasure?.rejected ? { file: state.scanMeasure.file, sha256: state.scanMeasure.sha256, message_ar: SCAN_REJECTED_AR, quality: state.scanMeasure.quality || null } : null,
+    scan_severity: scanShown() ? { top: shownTop, band: shown.band ? { from: shown.band.from, to: shown.band.to } : null, reason: shown.reason, label_ar: SCAN_SEVERITY_AR } : null,
     demo: !!state.demo, source: 'device', status: 'open',
     title_ar: state.demo ? 'بلاغ تجريبي من هذا الجهاز' : 'بلاغ من هذا الجهاز',
     damage_class: isVoid() ? VOID.code : 'pothole',
@@ -1777,7 +1825,7 @@ async function saveReport() {
     // The case record (js/case-record.js): each number with its method and confidence; a number the photo cannot
     // support stays «غير قابل للقياس» (the plausibility gate, a void, or no measurement at all).
     photo_sha256: state.sha256 || null,
-    treatment: (() => { const t = treatmentFor(state, top); return t ? { code: t.code ?? null, ar: t.ar ?? null } : null; })(),
+    treatment: (() => { const t = treatmentFor(state, shownTop); return t ? { code: t.code ?? null, ar: t.ar ?? null } : null; })(),
     measure: (() => {
       const hid = (k) => !m || isVoid() || !!state.gate?.hidden.includes(k) || (k === 'max_depth_cm' && !!m.max_depth_cm?.lowerBound);
       const method = state.scale ? scaleSourceAr(state.scale) : null, conf = state.scale?.confidence;
@@ -1792,7 +1840,8 @@ async function saveReport() {
         const e = +(sc.max_depth_cm[2] - sc.max_depth_cm[1]).toFixed(2), cell = sc.cell_cm, M = 'مسح ثلاثي الأبعاد';
         const f = (v, err) => ({ value: [Math.max(0, v - err), v, v + err].map((x) => +x.toFixed(1)), method: M, confidence: SCAN_CONFIDENCE, error_cm: err, note_ar: null });
         return { length_cm: f(sc.length_cm, cell), width_cm: f(sc.width_cm, cell), depth_cm: f(sc.max_depth_cm[1], e), area_m2: sc.area_m2, volume_l: sc.volume_l,
-          tier: 'engineering', scan: { file: sc.file, sha256: sc.sha256, points: sc.points, plane_sd_mm: sc.plane_sd_mm, cell_cm: cell, rules: sc.rules },
+          tier: 'engineering', scan: { file: sc.file, sha256: sc.sha256, points: sc.points, plane_sd_mm: sc.plane_sd_mm, cell_cm: cell, rules: sc.rules,
+            reference: sc.reference, ring: sc.ring || null, up_axis: sc.up_axis ?? null, quality: sc.quality || null },
           ...(ref ? { reference: ref.reference } : {}), rased_estimate: est };
       }
       return ref ? { length_cm: pick('length_cm') || est.length_cm, width_cm: pick('width_cm') || est.width_cm, depth_cm: pick('depth_cm') || est.depth_cm,

@@ -15,7 +15,7 @@
 // When depth is hidden, severity comes from the area (mean diameter) and the visual class only,
 // labelled as such; the cost (which needs the volume) is not shown.
 
-import { POTHOLE } from './rules.js';
+import { POTHOLE, classifyRange } from './rules.js';
 
 export const LIMITS = {
   depth: {
@@ -66,6 +66,47 @@ export function scanBlock(sc) {
     area_m2: rnd(sc.area_m2, 4), volume_l: rnd(sc.volume_l, 2), cell_cm: rnd(sc.cell_cm, 2), plane_sd_mm: rnd(sc.plane_sd_mm, 2),
     points: sc.points, sha256: sc.sha256 || null,
   };
+}
+// The scan quality gate (js/scan3d.js `gate`, owner 2026-12-02): a scan whose ring of pavement is noisier than 10 mm, or
+// whose depth moves by more than 10 mm between ring sizes, is not measured: this message, and no number of any kind.
+export const SCAN_REJECTED_AR = 'المسح غير صالح للقياس — أعد المسح أقرب وبمساحة أصغر';
+export const SCAN_REJECT_WHY_AR = {
+  ring_noisy: 'سطح الرصف حول الحفرة في المسح مضطرب، فلا يصلح مرجعًا للعمق',
+  surface_noisy: 'سطح الطريق في المسح مضطرب أو غير مستوٍ، فلا يتميّز فيه انخفاض الحفرة',
+  depth_unstable: 'العمق يتغيّر كثيرًا بتغيّر حلقة الرصف المرجعية',
+  too_few_rings: 'الرصف حول الحفرة في المسح لا يكفي لمقارنة العمق على ثلاث حلقات',
+  no_ring: 'المسح لا يحيط بالحفرة من كل الجهات',
+};
+// No cost beside a scan either (owner, 2026-12-02): the unit prices are display assumptions, and a cost next to a measured
+// depth would read as equally precise. Same words as backend/rased/plausibility.py.
+export const NO_COST_SCAN_AR = 'لا تُعرض كلفة: أسعار الوحدات افتراضات عرض وليست بدقة قياس المسح';
+/** The scan's numbers as ranges, as the agent's measure_geometry builds them: the depth by the scatter of its reference
+ *  surface, the length and width by one grid cell, the area and volume as measured. Null when no pothole was measured. */
+export function scanMetrics(sc) {
+  const b = scanBlock(sc);
+  if (!b) return null;
+  const span = (v, e) => ({ lo: Math.max(0, v - e), mid: v, hi: v + e });
+  const [lo, mid, hi] = b.max_depth_cm;
+  return { max_depth_cm: { lo, mid, hi }, length_cm: span(b.length_cm, b.cell_cm), width_cm: span(b.width_cm, b.cell_cm),
+    area_m2: span(b.area_m2, 0), volume_l: span(b.volume_l, 0) };
+}
+/** The severity band from an imported scan's numbers: the same table and the same ends as the agent (rules.py
+ *  band_from_metrics), so the box on the device and the agent agree. It is labelled SCAN_SEVERITY_AR and, like the
+ *  photo's, never counts before the inspector chooses. Null when no pothole was measured on a scan. */
+export function scanSeverity(sc) {
+  const m = scanMetrics(sc);
+  if (!m) return null;
+  const end = (k) => ({ depthMm: m.max_depth_cm[k] * 10, diameterMm: ((m.length_cm[k] + m.width_cm[k]) / 2) * 10, areaM2: m.area_m2[k] });
+  const band = classifyRange(end('lo'), end('hi'));
+  if (!band || SCAN_RANK[band.to] - SCAN_RANK[band.from] > 2) return { band: null, severity: null, top: null, reason: 'scan_unclassified', label_ar: SCAN_SEVERITY_AR };
+  return { band, severity: band.single && band.from !== 'below' ? band.from : null, top: band.to === 'below' ? null : band.to, reason: 'scan', label_ar: SCAN_SEVERITY_AR };
+}
+const SCAN_RANK = { below: 0, low: 1, medium: 2, high: 3 };
+/** The severity a screen shows for a report state: the scan's when a pothole was measured on an imported scan (never for
+ *  a subsurface void, whose depth no scan of the opening shows), else the photo's first estimate. */
+export function shownSeverity(s) {
+  const isVoid = s?.surfaceInfo?.cls === 'subsurface_void';
+  return (!isVoid && scanSeverity(s?.scanMeasure)) || s?.severity;
 }
 const CHOICE_AR = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية' };
 /** The severity that counts: the inspector's choice only; a photo estimate never counts. */
