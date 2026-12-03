@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeDetections, decodeAssets, validManifest, hasDetector, detectPotholes, detectAssets, detectorClasses, VPP_CLASSES } from '../js/detector.js';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { decodeDetections, decodeAssets, validManifest, hasDetector, detectPotholes, detectAssets, detectorClasses, detectorThreshold, VPP_CLASSES } from '../js/detector.js';
+import { CONFIG } from '../js/config.js';
+import { MODEL_FILES } from '../js/model-files.js';
 
 // A manifest as notebooks/finetune_rfdetr_vpp.ipynb writes it (column 0 = no-object slot).
 const M = {
@@ -60,7 +64,7 @@ test('decodeDetections clips to the canvas, drops tiny boxes and duplicates', ()
   assert.deepEqual(decodeDetections(o.boxes, o.logits, o.n, 1, M, 1000, 1000), [], 'pothole column outside the output');
 });
 
-test('without installed weights the hook is off and returns [] without any request', async () => {
+test('when the manifest cannot be read the hook returns [] and the inspector draws the box (one request, no retry)', async () => {
   const realFetch = globalThis.fetch; let calls = 0;
   globalThis.fetch = async () => { calls++; throw new Error('no network in this test'); };
   try {
@@ -68,8 +72,42 @@ test('without installed weights the hook is off and returns [] without any reque
     assert.deepEqual(await detectPotholes({ width: 10, height: 10 }), []);
     assert.deepEqual(await detectAssets({ width: 10, height: 10 }), []);
     assert.deepEqual(await detectorClasses(), []);
-    assert.equal(calls, 0);
+    assert.equal(await detectorThreshold(), 0.5, 'no manifest: the default, never a lower one');
+    assert.equal(calls, CONFIG.DETECTOR_MODEL_DIR ? 1 : 0);
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('detector v13 is installed as DETECTOR_GUIDE.md says: package files, CHECKSUMS, model-files, manifest threshold', () => {
+  assert.equal(CONFIG.DETECTOR_MODEL_DIR, 'rased-detector');
+  const dir = new URL('../models/rased-detector/', import.meta.url);
+  const man = JSON.parse(readFileSync(new URL('manifest.json', dir), 'utf8'));
+  assert.ok(validManifest(man));
+  assert.equal(man.logit_classes[String(man.pothole_column)], 'pothole');
+  const ev = JSON.parse(readFileSync(new URL('../data/detector-eval.json', import.meta.url), 'utf8'));
+  // the page shows a box from the threshold the image-level gate was measured at (chosen on valid), nothing lower
+  assert.equal(man.score_threshold, ev.decision.threshold);
+  assert.equal(man.score_threshold, ev.pothole_image_level.threshold);
+  assert.equal(ev.pothole_image_level.chosen_on, 'valid');
+  const onnx = readFileSync(new URL('onnx/model.onnx', dir));
+  const sha = createHash('sha256').update(onnx).digest('hex');
+  assert.equal(sha, ev.onnx_sha256, 'the weights are the evaluated ones');
+  assert.deepEqual(MODEL_FILES['models/rased-detector/onnx/model.onnx'], { size: onnx.length, sha256: sha });
+  const sums = readFileSync(new URL('../vendor/CHECKSUMS.txt', import.meta.url), 'utf8');
+  for (const f of ['manifest.json', 'config.json', 'onnx/model.onnx', 'LICENSE', 'NOTICE.md']) {
+    const h = createHash('sha256').update(readFileSync(new URL(f, dir))).digest('hex');
+    assert.ok(sums.includes(`${h}  models/rased-detector/${f}`), `CHECKSUMS line for ${f}`);
+  }
+  assert.equal(ev.decision.mode, 'suggestion');
+  assert.deepEqual(ev.decision.suggest_classes, ['pothole']);
+});
+
+test('at the installed threshold a pothole at 0.37 is shown and one just below is not', () => {
+  const m = { ...M, score_threshold: 0.37 };
+  const logit = (p) => Math.log(p / (1 - p));
+  const o = outputs([{ box: [0.5, 0.5, 0.2, 0.2], logits: { 1: logit(0.371) } }, { box: [0.2, 0.2, 0.2, 0.2], logits: { 1: logit(0.369) } }]);
+  const d = decodeDetections(o.boxes, o.logits, o.n, C, m, 1000, 1000);
+  assert.equal(d.length, 1);
+  assert.ok(Math.abs(d[0].score - 0.371) < 1e-6);
 });
 
 test('decodeAssets labels each box with its best VPP class and its twin asset type', () => {

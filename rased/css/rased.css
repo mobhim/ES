@@ -225,6 +225,11 @@
 #v-rased .insp-sev button{min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer;}
 #v-rased .insp-sev button[aria-pressed=true]{background: var(--surface); border-color: var(--beige); font-weight: 600;}
 #v-rased .insp-sev p{flex-basis: 100%; margin: 0;}
+#v-rased .sug-bar{border: 1px dashed var(--beige); border-radius: 6px; padding: var(--s2); margin: 0 0 var(--s2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center;}
+#v-rased .sug-bar[hidden]{display: none;}
+#v-rased .sug-bar p{flex-basis: 100%; margin: 0; font-weight: 600; color: var(--text);}
+#v-rased .sug-bar button{min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer;}
+#v-rased .sug-bar #sugConfirm{border-color: var(--beige); font-weight: 600;}
 #v-rased .sev .shape > *{display: none; fill: var(--sev, var(--stable)); stroke: var(--sev, var(--stable)); stroke-width: 2; stroke-linecap: round;}
 #v-rased .sev[data-sev=low] .s-low, #v-rased .sev[data-sev=medium] .s-medium, #v-rased .sev[data-sev=high] .s-high, #v-rased .sev[data-sev=none] .s-none{display: block;}
 #v-rased .sev-title{font-size: 22px; font-weight: 600; margin: 0 0 4px; color: var(--text);}

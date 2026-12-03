@@ -29,6 +29,142 @@
   "excavation_barrier": "حاجز حفريات",
   "dilapidated_sidewalk": "رصيف متهالك"
  },
- "status": "not_trained",
- "status_ar": "لا تتوفر بيانات بعد: لم يُدرَّب الكاشف بعد. عينة الاختبار المحجوزة جاهزة ومثبّتة ببصمتها، والتدريب يجري على Colab (وحدة رسوميات مجانية) لأن التدريب على معالج هذا الجهاز بطيء جدًا."
+ "status": "evaluated",
+ "model": "RF-DETR small",
+ "rfdetr": "1.12.1",
+ "epochs": 16,
+ "train_images": 24553,
+ "threshold": 0.4,
+ "threshold_chosen_on": "valid",
+ "map50": 0.6179058634139025,
+ "map50_95": 0.39212165874285715,
+ "per_class": {
+  "pothole": {
+   "ap50": 0.7416898232933132,
+   "tp": 1690,
+   "fp": 694,
+   "gt_boxes": 2461,
+   "precision": 0.7088926174496645,
+   "recall": 0.6867127184071515
+  },
+  "excavation_barrier": {
+   "ap50": 0.5779466834836677,
+   "tp": 414,
+   "fp": 284,
+   "gt_boxes": 748,
+   "precision": 0.5931232091690545,
+   "recall": 0.553475935828877
+  },
+  "dilapidated_sidewalk": {
+   "ap50": 0.5340810834647263,
+   "tp": 370,
+   "fp": 285,
+   "gt_boxes": 663,
+   "precision": 0.5648854961832062,
+   "recall": 0.5580693815987934
+  }
+ },
+ "checkpoint_sha256": "c623b0475ec3930f8b2259998e197cca297ed46af37527ae6cbcc14159021431",
+ "onnx_sha256": "262804a68892e5fbfb1e2d9df6a2353feb08dac54930326998f87af53ff39c44",
+ "made": "2026-12-03T06:33:49+00:00",
+ "baseline_today": {
+  "name": "Rased today: no automatic box; every box the inspector draws starts as «pothole»",
+  "class_accuracy_always_pothole": 0.6355888429752066,
+  "boxes_found_automatically": 0
+ },
+ "pothole_operating_point": {
+  "threshold": 0.37,
+  "chosen_on": "valid",
+  "rule": "highest pothole recall with pothole precision >= 0.70 on valid; else highest precision",
+  "valid": {
+   "tp": 2181,
+   "fp": 889,
+   "gt_boxes": 3082,
+   "precision": 0.7104234527687296,
+   "recall": 0.7076573653471772
+  },
+  "test": {
+   "tp": 1731,
+   "fp": 825,
+   "gt_boxes": 2461,
+   "precision": 0.6772300469483568,
+   "recall": 0.7033726127590411
+  },
+  "box_rule_passed_on_test": false
+ },
+ "pothole_image_level": {
+  "threshold": 0.37,
+  "chosen_on": "valid",
+  "gate": "fixed before the v13 run: image-level test precision >= 0.80 and recall >= 0.70 -> usable as a suggestion",
+  "valid": {
+   "images": 3661,
+   "with_pothole": 2497,
+   "tp": 2314,
+   "fp": 152,
+   "fn": 183,
+   "tn": 1012,
+   "precision": 0.9383617193836172,
+   "recall": 0.9267120544653584
+  },
+  "test": {
+   "images": 2985,
+   "with_pothole": 2048,
+   "tp": 1883,
+   "fp": 131,
+   "fn": 165,
+   "tn": 806,
+   "precision": 0.9349553128103277,
+   "recall": 0.91943359375
+  },
+  "gate_passed": true
+ },
+ "image_gate": {
+  "precision": 0.8,
+  "recall": 0.7
+ },
+ "split_status": "frozen_partial_2985_of_2992",
+ "test_images": 2985,
+ "missing_test_files": [
+  "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-158362!20220129T092258.985 GMT.jpg",
+  "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-158974!20220129T113459.114 GMT.jpg",
+  "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-159190!20220129T123311.866 GMT.jpg",
+  "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-161012!20220129T175831.654 GMT.jpg",
+  "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-161211!20220129T190107.351 GMT.jpg",
+  "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-162255!20220130T052611.914 GMT.jpg",
+  "DATA-WORKATTACH-FILE MOMRA-OPS-CS-WORK INC-22-01-163047!20220130T080036.392 GMT.jpg"
+ ],
+ "eval_note_ar": "تقييم على 2,985 من 2,992 صورة اختبار (7 صور اختلف محتواها في نسخة المصدر)",
+ "decision": {
+  "wire": true,
+  "mode": "suggestion",
+  "suggest_classes": [
+   "pothole"
+  ],
+  "rule": {
+   "pothole_precision": 0.7,
+   "pothole_recall": 0.5,
+   "class_precision": 0.6
+  },
+  "image_gate": {
+   "precision": 0.8,
+   "recall": 0.7
+  },
+  "split_status": "frozen_partial_2985_of_2992",
+  "eval_note_ar": "تقييم على 2,985 من 2,992 صورة اختبار (7 صور اختلف محتواها في نسخة المصدر)",
+  "threshold": 0.37,
+  "box": {
+   "precision": 0.6772300469483568,
+   "recall": 0.7033726127590411,
+   "passed": false
+  },
+  "image": {
+   "precision": 0.9349553128103277,
+   "recall": 0.91943359375,
+   "images": 2985,
+   "with_pothole": 2048,
+   "threshold": 0.37,
+   "passed": true
+  },
+  "why_ar": "لم تجتز المربعات قاعدتها (دقة مربعات الحفر 0.677 واسترجاعها 0.703 عند العتبة 0.37 (الحد 0.7 و0.5))، واجتاز الكاشف قاعدة الصورة المكتوبة قبل التشغيل: هل في الصورة حفرة؟ دقة 93.5% واسترجاع 91.9% على 2,985 صورة اختبار (الحد 80% و70%). يُعرض اقتراحًا يؤكده المفتش فقط"
+ }
 }

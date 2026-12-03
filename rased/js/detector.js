@@ -42,6 +42,12 @@ export async function hasDetector() {
   return !!m && Object.hasOwn(MODEL_FILES, `models/${CONFIG.DETECTOR_MODEL_DIR}/onnx/model.onnx`);
 }
 
+/** The pothole score a box needs to be shown at all: the manifest's score_threshold (chosen on valid), else 0.5. */
+export async function detectorThreshold() {
+  const m = await manifest();
+  return Number.isFinite(m?.score_threshold) ? m.score_threshold : 0.5;
+}
+
 const sigmoid = (x) => 1 / (1 + Math.exp(-x));
 
 function iou(a, b) {

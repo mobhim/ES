@@ -27,7 +27,7 @@ export class PotholeViewer {
     this.renderer.setClearColor(HOLO_BG, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(this.renderer.domElement);
-    this.renderer.domElement.setAttribute('aria-label', 'مجسّم ثلاثي الأبعاد للحفرة. اسحب للتدوير وقرّب بإصبعين.');
+    this.renderer.domElement.setAttribute('aria-label', 'عرض ثلاثي الأبعاد للحفرة: شكل توضيحي من الصورة وليس قياسًا، والقياس من مسح ثلاثي الأبعاد فقط. اسحب للتدوير وقرّب بإصبعين.');
     this.renderer.domElement.setAttribute('role', 'img');
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 5000);
