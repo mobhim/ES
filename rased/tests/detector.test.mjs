@@ -101,6 +101,14 @@ test('detector v13 is installed as DETECTOR_GUIDE.md says: package files, CHECKS
   assert.deepEqual(ev.decision.suggest_classes, ['pothole']);
 });
 
+test('the detector NOTICE states the model, data licence, both test results and «suggestion only», with no JSON dump', () => {
+  const t = readFileSync(new URL('../models/rased-detector/NOTICE.md', import.meta.url), 'utf8');
+  for (const s of ['RF-DETR small', '16 epochs completed', 'VPP', 'CC BY 4.0', 'doi 10.17632/bb7b8vtwry.5', 'Apache-2.0',
+    'precision 93.5%, recall 91.9%', '2,985', 'precision 67.7%', '**suggestion only**', 'اقتراح آلي: يؤكده المفتش', 'not tested with']) assert.ok(t.includes(s), s);
+  assert.doesNotMatch(t, /[{}]|"per_class"|None of/, 'no JSON dump, no «None of 16 planned epochs»');
+  assert.ok(!t.includes(String.fromCharCode(13)), 'stored byte for byte with LF');
+});
+
 test('at the installed threshold a pothole at 0.37 is shown and one just below is not', () => {
   const m = { ...M, score_threshold: 0.37 };
   const logit = (p) => Math.log(p / (1 - p));

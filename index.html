@@ -7,7 +7,7 @@
      WebAssembly and a module worker for the on-device models, and the Rased agent on Azure.
      The hashes are the inline scripts below, the onclick="print()" handler and the Rased import map
      (rased/nav-link.js); change one and its hash must change here too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-lfy8DaHqlEKbgB79gI/phvf0EKYAatYOggQ3rFObm9Q=' 'sha256-hjVi2tCvp2S4rJDHOhDBX06nKvU7fXq4qkwed9U6blI=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-lfy8DaHqlEKbgB79gI/phvf0EKYAatYOggQ3rFObm9Q=' 'sha256-Y+pWTS63m1jgVABcmrj6NogLPRLEmyMIw6HAJs43IwM=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!-- Rased (راصد الحفر) section: installable from the home screen, opens on #rased. -->
 <link rel="manifest" href="rased/manifest.webmanifest">
 <!-- Real data only: rased/js/real-page.js fills these from real open data (or «لا تتوفر بيانات بعد»);
@@ -778,7 +778,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
 
       <div class="sec" style="margin-top:18px">
         <h2 style="margin-bottom:12px">الهدف النهائي</h2>
-        <p class="goal">صيانة <em>محكومة بالدليل</em>: أولويات من بلاغات حقيقية، وحالات تُقاس بالجوال، وإصلاحات تُغلق بقياسها، فترتفع <em>كفاءة الإنفاق</em> وتتحسن <em>جودة الحياة</em>. والخطوة التالية التنبؤ مقطعاً مقطعاً حين تصل البلاغات بإحداثياتها.</p>
+        <p class="goal">صيانة <em>محكومة بالدليل</em>: أولويات من بلاغات حقيقية، وحالات تُقاس بمسح ثلاثي الأبعاد من الجوال، وإصلاحات تُغلق بقياسها، فترتفع <em>كفاءة الإنفاق</em> وتتحسن <em>جودة الحياة</em>. والخطوة التالية التنبؤ مقطعاً مقطعاً حين تصل البلاغات بإحداثياتها.</p>
       </div>
     </section>
   </div>
@@ -1122,10 +1122,10 @@ $('#v-overview').prepend($('#hero'));
 const TOUR=[
  ['overview','#hero','الفكرة','صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل.'],
  ['map','#map','الأولويات','خريطة الأمانة الفضائية بطرق الأحساء الحقيقية، وبلاغات 940 لكل حي وبلدية حسب الربع، والأحياء التي ارتفعت بلاغاتها في اللوحة الجانبية.'],
- ['rased','#v-rased','تسجيل الحالة','صوّر الحفرة بالجوال: يقيسها راصد بنطاق صادق ويكتب التقرير، وتُسجَّل كل خطوة في سجل تدقيق مسلسل حتى الاعتماد والإغلاق بقياسه.'],
+ ['rased','#v-rased','تسجيل الحالة','صوّر الحفرة بالجوال: يقيسها راصد من مسح ثلاثي الأبعاد بالجوال ويكتب التقرير، وتُسجَّل كل خطوة في سجل تدقيق مسلسل حتى الاعتماد والإغلاق بقياسه.'],
  ['causes','#excSec','لماذا تتكرر؟','الأحياء الأكثر حفريات فيها بلاغات طرق أكثر. ارتباط لا سببية، ومنه التوصية: لا يُغلق تصريح الحفر قبل فحص سطح الطريق بعد الردم.'],
  ['about','#shQuality','جودة البيانات','ما طابقناه وما ينقص، والجهة التي تملك كل نوع ناقص. التنبؤ مقطعًا مقطعًا خطوة تالية حين تصل البلاغات بإحداثياتها.'],
- ['about','#pilotHood','كيف نبدأ','تجربة 3 أشهر في حي واحد مع الأمانة: أولويات الحي، وقياس الحالات بالجوال، وإغلاق كل إصلاح بقياسه.']
+ ['about','#pilotHood','كيف نبدأ','تجربة 3 أشهر في حي واحد مع الأمانة: أولويات الحي، وقياس الحالات بمسح الجوال ثلاثي الأبعاد، وإغلاق كل إصلاح بقياسه.']
 ];
 let tI=-1, tMark=null;
 const tourMark=sel=>{
