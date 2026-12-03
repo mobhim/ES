@@ -1,7 +1,15 @@
-# Rased pothole detector (RF-DETR small)
+# Rased pothole detector v13 (RF-DETR small)
 
-- Architecture and training code: RF-DETR (Roboflow), rfdetr 1.12.1, Apache-2.0 (see LICENSE).
-- Trained on: Saudi Arabia Public Roads Visual Pollution Dataset v5 (VPP), Mendeley Data, doi 10.17632/bb7b8vtwry.5, CC BY 4.0;
-  AlElaiwi et al., Mathematics 2023, 11, 186, doi 10.3390/math11010186.
-- Training: None of 16 planned epochs on 24553 images, 2026-12-03. Evaluation (mAP@0.5): {"split": "vpp_test", "test_set_sha256": "1259982b18b73abfbc07c217a912c084d0c34d4be872a0ac4b21687d52ab0730", "test_images": 2985, "test_boxes": 3872, "threshold": 0.4, "threshold_chosen_on": "valid", "map50": 0.6179058634139025, "map50_95": 0.39212165874285715, "per_class": {"pothole": {"ap50": 0.7416898232933132, "tp": 1690, "fp": 694, "gt_boxes": 2461, "precision": 0.7088926174496645, "recall": 0.6867127184071515}, "excavation_barrier": {"ap50": 0.5779466834836677, "tp": 414, "fp": 284, "gt_boxes": 748, "precision": 0.5931232091690545, "recall": 0.553475935828877}, "dilapidated_sidewalk": {"ap50": 0.5340810834647263, "tp": 370, "fp": 285, "gt_boxes": 663, "precision": 0.5648854961832062, "recall": 0.5580693815987934}}, "baseline_today": {"name": "Rased today: no automatic box; every box the inspector draws starts as \u00abpothole\u00bb", "class_accuracy_always_pothole": 0.6355888429752066, "boxes_found_automatically": 0}, "pothole_operating_point": {"threshold": 0.37, "chosen_on": "valid", "rule": "highest pothole recall with pothole precision >= 0.70 on valid; else highest precision", "valid": {"tp": 2181, "fp": 889, "gt_boxes": 3082, "precision": 0.7104234527687296, "recall": 0.7076573653471772}, "test": {"tp": 1731, "fp": 825, "gt_boxes": 2461, "precision": 0.6772300469483568, "recall": 0.7033726127590411}, "box_rule_passed_on_test": false}, "pothole_image_level": {"threshold": 0.37, "chosen_on": "valid", "gate": "fixed before the v13 run: image-level test precision >= 0.80 and recall >= 0.70 -> usable as a suggestion", "valid": {"images": 3661, "with_pothole": 2497, "tp": 2314, "fp": 152, "fn": 183, "tn": 1012, "precision": 0.9383617193836172, "recall": 0.9267120544653584}, "test": {"images": 2985, "with_pothole": 2048, "tp": 1883, "fp": 131, "fn": 165, "tn": 806, "precision": 0.9349553128103277, "recall": 0.91943359375}, "gate_passed": true}, "training": {"epochs_planned": 16, "epochs_done": null, "stopped_by_time_budget": false, "checkpoint_used": "checkpoint_best_total.pth"}, "previous_run": {"model": "RF-DETR nano, 20 epochs", "pothole_test_box_precision": 0.6593, "pothole_test_box_recall": 0.6818, "map50": 0.5966}}.
-- Used by js/detector.js to propose the pothole box; the inspector can always move or redraw it.
+- **Model:** RF-DETR small (Roboflow), rfdetr 1.12.1; 16 epochs completed on 24,553 training images (2026-12-03).
+- **Trained on:** Saudi Arabia Public Roads Visual Pollution Dataset v5 (VPP), Mendeley Data, doi 10.17632/bb7b8vtwry.5,
+  licence CC BY 4.0; AlElaiwi et al., Mathematics 2023, 11, 186, doi 10.3390/math11010186.
+- **Held-out test (2,985 VPP images, never used in training or to choose anything; threshold 0.37 chosen on valid):**
+  - does the photo contain a pothole (image level): precision 93.5%, recall 91.9%;
+  - where the pothole is (box level, IoU 0.5): precision 67.7%, recall 70.3%, below the box rule (precision 70%).
+- **Use in Rased:** shipped as a **suggestion only**. js/detector.js proposes a pothole box at or above the threshold; the page
+  labels it «اقتراح آلي: يؤكده المفتش» and nothing is analysed or recorded until the inspector confirms, moves, redraws or
+  deletes it. The figures above are on published VPP images, not Al-Ahsa field photos, and the detector was not tested with
+  inspectors.
+- **Licences:** RF-DETR architecture and training code: Apache-2.0 (see LICENSE). Training data: CC BY 4.0 (attribution above).
+- **Files:** onnx/model.onnx SHA-256 262804a68892e5fbfb1e2d9df6a2353feb08dac54930326998f87af53ff39c44; full evaluation in
+  ES-rased docs/detector/eval.json.

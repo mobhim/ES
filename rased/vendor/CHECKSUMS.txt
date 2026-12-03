@@ -29,8 +29,9 @@ b05b1e5974db30b6b36fb80ae87fbb40f071f1c9c9520c9ccd1fceb2a5057e07  models/lpd-yun
 03f550c6b406fda8bf54bd8327815f6c7e2edd98cea02348c93d879254366587  models/text-ppocr/onnx/model.onnx
 8929c9b220389afab4e8cbf4fb9190b919f66f027710ffc94d43aeb38da31821  models/text-ppocr/config.json
 # Rased pothole detector v13: RF-DETR small (Apache-2.0) trained on VPP v5 (CC BY 4.0), package rased-detector.zip of 2026-12-03
+# (NOTICE.md rewritten from the package's at the owner's request, 2026-12-03; the other four files are the package's bytes)
 8cabf52c61130fc97a7e5da5e3685ccf44841c0c53d6f881189369b136603cca  models/rased-detector/LICENSE
-62ba86bd4fc8726617b5eb433927807be6ed95fabfdbbc33b57d4f4148dc2a42  models/rased-detector/NOTICE.md
+4cab9e6be14722d00ac62d175f03d4b02ddb71c3e6590bff30620138e60705bb  models/rased-detector/NOTICE.md
 d806d15740149afea34e28401bef5a659de9270583ca70b95dd3bfe6bcddb02a  models/rased-detector/config.json
 96f448e021bd05feb08f514c1961b73c9ae1e78a2df540fe681666f9e3225b19  models/rased-detector/manifest.json
 262804a68892e5fbfb1e2d9df6a2353feb08dac54930326998f87af53ff39c44  models/rased-detector/onnx/model.onnx

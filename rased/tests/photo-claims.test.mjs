@@ -16,13 +16,11 @@ const PROMISE = [
   /(?:يقيسها|تقيسها) راصد|قياس الحالات بالجوال|حالات تُقاس بالجوال/,
   /(?:depth|size|dimensions|3D model)[^.\n]{0,40}from (?:a|one|the|your) (?:single )?(?:phone )?photo/i,
 ];
+// Measurement tied to a 3D scan in the same clause («تُقاس بمسح…», «يقيسها راصد من مسح…») is the honest claim (owner, 2026-12-03).
+const SCAN_TIED = /(?:يُقاس|تُقاس|يقيسها|تقيسها|نقيس|قياس|القياس)[^.؛،!؟\n]{0,25}مسح/;
 const NEGATION = /(?:^|[\s«(،])(?:لا|ليس|ليست|غير|بلا|ولا)(?=[\s»)،.]|$)|إلا من مسح|يحتاج مسح|\bnever\b|\bnot\b|\bno\b/i;
-// The locked index.html (CLAUDE.md: edited only with the owner's specific authorisation): three sentences wait for it.
-const KNOWN = [
-  ['index.html', 'وحالات تُقاس بالجوال'],
-  ['index.html', 'صوّر الحفرة بالجوال: يقيسها راصد بنطاق صادق'],
-  ['index.html', 'وقياس الحالات بالجوال'],
-];
+// No exceptions: the three index.html sentences were fixed with the owner's authorisation (2026-12-03).
+const KNOWN = [];
 
 function files() {
   const out = [];
@@ -39,15 +37,21 @@ function files() {
 }
 
 export function promises(text) {
-  return text.split(/[.؛!؟\n]|(?<=['"`])\s*[,)]/).map((s) => s.trim()).filter((s) => PROMISE.some((r) => r.test(s)) && !NEGATION.test(s));
+  return text.split(/[.؛!؟\n]|(?<=['"`])\s*[,)]/).map((s) => s.trim()).filter((s) => PROMISE.some((r) => r.test(s)) && !NEGATION.test(s) && !SCAN_TIED.test(s));
 }
 
 test('the rule catches the old intro and similar wording, and lets the honest sentences through', () => {
   for (const bad of ['صورة واحدة من جوالك تكفي لمعاينة أولى: عمق تقديري، وأبعاد، ومجسّم ثلاثي الأبعاد',
     'فحص الحفر من صورة جوال: عمق وأبعاد تقديرية ومجسّم ثلاثي الأبعاد على الجهاز',
-    'صوّر الحفرة بالجوال، يقيسها راصد ويكتب التقرير', 'Get the depth and size from a single photo']) assert.equal(promises(bad).length, 1, bad);
+    'صوّر الحفرة بالجوال، يقيسها راصد ويكتب التقرير', 'Get the depth and size from a single photo',
+    'صوّر الحفرة بالجوال: يقيسها راصد بنطاق صادق ويكتب التقرير', 'أولويات من بلاغات حقيقية، وحالات تُقاس بالجوال',
+    'أولويات الحي، وقياس الحالات بالجوال']) assert.equal(promises(bad).length, 1, bad);
   for (const ok of ['صورة من جوالك توثّق الحالة ويقترح لها الكاشف مربع الحفرة ليؤكده المفتش، أما العمق والمقاسات فلا تُؤخذ إلا من مسح ثلاثي الأبعاد',
-    'لا يُقاس العمق من صورة — يحتاج مسح ثلاثي الأبعاد للقياس', 'A photo never shows depth or size']) assert.deepEqual(promises(ok), [], ok);
+    'لا يُقاس العمق من صورة — يحتاج مسح ثلاثي الأبعاد للقياس', 'A photo never shows depth or size',
+    // the owner's wording in index.html (2026-12-03): measured from a phone's 3D scan, never from the photo
+    'أولويات من بلاغات حقيقية، وحالات تُقاس بمسح ثلاثي الأبعاد من الجوال',
+    'صوّر الحفرة بالجوال: يقيسها راصد من مسح ثلاثي الأبعاد بالجوال ويكتب التقرير',
+    'أولويات الحي، وقياس الحالات بمسح الجوال ثلاثي الأبعاد']) assert.deepEqual(promises(ok), [], ok);
 });
 
 test('no page, manifest or script promises depth, size or a 3D model from a photo', () => {
