@@ -11,7 +11,8 @@ export const RETENTION_DAYS = 90;
 /** Every key Rased writes on the device. */
 export const DATA_KEYS = ['rased.reports.v1', 'rased.closeouts.v1', 'rased.cards.v1', 'rased.caserecords.v1', 'rased.audit.v1',
   'rased.inspector.v1', 'rased.twin.repairs.v1', 'rased.agentCode', 'rased.iosHintDismissed'];
-export const SESSION_KEYS = ['sahood.dispatch.v1'];
+// 'rased.agentCode' is in both lists: it now lives in this tab's sessionStorage, and an older version kept it in localStorage
+export const SESSION_KEYS = ['sahood.dispatch.v1', 'rased.agentCode'];
 
 const readJ = (s, k, fb) => { try { const v = JSON.parse(s.getItem(k) || ''); return v ?? fb; } catch { return fb; } };
 const writeJ = (s, k, v) => { try { s.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };

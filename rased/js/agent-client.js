@@ -7,8 +7,8 @@
 //
 // What is sent: the observation bundle (photo statistics, the box, and the depth result in
 // relative units and pixels; no centimetres, no image), plus, only if the user ticks it, a
-// 768 px copy with faces and plates blurred. The access code is kept on this device only
-// (localStorage), sent as a header to the agent, and cleared by «تسجيل خروج» or a 401.
+// 768 px copy with faces and plates blurred. The access code is kept for this tab only
+// (sessionStorage), sent as a header to the agent, and cleared by «تسجيل خروج» or a 401.
 // When the server's model is external (Gemini), the page asks first and sends the answer as
 // consent.external_llm; the server enforces it and keeps everything local without a yes.
 
@@ -23,13 +23,16 @@ const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const LOCAL = LOCAL_HOSTS.includes(location.hostname) || location.hostname.endsWith('.trycloudflare.com');
 const API = !LOCAL && CONFIG.AGENT_API ? new URL(CONFIG.AGENT_API) : new URL('../api/', import.meta.url);
 
-// The access code: asked once per device, only when an agent feature needs it, kept in
-// localStorage on this device (never in the address, never logged), removed by «تسجيل خروج» or
-// when the server answers 401. Storage can be unavailable (private mode): then memory only.
+// The access code: asked only when an agent feature needs it and kept for this browser tab only
+// (sessionStorage: it goes when the tab is closed; THREAT_MODEL F7, security audit 2026-12-03), never
+// in localStorage, the address or a log; removed by «تسجيل خروج», «احذف بياناتي» or a 401.
+// Storage can be unavailable (private mode): then memory only. A copy an older version left in
+// localStorage is removed when the page loads.
 const CODE_KEY = 'rased.agentCode';
+try { localStorage.removeItem(CODE_KEY); } catch { /* storage unavailable */ }
 const store = {
-  get() { try { return localStorage.getItem(CODE_KEY); } catch { return null; } },
-  set(v) { try { if (v) localStorage.setItem(CODE_KEY, v); else localStorage.removeItem(CODE_KEY); } catch { /* memory only */ } },
+  get() { try { return sessionStorage.getItem(CODE_KEY); } catch { return null; } },
+  set(v) { try { if (v) sessionStorage.setItem(CODE_KEY, v); else sessionStorage.removeItem(CODE_KEY); } catch { /* memory only */ } },
 };
 const valid = (c) => (typeof c === 'string' && c.trim().length >= 8 && c.trim().length <= 200 && !/\s/.test(c.trim()) ? c.trim() : null);
 let code = valid(store.get());
