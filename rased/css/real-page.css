@@ -146,7 +146,7 @@
 
 /* «لماذا تتكرر؟»: patterns, climate and the cause table are three blocks of one section */
 #shCauses .sh-block { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line, #E4DAC6); }
-#shCauses tr.on td { font-weight: 600; background: var(--sh-surface-2, #F6F1E8); }
+#shCauses tr.on td { font-weight: 600; background: var(--sh-surface-sunken); color: var(--sh-text); }
 #shCauses .pc-conf.c-wait { color: #5B5141; background: transparent; border-style: dashed; }
 
 /* early alerts on the overview */
@@ -157,8 +157,8 @@
 #shAlerts .sh-lv { display: inline-block; padding: 1px 10px; border-radius: 999px; font-weight: 600; font-size: 12.5px; border: 1px solid #1B1410; white-space: nowrap; }
 #shAlerts .sh-lv.l-high { background: #E51E43; color: #fff; } #shAlerts .sh-lv.l-medium { background: #FFC20E; color: #1B1410; }
 #shAlerts td .sh-ev { display: block; font-size: 12.5px; color: var(--ink-2, #5B5141); line-height: 1.7; }
-#shAlerts td .sh-ev.sh-untested { color: var(--ink-3, #8A7F6E); text-decoration: line-through dotted; text-decoration-thickness: 1px; }
-#shAlerts tr[data-passed="false"] td { color: var(--ink-3, #8A7F6E); }
+#shAlerts td .sh-ev.sh-untested { color: var(--sh-text-muted); text-decoration: line-through dotted; text-decoration-thickness: 1px; }
+#shAlerts tr[data-passed="false"] td { color: var(--sh-text-muted); }
 #shAlerts .pc-conf { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
 #shAlerts .pc-conf.c-low { color: #6B5B3E; } #shAlerts .pc-conf.c-medium { color: #7A3E00; background: #FFE9C2; }
 @media (max-width: 720px) { #shAlerts .sh-tally { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -169,7 +169,7 @@
 #shDashboard .sh-tally b { font: 600 26px/1.15 Inter, system-ui, sans-serif; color: var(--ink, #2A1F17); font-variant-numeric: tabular-nums; }
 #shDashboard .sh-cls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 #shDashboard td .sh-ev { display: block; font-size: 12.5px; color: var(--ink-2, #5B5141); line-height: 1.7; }
-#shDashboard tr.on td { font-weight: 600; background: var(--sh-surface-2, #F6F1E8); }
+#shDashboard tr.on td { font-weight: 600; background: var(--sh-surface-sunken); color: var(--sh-text); }
 #shDashboard #shIndWait td:first-child { white-space: nowrap; vertical-align: top; }
 @media (max-width: 720px) { #shDashboard .sh-tally { grid-template-columns: repeat(2, minmax(0, 1fr)); } #shDashboard #shIndWait td:first-child { white-space: normal; } }
 
