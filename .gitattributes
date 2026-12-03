@@ -1,2 +1,4 @@
 # Third-party files are stored byte for byte: their SHA-256/SRI hashes must match what the site serves.
 vendor/** -text
+# The detector model files are served byte for byte: rased/vendor/CHECKSUMS.txt and js/model-files.js pin their SHA-256.
+rased/models/rased-detector/** -text
