@@ -7,7 +7,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { baselineHtml, govCards, GUIDE, MESSAGE, qualityRows, risingRows, SOURCES, TRACK } from '../js/real-page.js';
 
 const ES = new URL('../../', import.meta.url);
-const html = readFileSync(new URL('index.html', ES), 'utf8');
+// Line endings as the browser parses them and as the site serves the file (LF), whatever git's checkout wrote locally.
+const html = readFileSync(new URL('index.html', ES), 'utf8').replaceAll(String.fromCharCode(13), '');
 const navLink = readFileSync(new URL('rased/nav-link.js', ES), 'utf8');
 const realPage = readFileSync(new URL('rased/js/real-page.js', ES), 'utf8');
 const summary = readFileSync(new URL('summary.html', ES), 'utf8');
