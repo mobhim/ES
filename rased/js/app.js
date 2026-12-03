@@ -136,6 +136,7 @@ async function takePhoto(file, demo = null, sensor = null) {
       privacy: null, privacyPromise: null, blurBoxes: [], publicCanvas: null,
       timings: { photo_decode: Math.round(now() - t0) },
       reportId: null, createdAt: null, auditChain: [], savedChain: null, saved: null,
+      ...forgetLocation(),
       auditEvents: [{ step: 'capture', at: new Date().toISOString(), data: { photo_sha256: p.sha256 || null },
         detail_ar: demo ? `صورة مثال منشورة · ${demoSource(demo).ar}` : 'صورة أُدخلت على هذا الجهاز' }],
     });
@@ -1586,14 +1587,28 @@ async function share() {
   catch (e) { if (e.name !== 'AbortError') $('#cardStatus').textContent = 'تعذّرت المشاركة. نزّل الملفات بدلًا من ذلك.'; }
 }
 
+/** The location belongs to one photo (security audit 2026-12-03, finding 3): a new photo or «افحص حفرة أخرى» clears it
+ *  and its status line, and a fix is kept with the photo it was taken for. Returns the state fields to reset. */
+const LOC_IDLE_AR = 'اختياري. لا يُطلب الموقع إلا إذا ضغطت.';
+function forgetLocation() {
+  const el = document.querySelector('#locStatus');
+  if (el) el.textContent = LOC_IDLE_AR;
+  return { gps: null, gpsFor: null };
+}
+/** The fix taken for the photo on screen, or null (a fix from an earlier photo is never used). */
+const currentFix = () => (state.gps && state.gpsFor === state.photo ? state.gps : null);
+
 function addLocation() {
   const out = $('#locStatus');
   if (!('geolocation' in navigator)) { out.textContent = 'المتصفح لا يدعم تحديد الموقع.'; return; }
   out.textContent = 'تحديد الموقع…';
+  const forPhoto = state.photo;
   navigator.geolocation.getCurrentPosition((p) => {
+    if (state.photo !== forPhoto) return; // a new photo started while the fix was coming: it is not this photo's
+    state.gpsFor = forPhoto;
     state.gps = { lat: +p.coords.latitude.toFixed(5), lon: +p.coords.longitude.toFixed(5), accuracy_m: Math.round(p.coords.accuracy) };
     out.textContent = `أُضيف الموقع بدقة تقارب ${state.gps.accuracy_m} م. يُحفظ في ملف التقرير فقط.`;
-  }, () => { out.textContent = 'لم يُسمح بالموقع. يمكنك المتابعة بدونه.'; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }, () => { if (state.photo === forPhoto) out.textContent = 'لم يُسمح بالموقع. يمكنك المتابعة بدونه.'; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
 
 // ---------------------------------------------------------------- helpers
@@ -1756,7 +1771,7 @@ function init() {
   $('#backAnalyze').addEventListener('click', () => setStep('analyze'));
   $('#toSend').addEventListener('click', prepareSend);
   $('#backReview').addEventListener('click', () => setStep('review'));
-  $('#again').addEventListener('click', () => { Object.assign(state, { photo: null, result: null, demo: null, box: null, boxSource: null, boxScore: null, boxAdjusted: false, ref: null, sensor: null, agent: null, reached: 'capture' }); syncSuggestion(); $('#demoFlag').hidden = true; setStep('capture'); });
+  $('#again').addEventListener('click', () => { Object.assign(state, { photo: null, result: null, demo: null, box: null, boxSource: null, boxScore: null, boxAdjusted: false, ref: null, sensor: null, agent: null, reached: 'capture', ...forgetLocation() }); syncSuggestion(); $('#demoFlag').hidden = true; setStep('capture'); });
   // «أرسل» in the step bar takes the same path as «جهّز التقرير»: the blurred copy is drawn before the send step shows
   document.querySelectorAll('#steps button').forEach((b) => b.addEventListener('click', () => {
     const s = b.closest('li').dataset.step;
@@ -1889,7 +1904,7 @@ async function saveReport() {
   const out = $('#saveStatus');
   // Real data only: an example photo is not a report of any place, so it is never saved with a location.
   if (state.demo) { out.textContent = 'هذه صورة مثال، فلا تُحفظ بلاغًا على الخريطة. صوّر حفرة حقيقية بالجوال مع موقعك لحفظ بلاغ.'; return; }
-  const loc = state.gps;
+  const loc = currentFix();
   if (!loc) { out.textContent = 'أضف موقعك أولًا (الزر أعلاه)، فالبلاغ يُحفظ على الخريطة بموقعه.'; $('#locBtn').focus(); return; }
   // Governance: every saved case names who captured it (js/audit.js); the name is written into each step.
   const name = $('#inspName').value.trim();
