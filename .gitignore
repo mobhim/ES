@@ -31,3 +31,6 @@ brand/fonts/thm*
 *thmanyah*.otf
 brand/**/*.otf
 
+# Pre-reskin reference copy of index.html (brand/motion-inventory.md): kept locally, not published, because it loads
+# Leaflet from unpkg without SRI or CSP on the shared Pages origin (security audit 2026-12-03)
+brand/index.before.html
