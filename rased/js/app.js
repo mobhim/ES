@@ -1487,6 +1487,14 @@ function paintOverlay(photo) {
   drawOverlay(ov.getContext('2d'), photo, state.result, overlayLabel(), state.overlayTop);
 }
 
+/** Everything that can leave the device is rebuilt from the blurred copy at the moment of export (audit 2026-12-03):
+ *  the review step repaints the overlay and the 3D view with the working photo, so no export trusts what they show. */
+async function showPublicCopy() {
+  const pub = await publicPhoto();
+  if (pub) { paintOverlay(pub); state.viewer?.setPhoto(pub); }
+  return pub;
+}
+
 // ---------------------------------------------------------------- send
 async function prepareSend() {
   if (!state.result || !state.viewer) return;
@@ -1495,9 +1503,7 @@ async function prepareSend() {
   $('#cardStatus').textContent = 'تجهيز بطاقة التقرير وطمس الوجوه واللوحات…';
   // Everything that can leave the device from here on (card, overlay PNG, PLY/GLB, share)
   // uses the blurred copy: detect faces and plates now, then redraw overlay and 3D texture.
-  const pub = await timed('privacy_wait', () => publicPhoto());
-  paintOverlay(pub);
-  state.viewer?.setPhoto(pub);
+  const pub = await timed('privacy_wait', () => showPublicCopy());
   const snap = state.viewer.snapshot();
   const shot = document.createElement('canvas');
   shot.width = snap.width; shot.height = snap.height; shot.getContext('2d').drawImage(snap, 0, 0);
@@ -1534,7 +1540,7 @@ async function exportPdf() {
   const btn = $('#dlPdf'); btn.disabled = true;
   try {
     const { pdfModel, printCase } = await import('./report-pdf.js');
-    const photo = await canvasUrl(await publicPhoto(), 1400);
+    const photo = await canvasUrl(await showPublicCopy(), 1400); // the hologram below is drawn from it too
     let holo = null;
     const v = state.viewer;
     if (v?.holo) { const prev = v.mode; v.setMode('holo'); holo = await canvasUrl(v.snapshot(), 1000); v.setMode(prev); }
@@ -1751,7 +1757,11 @@ function init() {
   $('#toSend').addEventListener('click', prepareSend);
   $('#backReview').addEventListener('click', () => setStep('review'));
   $('#again').addEventListener('click', () => { Object.assign(state, { photo: null, result: null, demo: null, box: null, boxSource: null, boxScore: null, boxAdjusted: false, ref: null, sensor: null, agent: null, reached: 'capture' }); syncSuggestion(); $('#demoFlag').hidden = true; setStep('capture'); });
-  document.querySelectorAll('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.closest('li').dataset.step)));
+  // «أرسل» in the step bar takes the same path as «جهّز التقرير»: the blurred copy is drawn before the send step shows
+  document.querySelectorAll('#steps button').forEach((b) => b.addEventListener('click', () => {
+    const s = b.closest('li').dataset.step;
+    if (s === 'send') prepareSend(); else setStep(s);
+  }));
   document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
     syncViewButtons(b.dataset.view);
     $('#viewerNote').hidden = true;
@@ -1762,9 +1772,9 @@ function init() {
   $('#dlJson').addEventListener('click', () => download(reportJSON(), `rased-${state.reportId.slice(0, 8)}.json`));
   $('#dlPdf').addEventListener('click', exportPdf);
   $('#inspName').addEventListener('input', (e) => { audit.setInspectorName(e.target.value); if (!state.savedChain) refreshAudit(); });
-  $('#dlPly').addEventListener('click', () => { const b = state.viewer?.toPLY(); if (b) download(b, `rased-${state.reportId.slice(0, 8)}.ply`); });
-  $('#dlGlb').addEventListener('click', async () => { const b = await state.viewer?.toGLB(); if (b) download(b, `rased-${state.reportId.slice(0, 8)}.glb`); });
-  $('#dlOverlay').addEventListener('click', () => $('#overlay').toBlob((b) => b && download(b, `rased-${state.reportId.slice(0, 8)}-overlay.png`), 'image/png'));
+  $('#dlPly').addEventListener('click', async () => { await showPublicCopy(); const b = state.viewer?.toPLY(); if (b) download(b, `rased-${state.reportId.slice(0, 8)}.ply`); });
+  $('#dlGlb').addEventListener('click', async () => { await showPublicCopy(); const b = await state.viewer?.toGLB(); if (b) download(b, `rased-${state.reportId.slice(0, 8)}.glb`); });
+  $('#dlOverlay').addEventListener('click', async () => { if (!(await showPublicCopy())) return; $('#overlay').toBlob((b) => b && download(b, `rased-${state.reportId.slice(0, 8)}-overlay.png`), 'image/png'); });
   $('#shareBtn').addEventListener('click', share);
   $('#locBtn').addEventListener('click', addLocation);
   $('#agentRun').addEventListener('click', runAgent);
