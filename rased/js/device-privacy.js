@@ -48,7 +48,28 @@ export function purgeOld(store, now = Date.now(), days = RETENTION_DAYS) {
   return gone.size;
 }
 
-/** «احذف بياناتي من هذا الجهاز»: every key Rased writes, in local and session storage. Returns the keys removed. */
+/** Ids of the reports still saved on this device (rased.reports.v1). */
+export function savedReportIds(store) {
+  const reps = readJ(store, 'rased.reports.v1', []);
+  return new Set(Array.isArray(reps) ? reps.map((r) => r?.id).filter(Boolean) : []);
+}
+
+/**
+ * The outbox (IndexedDB «rased»/«outbox», js/outbox.js) holds a copy of each report waiting to be sent. An item goes
+ * when its report is no longer saved on this device (deleted, or purged by the retention limit) or when it has waited
+ * longer than the retention limit itself: a deleted case must never be sent later. Returns the keys to delete.
+ */
+export function staleOutboxKeys(items, liveIds, now = Date.now(), days = RETENTION_DAYS) {
+  const cut = now - days * 86400000;
+  return (items || []).filter((it) => {
+    const id = it?.kind === 'closeout' ? it?.body?.report_id : it?.body?.id;
+    const t = Date.parse(it?.queued_at || '');
+    return !liveIds.has(id) || !Number.isFinite(t) || t < cut;
+  }).map((it) => it.key);
+}
+
+/** «احذف بياناتي من هذا الجهاز»: every key Rased writes, in local and session storage. Returns the keys removed.
+ *  The caller also empties the outbox (js/outbox.js forget) and drops the access code held in memory. */
 export function deleteAll(store, session) {
   const out = [];
   for (const k of DATA_KEYS) { try { if (store.getItem(k) != null) { store.removeItem(k); out.push(k); } } catch { /* storage unavailable */ } }
