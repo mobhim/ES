@@ -41,7 +41,10 @@ export const CONFIG = Object.freeze({
   // Pothole box detector (RF-DETR, trained in ES-rased notebooks/finetune_rfdetr_vpp.ipynb)
   // folder under models/, or null while no trained weights exist. See js/detector.js and
   // ES-rased DETECTOR_GUIDE.md. While null, the user draws the box and nothing is downloaded.
-  DETECTOR_MODEL_DIR: null,
+  // v13 (RF-DETR small, 2026-12-03) is wired as a SUGGESTION only (js/suggestion.js): its box rule failed on the held-out
+  // test (precision 0.677 at 0.37), its image-level gate fixed before the run passed (precision 0.935, recall 0.919).
+  // A box at or above manifest.score_threshold is pre-drawn as «اقتراح آلي: يؤكده المفتش»; nothing counts until confirmed.
+  DETECTOR_MODEL_DIR: 'rased-detector',
 
   // Box proposal from the whole-photo depth map (js/autobox.js). Off: on the 7 test photos
   // (3 CPRID, 4 Al-Ahsa) it found 0 of 7 potholes (IoU ≥ 0.3), because at whole-photo scale

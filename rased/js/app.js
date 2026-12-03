@@ -19,7 +19,8 @@ import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, 
   SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr } from './plausibility.js';
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
-import { detectPotholes } from './detector.js';
+import { detectPotholes, detectorThreshold } from './detector.js';
+import { suggest, afterEdit, confirm as confirmSuggestion, dismiss as dismissSuggestion, isPending, canAnalyse, SUGGESTION_AR } from './suggestion.js';
 import { localPhases, agentPhases, normalizeAgent, renderTimeline } from './timeline.js';
 import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
@@ -46,7 +47,7 @@ const D2R = Math.PI / 180;
 const state = {
   step: 'capture', reached: 'capture',
   photo: null, original: null, sha256: null, quality: null, photoName: null,
-  demo: null, box: null, boxSource: null, boxScore: null, ref: null, tool: 'box', sensor: null, agent: null,
+  demo: null, box: null, boxSource: null, boxScore: null, boxAdjusted: false, ref: null, tool: 'box', sensor: null, agent: null,
   privacy: null, privacyPromise: null, blurBoxes: [], publicCanvas: null,
   depthFor: null, depth: null, metric: null, metricFor: null,
   result: null, severity: null, scale: null, estimate: null, metrics: null, gps: null,
@@ -130,7 +131,7 @@ async function takePhoto(file, demo = null, sensor = null) {
     Object.assign(state, {
       photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null, scanMeasure: null, inspectorSeverity: null,
       photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
-      box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, ref: null,
+      box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, boxAdjusted: false, detectorTop: null, ref: null,
       depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
       privacy: null, privacyPromise: null, blurBoxes: [], publicCanvas: null,
       timings: { photo_decode: Math.round(now() - t0) },
@@ -372,13 +373,53 @@ function syncInspectorSeverity() {
     : `${PENDING_INSPECTOR_AR}: ${est} في الحالة ولا في الإحصاءات حتى يختار المفتش.`;
 }
 
-// Trained box detector (js/detector.js): returns [] at once while no weights are installed.
+// Trained box detector (js/detector.js): returns [] at once while no weights are installed. Its box is only a SUGGESTION
+// (js/suggestion.js): pre-drawn and labelled «اقتراح آلي: يؤكده المفتش», blocked from analysis until the inspector confirms.
+// No box at or above the manifest's threshold, a box drawn first, or another photo: nothing changes.
+const SUGGESTION_HINT = `${SUGGESTION_AR}. حرّك المربع أو اسحب زواياه إن لزم، أو ارسم مربعًا جديدًا، ثم اضغط «أؤكد المربع»؛ أو احذف الاقتراح وارسم بنفسك.`;
 async function proposeDetectorBox(photo) {
+  const t0 = now();
   const found = await detectPotholes(photo).catch(() => []);
-  if (state.photo !== photo || state.box || !found.length) return; // new photo, or the user drew first
-  Object.assign(state, { box: { ...found[0].box }, boxSource: 'detector', boxScore: found[0].score });
+  if (state.photo !== photo) return;
+  const thr = await detectorThreshold();
+  // when the detector has finished on this photo, and its best pothole score at or above the threshold (null: none)
+  state.timings.detector = Math.round(now() - t0);
+  state.detectorTop = found[0]?.score ?? null;
+  const patch = suggest(state, found, thr);
+  if (!patch) return;
+  Object.assign(state, patch);
   drawStage(); updateRunState();
-  $('#toolHint').textContent = 'حدّد الكاشف الآلي مربع الحفرة: اسحب زواياه أو حرّكه إن لزم، أو ارسم مربعًا جديدًا، ثم حلّل.';
+  $('#toolHint').textContent = SUGGESTION_HINT;
+}
+
+/** The bar under the photo while a suggestion waits: its label, «أؤكد المربع» and «احذف الاقتراح». */
+function syncSuggestion() {
+  let bar = document.getElementById('sugBar');
+  if (!bar) {
+    if (!isPending(state)) return;
+    bar = document.createElement('div'); bar.id = 'sugBar'; bar.className = 'sug-bar'; bar.setAttribute('role', 'group');
+    const p = document.createElement('p'); p.id = 'sugText';
+    const ok = document.createElement('button'); ok.type = 'button'; ok.id = 'sugConfirm'; ok.textContent = 'أؤكد المربع';
+    const no = document.createElement('button'); no.type = 'button'; no.id = 'sugDismiss'; no.textContent = 'احذف الاقتراح';
+    ok.addEventListener('click', () => {
+      if (!isPending(state)) return;
+      Object.assign(state, confirmSuggestion(state));
+      auditEdit('box', state.boxSource === 'detector_adjusted' ? 'عدّل المفتّش الاقتراح الآلي وأكّده' : 'أكّد المفتّش الاقتراح الآلي');
+      setTool('box'); drawStage(); updateRunState();
+    });
+    no.addEventListener('click', () => {
+      if (!isPending(state)) return;
+      Object.assign(state, dismissSuggestion());
+      auditEdit('box', 'حذف المفتّش الاقتراح الآلي');
+      setTool('box'); drawStage(); updateRunState();
+    });
+    bar.append(p, ok, no);
+    $('#toolHint').after(bar);
+  }
+  bar.hidden = !isPending(state);
+  bar.setAttribute('aria-label', SUGGESTION_AR);
+  $('#sugText').textContent = isPending(state)
+    ? `${SUGGESTION_AR}${state.boxAdjusted ? ' (عدّلته)' : ''}. لا يُحلَّل ولا يُسجَّل حتى تؤكده.` : '';
 }
 
 // ---------------------------------------------------------------- stage (marking)
@@ -387,7 +428,8 @@ const stage = { canvas: null, ctx: null, drag: null };
 function setTool(tool) {
   state.tool = tool;
   document.querySelectorAll('.tool').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
-  $('#toolHint').textContent = tool === 'box'
+  $('#toolHint').textContent = tool === 'box' && isPending(state) ? SUGGESTION_HINT
+    : tool === 'box'
     ? (state.box ? 'اسحب زاوية المربع لتغيير حجمه، أو اسحبه من داخله لتحريكه، أو ارسم مربعًا جديدًا خارجه.'
       : 'اسحب فوق الصورة لترسم مربعًا يحيط بالحفرة كلها مع قليل من الطريق حولها.')
     : tool === 'blur' ? 'تمويه يدوي: اسحب مربعًا فوق وجه أو لوحة أو أي شيء لا تريد مشاركته. يُطمس في كل ما يُصدَّر أو يُرسل، ولا يؤثر في التحليل.'
@@ -409,9 +451,20 @@ function drawStage() {
     g.save();
     g.fillStyle = 'rgba(42,31,23,0.45)';
     g.beginPath(); g.rect(0, 0, p.width, p.height); g.rect(b.x, b.y, b.w, b.h); g.fill('evenodd');
+    const pending = isPending(state);
+    if (pending) g.setLineDash([10 * u, 6 * u]); // an unconfirmed suggestion is dashed and labelled
     g.strokeStyle = '#F1E8D7'; g.lineWidth = 2 * u; g.strokeRect(b.x, b.y, b.w, b.h);
+    g.setLineDash([]);
     g.fillStyle = '#F1E8D7';
     for (const [x, y] of [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]) g.fillRect(x - 4 * u, y - 4 * u, 8 * u, 8 * u);
+    if (pending) {
+      g.font = `600 ${Math.round(14 * u)}px "IBM Plex Sans Arabic", system-ui, sans-serif`;
+      g.direction = 'rtl'; g.textBaseline = 'middle';
+      const tw = g.measureText(SUGGESTION_AR).width, ph = 26 * u, pw = tw + 16 * u;
+      const x = Math.min(p.width - pw, Math.max(0, b.x + b.w - pw)), y = b.y - ph - 4 * u >= 0 ? b.y - ph - 4 * u : Math.min(p.height - ph, b.y + b.h + 4 * u);
+      g.fillStyle = 'rgba(42,31,23,0.88)'; g.fillRect(x, y, pw, ph);
+      g.fillStyle = '#F1E8D7'; g.textAlign = 'right'; g.fillText(SUGGESTION_AR, x + pw - 8 * u, y + ph / 2);
+    }
     g.restore();
   }
   if (CALIB && state.ref) {
@@ -459,7 +512,7 @@ function onPointerDown(e) {
   if (DEMO_SAFE && state.demo?.golden) return; // the recorded depth belongs to this exact box
   stage.canvas.setPointerCapture(e.pointerId);
   const p = toImage(e);
-  stage.drag = { start: p, tool: state.tool, grab: state.tool === 'box' ? boxGrab(p) : null, prev: { box: state.box, src: state.boxSource, score: state.boxScore } };
+  stage.drag = { start: p, tool: state.tool, grab: state.tool === 'box' ? boxGrab(p) : null, prev: { box: state.box, src: state.boxSource, score: state.boxScore, adj: state.boxAdjusted } };
   e.preventDefault();
 }
 
@@ -472,10 +525,12 @@ function onPointerMove(e) {
     const W = stage.canvas.width, H = stage.canvas.height, bx = state.box;
     state.box = { ...bx, x: Math.max(0, Math.min(W - bx.w, b.x - grab.off.x)), y: Math.max(0, Math.min(H - bx.h, b.y - grab.off.y)) };
     if (state.boxSource === 'auto') state.boxSource = 'auto_adjusted';
+    Object.assign(state, afterEdit(state, 'move'));
   } else if (stage.drag.tool === 'box') {
     const o = grab?.mode === 'resize' ? grab.anchor : a;
     state.box = { x: Math.min(o.x, b.x), y: Math.min(o.y, b.y), w: Math.abs(b.x - o.x), h: Math.abs(b.y - o.y) };
-    if (grab?.mode === 'resize' && (state.boxSource === 'auto' || state.boxSource === 'auto_adjusted')) state.boxSource = 'auto_adjusted';
+    if (isPending(state)) Object.assign(state, afterEdit(state, grab?.mode === 'resize' ? 'resize' : 'new'));
+    else if (grab?.mode === 'resize' && (state.boxSource === 'auto' || state.boxSource === 'auto_adjusted')) state.boxSource = 'auto_adjusted';
     else { state.boxSource = 'user'; state.boxScore = null; }
   } else {
     state.ref = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
@@ -496,10 +551,10 @@ function onPointerUp() {
   }
   // A tap (or a box too small to mean anything) keeps the box that was there before.
   if (tool === 'box' && state.box && (state.box.w < 12 || state.box.h < 12)) {
-    Object.assign(state, { box: prev.box, boxSource: prev.src, boxScore: prev.score });
+    Object.assign(state, { box: prev.box, boxSource: prev.src, boxScore: prev.score, boxAdjusted: prev.adj });
   }
   if (tool === 'ref' && state.ref && Math.hypot(state.ref.x2 - state.ref.x1, state.ref.y2 - state.ref.y1) < 8) state.ref = null;
-  if (tool === 'box' && state.box && state.box !== prev.box) {
+  if (tool === 'box' && state.box && state.box !== prev.box && !isPending(state)) {
     auditEdit('box', state.boxSource === 'auto_adjusted' ? 'عدّل المفتّش الإطار المقترح تلقائيًا' : prev.box ? 'عدّل المفتّش إطار الحفرة' : 'حدّد المفتّش إطار الحفرة');
   }
   if (tool === 'ref' && state.ref) auditEdit('ref', 'رسم المفتّش مرجع القياس');
@@ -517,7 +572,8 @@ function updateRefState() {
 }
 
 function updateRunState() {
-  $('#runBtn').disabled = !state.box || state.busy;
+  $('#runBtn').disabled = !canAnalyse(state);
+  syncSuggestion();
   if (state.box && state.photo) {
     const w = waterHint(state.photo, state.box);
     $('#waterWarn').hidden = !w.suspect;
@@ -567,7 +623,7 @@ async function markStage(id, pct, note = '') {
 }
 
 async function runAnalysis() {
-  if (!state.box || state.busy) return;
+  if (!canAnalyse(state)) return;
   state.busy = true;
   showError('#anErr', null);
   $('#runBtn').disabled = true;
@@ -1684,14 +1740,14 @@ function init() {
   $('#clearMarks').addEventListener('click', () => {
     if (state.tool === 'blur') { state.blurBoxes = []; state.publicCanvas = null; renderPrivacyNote(); drawStage(); return; }
     if (state.box || state.ref) auditEdit('clear', 'مسح المفتّش التحديد');
-    state.box = null; state.ref = null; setTool('box'); drawStage(); updateRunState();
+    Object.assign(state, dismissSuggestion()); state.ref = null; setTool('box'); drawStage(); updateRunState();
   });
   $('#runBtn').addEventListener('click', runAnalysis);
   $('#backCapture').addEventListener('click', () => setStep('capture'));
   $('#backAnalyze').addEventListener('click', () => setStep('analyze'));
   $('#toSend').addEventListener('click', prepareSend);
   $('#backReview').addEventListener('click', () => setStep('review'));
-  $('#again').addEventListener('click', () => { Object.assign(state, { photo: null, result: null, demo: null, box: null, boxSource: null, ref: null, sensor: null, agent: null, reached: 'capture' }); $('#demoFlag').hidden = true; setStep('capture'); });
+  $('#again').addEventListener('click', () => { Object.assign(state, { photo: null, result: null, demo: null, box: null, boxSource: null, boxScore: null, boxAdjusted: false, ref: null, sensor: null, agent: null, reached: 'capture' }); syncSuggestion(); $('#demoFlag').hidden = true; setStep('capture'); });
   document.querySelectorAll('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.closest('li').dataset.step)));
   document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
     syncViewButtons(b.dataset.view);

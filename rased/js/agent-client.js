@@ -14,6 +14,7 @@
 
 import { CONFIG } from './config.js';
 import { scanBlock } from './plausibility.js';
+import { isPending } from './suggestion.js';
 
 const QS = new URLSearchParams(location.search);
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
@@ -118,7 +119,8 @@ export function buildBundle(s, { waterSuspect = false, image = null, consentExte
     photo: { w: p.width, h: p.height, sha256: s.sha256 || null, source: s.demo ? 'demo' : s.sensor ? 'camera' : 'file', demo: !!s.demo, public_sample: s.demo?.kind === 'cprid' },
     quality: { mean: round(q.mean, 2), clip_share: round(exposure?.value ?? 0, 4), sharpness: round(q.sharpness, 2) },
     sensor: s.sensor ? { pitch_deg: round(s.sensor.pitchDeg, 2) } : null,
-    detection: s.box ? { box: [s.box.x, s.box.y, s.box.w, s.box.h].map((v) => round(v, 1)), source: s.boxSource || 'user', score: round(s.boxScore ?? null, 3) } : null,
+    // an unconfirmed detector suggestion is never sent as a detection (js/suggestion.js)
+    detection: s.box && !isPending(s) ? { box: [s.box.x, s.box.y, s.box.w, s.box.h].map((v) => round(v, 1)), source: s.boxSource || 'user', score: round(s.boxScore ?? null, 3) } : null,
     depth: {
       weak_signal: !!r.weakSignal, snr: round(Math.min(r.snr, 1e6), 3), view_angle_deg: round(r.viewAngleDeg, 2),
       rel_p95: round(r.relStats.p95, 6), rel_mean: round(Math.min(r.relStats.mean, r.relStats.p95), 6), rel_sum: round(r.relStats.sum, 3),

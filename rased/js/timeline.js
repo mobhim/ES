@@ -2,10 +2,11 @@
 // the agent's run. Each phase shows its state and one line from the step that produced it.
 
 import { PRELIM_SEVERITY_AR, NEEDS_SCAN_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_TOOLS, SCAN_SEVERITY_AR, SCAN_LABEL_AR, shownSeverity } from './plausibility.js';
+import { SOURCE_AR } from './suggestion.js';
 
 export const PHASES = [['quality', 'فحص الصورة'], ['detect', 'كشف'], ['measure', 'قياس'], ['report', 'تقرير']];
 const STATE_AR = { done: 'تم', attention: 'يحتاج انتباه', skipped: 'لم يُنفَّذ', pending: 'قيد التنفيذ' };
-const BOX_SOURCE_AR = { auto: 'اقتراح تلقائي أقرّه المستخدم', auto_adjusted: 'اقتراح تلقائي عدّله المستخدم', user: 'حدّده المستخدم', detector: 'نموذج الكشف', demo: 'تحديد مسبق في الصورة التجريبية' };
+const BOX_SOURCE_AR = { auto: 'اقتراح تلقائي أقرّه المستخدم', auto_adjusted: 'اقتراح تلقائي عدّله المستخدم', user: 'حدّده المستخدم', detector: 'نموذج الكشف', demo: 'تحديد مسبق في الصورة التجريبية', ...SOURCE_AR };
 
 /** Phases of the on-device run, from the page state after analysis. */
 export function localPhases(s, { bandAr, confidenceAr }) {
