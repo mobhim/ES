@@ -55,6 +55,37 @@ test('every storage key the page code writes is either deleted by the button or 
   for (const k of keys) if (!PREFS.has(k)) assert.ok(P.DATA_KEYS.includes(k) || P.SESSION_KEYS.includes(k), `${k} is not covered by «احذف بياناتي»`);
 });
 
+test('outbox: a queued copy goes when its report is deleted or purged, or after the retention limit (audit 2026-12-03)', () => {
+  const s = mem({ 'rased.reports.v1': [{ id: 'kept', created_at: daysAgo(3) }] });
+  const ids = P.savedReportIds(s);
+  assert.deepEqual([...ids], ['kept']);
+  const items = [
+    { key: 'report:kept', kind: 'report', body: { id: 'kept', lat: 25.3, lon: 49.6 }, queued_at: daysAgo(3) },
+    { key: 'report:deleted', kind: 'report', body: { id: 'deleted', lat: 25.3, lon: 49.6 }, queued_at: daysAgo(1) },
+    { key: 'report:kept-old', kind: 'report', body: { id: 'kept' }, queued_at: daysAgo(P.RETENTION_DAYS + 1) },
+    { key: 'closeout:x', kind: 'closeout', body: { report_id: 'kept' }, queued_at: daysAgo(2) },
+    { key: 'report:undated', kind: 'report', body: { id: 'kept' } },
+  ];
+  assert.deepEqual(P.staleOutboxKeys(items, ids, NOW), ['report:deleted', 'report:kept-old', 'report:undated']);
+  // after «احذف بياناتي» nothing is saved, so every queued copy goes
+  P.deleteAll(s, mem());
+  assert.deepEqual(P.staleOutboxKeys(items, P.savedReportIds(s), NOW), items.map((i) => i.key));
+  assert.deepEqual(P.staleOutboxKeys([], new Set(), NOW), []);
+});
+
+test('delete button and start-up also empty the outbox and drop the in-memory code; flush never sends a deleted case', () => {
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const ob = readFileSync(new URL('../js/outbox.js', import.meta.url), 'utf8');
+  const del = app.slice(app.indexOf("$('#deleteMyData')"), app.indexOf("$('#deleteMyDataMsg')"));
+  assert.match(del, /deleteAll\(localStorage, sessionStorage\)/);
+  assert.match(del, /agentApi\.clearCode\(\)/, 'the code held in memory is dropped');
+  assert.match(del, /ob\.forget\(\)/, 'the outbox is emptied');
+  const mount = app.slice(app.indexOf('function mountPrivacy'), app.indexOf("$('#deleteMyData')"));
+  assert.match(mount, /purgeOld\(localStorage\)[\s\S]*ob\.prune\(\)/, 'the retention purge reaches the outbox');
+  const flush = ob.slice(ob.indexOf('export async function flush'));
+  assert.ok(flush.indexOf('await prune()') > -1 && flush.indexOf('await prune()') < flush.indexOf('SEND['), 'flush prunes before sending');
+});
+
 test('EXIF: a JPEG with an Exif segment and a GPS pointer is reported; other files are not', () => {
   // smallest JPEG head with APP1 Exif, little-endian TIFF, IFD0 with one entry: tag 0x8825 (GPS IFD pointer)
   const exif = [0x45, 0x78, 0x69, 0x66, 0, 0, 0x49, 0x49, 0x2a, 0, 8, 0, 0, 0, 1, 0, 0x25, 0x88, 4, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0];

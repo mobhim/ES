@@ -3,6 +3,7 @@
 // Pages there is none, so items simply stay on the device).
 import * as agentApi from './agent-client.js';
 import { patchMyReport } from './device-store.js';
+import { savedReportIds, staleOutboxKeys } from './device-privacy.js';
 
 const DB = 'rased', STORE = 'outbox';
 
@@ -36,6 +37,23 @@ export async function pending() {
   try { return await tx('readonly', (s) => s.getAll()); } catch { return []; }
 }
 
+/** «احذف بياناتي» empties the queue (keys = null); the retention purge removes the given keys. */
+export async function forget(keys = null) {
+  try {
+    if (keys === null) await tx('readwrite', (s) => s.clear());
+    else for (const k of keys) await tx('readwrite', (s) => s.delete(k));
+  } catch { /* no IndexedDB: nothing is queued */ }
+}
+
+/** Remove queued items whose report is no longer on this device or that are older than the retention limit. */
+export async function prune() {
+  let ids;
+  try { ids = savedReportIds(localStorage); } catch { return 0; }
+  const stale = staleOutboxKeys(await pending(), ids);
+  if (stale.length) await forget(stale);
+  return stale.length;
+}
+
 const SEND = { report: agentApi.sendReport, closeout: agentApi.sendCloseout };
 
 /**
@@ -43,6 +61,7 @@ const SEND = { report: agentApi.sendReport, closeout: agentApi.sendCloseout };
  * good (4xx other than 401/408/429) are dropped from the queue but stay saved on the device.
  */
 export async function flush() {
+  await prune(); // a deleted or expired case is never sent
   const items = await pending();
   const res = { sent: 0, kept: items.length, dropped: [], reason: null };
   if (!items.length) return res;

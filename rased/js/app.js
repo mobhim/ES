@@ -1663,12 +1663,15 @@ function showInstallHint() {
  *  delete button sit under the capture step's intro. */
 function mountPrivacy() {
   try { purgeOld(localStorage); } catch { /* storage unavailable */ }
+  import('./outbox.js').then((ob) => ob.prune()).catch(() => { /* no IndexedDB */ });
   const lede = $('#s-capture .lede');
   if (!lede || $('#privacyNotice')) return;
   lede.insertAdjacentHTML('afterend', noticeHtml());
-  $('#deleteMyData').addEventListener('click', () => {
+  $('#deleteMyData').addEventListener('click', async () => {
     if (!confirm(`حذف كل حالات راصد وسجلاتها وصورها المصغّرة والأسماء ورمز الوصول من هذا الجهاز؟ لا يمكن التراجع. (الحذف التلقائي بعد ${RETENTION_DAYS} يومًا يبقى كما هو.)`)) return;
     const gone = deleteAll(localStorage, sessionStorage);
+    agentApi.clearCode(); // the code held in memory too, not only the stored copy
+    await import('./outbox.js').then((ob) => ob.forget()).catch(() => { /* no IndexedDB */ });
     $('#deleteMyDataMsg').textContent = gone.length ? `حُذف ${gone.length} نوعًا من البيانات من هذا الجهاز.` : 'لا بيانات محفوظة على هذا الجهاز.';
   });
 }
