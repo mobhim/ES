@@ -164,7 +164,7 @@
 .twm-fc-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px; }
 .twm-fc-kv div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .twm-fc-kv b { font: 600 22px/1.2 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--text); }
-.twm-fc-kv span { font-size: 12.5px; color: var(--muted, #5B5141); }
+.twm-fc-kv span { font-size: 12.5px; color: var(--sh-text-muted); }
 .twm-fc-line { margin: 0 0 12px; font-size: 14px; line-height: 1.9; }
 .twm-tier { display: inline-block; padding: 1px 10px; border-radius: 999px; font-weight: 600; font-size: 13px; border: 1px solid #1B1410; color: #1B1410; }
 .twm-tier.t-high { background: #E51E43; color: #fff; } .twm-tier.t-medium { background: #FFC20E; } .twm-tier.t-low { background: #FFFBB8; }
