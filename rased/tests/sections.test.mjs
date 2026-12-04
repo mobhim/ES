@@ -136,3 +136,19 @@ test('closure-time baseline: from the original files, reliable quarters only, sh
   assert.match(realPage, /mk\('shBaseline'/);
   assert.ok(!html.includes('undefined') && !html.includes('NaN'));
 });
+
+// Critical-claim fix (owner, 2026-12-04, report v3 and SAHOOD_Report_short.pdf): the about page and the home guide say
+// that repair verification is the next phase, that damage inside an earlier patch is flagged for review (no automatic
+// contractor attribution), and that the 3D-scan depth is a trial behind the quality gate.
+test('claims match report v3: repair verification next phase, no automatic contractor attribution, scan depth a trial', async () => {
+  const { PITCH_AR } = await import('../js/real-page.js');
+  assert.equal(GUIDE[2][1], 'اعتماد الحالة؛ التحقق من الإصلاح في المرحلة القادمة.');
+  assert.match(PITCH_AR, /ويقيس العمق بمسح ثلاثي الأبعاد \(تجريبي، بشرط اجتياز بوابة الجودة\)، مع سجل تدقيق لخطوات راصد\.$/);
+  assert.ok(html.includes('ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي، بشرط اجتياز بوابة الجودة)، مع سجل تدقيق لخطوات راصد.</p>'), 'the static pitch says the same');
+  assert.ok(html.includes('<b>التحقق من الإصلاح (المرحلة القادمة)</b>'));
+  assert.ok(html.includes('<b>ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا؛ ويظل الإسناد خاضعًا لمراجعة الجهة المختصة وأدلة أمر العمل.</b>'));
+  const all = html + realPage;
+  for (const old of ['إغلاق الإصلاح بقياسه', 'يُنسب للمقاول', 'فيُحاسَب المقاول بنتيجة عمله', 'يُوثَّق بصورة قبل وبعد في راصد، ويعتمده المهندس', 'ويقيس العمق بمسح ثلاثي الأبعاد، مع سجل تدقيق لكل خطوة']) {
+    assert.ok(!all.includes(old), old);
+  }
+});

@@ -1,7 +1,7 @@
 // The analysis timeline «فحص الصورة ← كشف ← قياس ← تقرير», for the on-device run and for
 // the agent's run. Each phase shows its state and one line from the step that produced it.
 
-import { PRELIM_SEVERITY_AR, NEEDS_SCAN_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_TOOLS, SCAN_SEVERITY_AR, SCAN_LABEL_AR, shownSeverity } from './plausibility.js';
+import { PRELIM_SEVERITY_AR, NEEDS_SCAN_AR, SCAN_TOOL_PHOTO_ONLY_AR, SCAN_TOOLS, SCAN_SEVERITY_AR, SCAN_LABEL_AR, shownSeverity, REC_NEEDS_SCAN_AR } from './plausibility.js';
 import { SOURCE_AR } from './suggestion.js';
 
 export const PHASES = [['quality', 'فحص الصورة'], ['detect', 'كشف'], ['measure', 'قياس'], ['report', 'تقرير']];
@@ -28,7 +28,8 @@ export function localPhases(s, { bandAr, confidenceAr }) {
     { phase: 'quality', state: bad.length ? 'attention' : 'done', detail: bad.length ? bad[0].warn_ar.split('.')[0] : 'الإضاءة والوضوح والتأطير مقبولة' },
     { phase: 'detect', state: 'done', detail: (isVoid ? 'تجويف تحت السطح · ' : '') + BOX_SOURCE_AR[s.boxSource || 'user'] + patch },
     { phase: 'measure', state: scanOn ? 'done' : isVoid || r.weakSignal || lowerBound || gated ? 'attention' : 'done',
-      detail: scanOn ? `${SCAN_LABEL_AR}: أقصى عمق ${s.scanMeasure.max_depth_cm[1]} سم` : (rc ? `${rc} · ` : '') + (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
+      // owner, 2026-12-04: the photo's depth recalculation (`rc`) is no longer named in the trail (no depth from a photo)
+      detail: scanOn ? `${SCAN_LABEL_AR}: أقصى عمق ${s.scanMeasure.max_depth_cm[1]} سم` : (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
         : r.weakSignal ? (s.recalc?.on ? 'لم يظهر منخفض واضح بأي طريقة' : 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر')
           : gated && !s.gate.depth.shown ? 'لا يُقاس العمق ولا الأبعاد من صورة'
           : gated ? 'الطول والعرض غير قابلين للقياس من هذه الصورة'
@@ -48,12 +49,19 @@ export function localPhases(s, { bandAr, confidenceAr }) {
  */
 export function normalizeAgent(resp) {
   if (!resp || resp.evidence === 'scan') return resp;
-  const steps = (resp.steps || []).filter((st) => !SCAN_TOOLS.includes(st.tool));
+  // Display-only guard (owner, 2026-12-04; plausibility.js recommendationShown): with no accepted 3D scan the agent's
+  // depth-based recommendation (its recommend_treatment line and the «التوصية: …» sentence of its fixed-words text) is
+  // shown as REC_NEEDS_SCAN_AR. A subsurface void's field check does not depend on depth and is kept.
+  const isVoid = resp.report?.defects?.[0]?.type === 'subsurface_void';
+  const steps = (resp.steps || []).filter((st) => !SCAN_TOOLS.includes(st.tool))
+    .map((st) => (!isVoid && st.tool === 'recommend_treatment' ? { ...st, summary_ar: REC_NEEDS_SCAN_AR } : st));
+  const narrative = isVoid || typeof resp.narrative_ar !== 'string' ? resp.narrative_ar
+    : resp.narrative_ar.replace(/التوصية: [^.]*\./g, REC_NEEDS_SCAN_AR);
   const skipped = resp.skipped_tools?.length ? resp.skipped_tools
     : [{ tools: [...SCAN_TOOLS], phase: 'measure', name_ar: SCAN_TOOL_PHOTO_ONLY_AR, reason_ar: NEEDS_SCAN_AR }];
   const phases = (resp.phases || []).map((p) => (steps.some((st) => st.phase === p.phase) ? p
     : { ...p, state: 'skipped', tools: [] }));
-  return { ...resp, evidence: 'photo', steps, phases, skipped_tools: skipped };
+  return { ...resp, evidence: 'photo', steps, phases, skipped_tools: skipped, narrative_ar: narrative };
 }
 
 /** Phases from the agent's response: the summary of the last step in each phase, and the tools under their shown names. */

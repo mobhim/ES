@@ -88,7 +88,7 @@ export function govCards(o) {
 export const GUIDE = [
   ['الأولويات', 'أين تتكرر بلاغات الطرق.', '#map', 'خريطة المخاطر', null],
   ['تسجيل الحالة', 'صوّر الحفرة لتوثيقها؛ القياس بمسح ثلاثي الأبعاد.', '#rased', 'راصد الحفر', null],
-  ['المتابعة', 'اعتماد الحالة، ثم إغلاق الإصلاح بقياسه.', '#rased', 'الإغلاق في راصد', 'closeout'],
+  ['المتابعة', 'اعتماد الحالة؛ التحقق من الإصلاح في المرحلة القادمة.', '#rased', 'الإغلاق في راصد', 'closeout'],
 ];
 
 /** Every view answers three questions near its top (Phase 1): the municipal problem, what the system does, the result. */
@@ -626,12 +626,13 @@ export const PARTNERSHIP = [
   ['صاهود يضيف', 'التكرار والأولوية والسبب المحتمل لكل بلاغ وحي.', 'today'],
   ['البلدية', 'توجّه العمل بالأولوية والتنبيهات المبكرة.', 'amanah'],
   ['المقاول', 'ينفّذ أمر العمل.', 'amanah'],
-  ['الإصلاح', 'يُوثَّق بصورة قبل وبعد في راصد، ويعتمده المهندس.', 'today'],
+  // owner, 2026-12-04 (report v3): the before/after documentation is a trial demo, not operational; no state chip
+  ['الإصلاح', 'توثيق قبل وبعد ضمن عرض تجريبي غير معتمد تشغيليًا؛ والتحقق المعتمد من جودة الإصلاح في المرحلة القادمة.', 'trial'],
   ['الإغلاق', 'يُغلق البلاغ في نظام الأمانة.', 'amanah'],
   ['سجل الصيانة يعود لصاهود', 'ماذا أُصلح وأين ومتى ومن نفّذ.', 'export'],
   ['صاهود يعيد الحساب مع كل ربع', 'التوقع والتنبيهات والأنماط من جديد، ويُختبر كل ذلك على ما لم يره.', 'today'],
 ];
-export const PARTNER_STATE_AR = { amanah: 'قائم لدى الأمانة', today: 'يعمل اليوم على البيانات المفتوحة', export: 'يحتاج تصديرًا دوريًا' };
+export const PARTNER_STATE_AR = { amanah: 'قائم لدى الأمانة', today: 'يعمل اليوم على البيانات المفتوحة', export: 'يحتاج تصديرًا دوريًا', trial: '' };
 export const PARTNERSHIP_NOTES = [
   'صاهود يعمل مع سجلات الأمانة القائمة، ولا يستبدل بلدي ولا أنظمة الأمانة.',
   'اليوم تعمل المنصة على البيانات المفتوحة المنشورة فقط: ملفات ربع سنوية على مستوى الحي، بلا إحداثيات وبلا سجلات صيانة.',
@@ -640,7 +641,7 @@ export const PARTNERSHIP_NOTES = [
 export function partnershipHtml() {
   return `<h2>مسار الشراكة: صاهود داخل مسار بلاغات الأمانة</h2>
     <p class="sub">شراكة داخل المسار القائم، لا نظامًا منفصلًا. كل خطوة مكتوب من يقوم بها وهل تعمل اليوم.</p>
-    <ol class="sh-path" id="shPath">${PARTNERSHIP.map(([t, d, s], i) => `<li data-state="${s}"><span class="sh-i">${i + 1}</span><b>${t}</b><span>${d}</span><em class="sh-st s-${s}">${PARTNER_STATE_AR[s]}</em></li>`).join('')}</ol>
+    <ol class="sh-path" id="shPath">${PARTNERSHIP.map(([t, d, s], i) => `<li data-state="${s}"><span class="sh-i">${i + 1}</span><b>${t}</b><span>${d}</span>${PARTNER_STATE_AR[s] ? `<em class="sh-st s-${s}">${PARTNER_STATE_AR[s]}</em>` : ''}</li>`).join('')}</ol>
     <ul class="sh-plain" id="shPathNotes">${PARTNERSHIP_NOTES.map((t) => `<li>${t}</li>`).join('')}</ul>`;
 }
 
@@ -665,7 +666,8 @@ export const CLAIMS = [
   ['#v-about .sec:has(#pilotHood)', 'planned'], ['#v-about .sec:has(.goal)', 'planned'], ['#v-about .sec:has(.am-hint)', 'analysis'],
   // Rased
   ['#v-rased #s-capture', 'demo'], ['#v-rased #s-analyze', 'analysis'], ['#v-rased #s-review', 'analysis'], ['#v-rased #s-send', 'analysis'],
-  ['#v-rased #mapView', 'real'], ['#v-rased #closeoutView', 'real'], ['#verifyLoop', 'real'], ['#v-rased #twinView', 'analysis'], ['#v-rased #specsView', 'analysis'],
+  // the repair closure and verification loop are a trial demo, not operational (owner, 2026-12-04)
+  ['#v-rased #mapView', 'real'], ['#v-rased #closeoutView', 'demo'], ['#verifyLoop', 'demo'], ['#v-rased #twinView', 'analysis'], ['#v-rased #specsView', 'analysis'],
 ];
 /** Tag a container's own title (its first h1/h2/h3/h4). Idempotent. */
 function tagOne(box, tag) {
@@ -806,7 +808,7 @@ export const SOURCES = [
   ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];
 
-export const PITCH_AR = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد، مع سجل تدقيق لكل خطوة.';
+export const PITCH_AR = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي، بشرط اجتياز بوابة الجودة)، مع سجل تدقيق لخطوات راصد.';
 /**
  * «من التنبؤ إلى صيانة مبنية على الأدلة» (prompt 3): five steps, each with what it does today, its status chip (existing
  * chip styles) and who decides: an automatic suggestion is never shown as a human decision. Status as verified in the

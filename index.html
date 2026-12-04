@@ -7,7 +7,7 @@
      WebAssembly and a module worker for the on-device models, and the Rased agent on Azure.
      The hashes are the inline scripts below, the onclick="print()" handler and the Rased import map
      (rased/nav-link.js); change one and its hash must change here too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-lfy8DaHqlEKbgB79gI/phvf0EKYAatYOggQ3rFObm9Q=' 'sha256-Y+pWTS63m1jgVABcmrj6NogLPRLEmyMIw6HAJs43IwM=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-lfy8DaHqlEKbgB79gI/phvf0EKYAatYOggQ3rFObm9Q=' 'sha256-6PYUMj8nIlKFRPPDpEQ2mJjyQFnOjpXb6wyGzJYEcyw=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!-- Rased (راصد الحفر) section: installable from the home screen, opens on #rased. -->
 <link rel="manifest" href="rased/manifest.webmanifest">
 <!-- Real data only: rased/js/real-page.js fills these from real open data (or «لا تتوفر بيانات بعد»);
@@ -677,14 +677,14 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
       <div class="pitch">
         <div>
           <h2>صاهود: صيانة طرق أسرع وأذكى بالبيانات</h2>
-          <p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد، مع سجل تدقيق لكل خطوة.</p>
+          <p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي، بشرط اجتياز بوابة الجودة)، مع سجل تدقيق لخطوات راصد.</p>
           <a class="btn" href="#overview">ادخل المنصة</a>
           <div class="am-qr"><img src="brand/assets/qr-istibaq.svg" width="92" height="92" alt="رمز QR لفتح صاهود على الجوال"><span><b>جرّبه من جوالك</b><span dir="ltr">mobhim.github.io/ES</span></span></div>
         </div>
         <div class="shift" aria-label="التحول المستهدف">
           <div><s>أولويات بالانطباع</s><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><b>أولويات من بلاغات حقيقية</b></div>
-          <div><s>إغلاق البلاغ</s><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><b>إغلاق الإصلاح بقياسه</b></div>
-          <div><s>تقييم المقاول بالانطباع</s><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><b>ضرر داخل ترقيع سابق يُنسب للمقاول</b></div>
+          <div><s>إغلاق البلاغ</s><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><b>التحقق من الإصلاح (المرحلة القادمة)</b></div>
+          <div><s>تقييم المقاول بالانطباع</s><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><b>ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا؛ ويظل الإسناد خاضعًا لمراجعة الجهة المختصة وأدلة أمر العمل.</b></div>
           <div><s>أرقام بلا مصدر</s><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><b>كل رقم بمصدره، وكل خطوة بسجلها</b></div>
         </div>
       </div>
@@ -723,7 +723,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
         <h2>يخدم أهداف أمانة الأحساء الستة</h2><p class="sub">أهداف الأمانة كما وردت في تقاريرها السنوية، وما يقدّمه صاهود لكل هدف.</p>
         <div class="tw"><table><thead><tr><th>هدف الأمانة</th><th>ما يقدّمه صاهود</th><th>الشاشة</th></tr></thead><tbody>
           <tr><td><b style="font-weight:500">الأول: جودة الحياة</b><span class="am-hint">زيادة الجاذبية البصرية، والمرافق العامة والخدمية</span></td><td>يرتّب الأحياء ببلاغات طرقها المتكررة، فتبدأ الصيانة حيث يتكرر الضرر ويقل التشوه البصري.</td><td><a class="more" href="#map">خريطة المخاطر</a></td></tr>
-          <tr><td><b style="font-weight:500">الثاني: الريادة في الخدمات البلدية</b><span class="am-hint">كفاءة تسليم المشاريع، وجودة مخرجات مشاريع البنية التحتية والتشغيلية</span></td><td>راصد الحفر يعلّم الضرر «داخل ترقيع سابق» ويسجّل إغلاق كل إصلاح بقياسه الفعلي، فيُحاسَب المقاول بنتيجة عمله.</td><td><a class="more" href="#rased">راصد الحفر</a></td></tr>
+          <tr><td><b style="font-weight:500">الثاني: الريادة في الخدمات البلدية</b><span class="am-hint">كفاءة تسليم المشاريع، وجودة مخرجات مشاريع البنية التحتية والتشغيلية</span></td><td>راصد الحفر يعلّم الضرر «داخل ترقيع سابق» للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا؛ والتحقق من الإصلاح في المرحلة القادمة.</td><td><a class="more" href="#rased">راصد الحفر</a></td></tr>
           <tr><td><b style="font-weight:500">الثالث: التخطيط المكاني والمشهد الحضري</b><span class="am-hint">تعزيز التنمية المكانية والاستدامة</span></td><td>يعرض شبكة الطرق الحقيقية وحدود الأحياء على خريطة الأمانة، لتُبنى المشاريع الجديدة على بيانات الحي.</td><td><a class="more" href="#map">خريطة المخاطر</a></td></tr>
           <tr><td><b style="font-weight:500">الرابع: قدرات واستدامة مالية فعالة</b><span class="am-hint">التخطيط الأمثل للميزانية</span></td><td>يرتب الأحياء والبلديات حسب بلاغات الطرق الحقيقية، فتُوجَّه ميزانية الصيانة إلى حيث تتكرر البلاغات.</td><td><a class="more" href="#map">خريطة المخاطر</a></td></tr>
           <tr><td><b style="font-weight:500">الخامس: التواصل المؤسسي والابتكار</b><span class="am-hint">تعزيز العلاقات مع شركاء الأعمال، والمشاركة مع المجتمع</span></td><td>تجربة تُنفَّذ بالشراكة، ومتطوعون يصوّرون الحالات بالجوال في راصد.</td><td><a class="more" href="#rased">راصد الحفر</a></td></tr>
@@ -1108,7 +1108,7 @@ $('#v-overview').prepend($('#hero'));
 const TOUR=[
  ['overview','#hero','الفكرة','صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل.'],
  ['map','#map','الأولويات','خريطة الأمانة الفضائية بطرق الأحساء الحقيقية، وبلاغات 940 لكل حي وبلدية حسب الربع، والأحياء التي ارتفعت بلاغاتها في اللوحة الجانبية.'],
- ['rased','#v-rased','تسجيل الحالة','صوّر الحفرة بالجوال: يقيسها راصد من مسح ثلاثي الأبعاد بالجوال ويكتب التقرير، وتُسجَّل كل خطوة في سجل تدقيق مسلسل حتى الاعتماد والإغلاق بقياسه.'],
+ ['rased','#v-rased','تسجيل الحالة','صوّر الحفرة بالجوال: يقيسها راصد من مسح ثلاثي الأبعاد بالجوال ويكتب التقرير، وتُسجَّل كل خطوة في سجل تدقيق مسلسل حتى اعتماد الحالة؛ التحقق من الإصلاح في المرحلة القادمة.'],
  ['causes','#excSec','لماذا تتكرر؟','الأحياء الأكثر حفريات فيها بلاغات طرق أكثر. ارتباط لا سببية، ومنه التوصية: لا يُغلق تصريح الحفر قبل فحص سطح الطريق بعد الردم.'],
  ['about','#shQuality','جودة البيانات','ما طابقناه وما ينقص، والجهة التي تملك كل نوع ناقص. التنبؤ مقطعًا مقطعًا خطوة تالية حين تصل البلاغات بإحداثياتها.'],
  ['about','#pilotHood','كيف نبدأ','تجربة 3 أشهر في حي واحد مع الأمانة: أولويات الحي، وقياس الحالات بمسح الجوال ثلاثي الأبعاد، وإغلاق كل إصلاح بقياسه.']

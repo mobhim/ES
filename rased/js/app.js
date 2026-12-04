@@ -16,7 +16,8 @@ import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { measureField } from './case-record.js';
 import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR,
   PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr,
-  SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr, scanGateLines } from './plausibility.js';
+  SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr, scanGateLines,
+  REC_NEEDS_SCAN_AR, recommendationShown, recSourceAr } from './plausibility.js';
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes, detectorThreshold } from './detector.js';
@@ -936,7 +937,8 @@ function rationale() {
   }
   const rc = state.recalc;
   if (r.weakSignal && rc?.retakeAr) {
-    parts.push(`أُعيد الحساب ${rc.zoomed ? 'بتكبير منطقة الحفرة من الصورة الأصلية و' : ''}بمقارنة نموذجين لسطح الطريق، ولم يظهر منخفض واضح في أيٍّ منها.`);
+    // owner, 2026-12-04: the decision reason says what was seen, not how a depth was recomputed
+    parts.push('لم يظهر داخل المربع منخفض واضح عن سطح الطريق.');
     parts.push(rc.retakeAr);
     return parts.join(' ') + patchNote;
   }
@@ -950,9 +952,8 @@ function rationale() {
     return parts.join(' ');
   }
   parts.push('ظهر داخل المربع منخفض واضح عن سطح الطريق المحيط، وحُدّدت حافته وشكله من خريطة العمق.');
-  if (rc?.on && rc.of > 1) {
-    parts.push(`أُعيد الحساب بـ${rc.of} طرق${rc.zoomed ? ' منها تكبير منطقة الحفرة من الصورة الأصلية' : ''}، واختير العمق من «${rc.winnerAr}» لأنها الأكثر اتساقًا (اتفقت معها ${rc.agree} من ${rc.of})${rc.outlineFrom ? '، والطول والعرض من حدود الطريق المنحني' : ''}${rc.rectified ? '، وقيس الطول والعرض والمساحة بعد تصحيح المنظور إلى منظر علوي للطريق' : ''}.`);
-  }
+  // owner, 2026-12-04: the sentence on recomputing and choosing a depth is no longer shown in the decision reason;
+  // the recalculation itself is unchanged (state.recalc).
   if (depthHidden()) {
     parts.push(`${BOTH_HIDDEN_AR}، فلا يُعرض رقم للعمق ولا الأبعاد ولا المساحة ولا الحجم ولا الكلفة.`);
     if (state.gate?.lateral.plausible && sev.band) parts.push(`الخطورة ${AREA_ONLY_AR}: ${bandAr(sev.band)}.`);
@@ -1286,11 +1287,16 @@ async function renderReview() {
   // No cost beside a scan either: the unit prices are display assumptions, a measured depth is not (owner, 2026-12-02).
   state.cost = !scanOn && t && depthMeasured && m.volume_l ? estimateCost(m.volume_l, t.code, await loadCosts()) : null;
   renderCost();
-  $('#recTitle').textContent = t ? t.ar : sev.band ? 'لا معالجة: دون حد التصنيف' : 'لا توصية قبل القياس';
-  $('#recDetail').textContent = (t ? `${t.detail_ar}${!isVoid() && sev.band && !sev.band.single ? ' (حسب الطرف الأعلى من النطاق احتياطًا)' : ''}${scanOn ? ` ${NO_COST_SCAN_AR}.` : depthHidden() ? ' لا كلفة دون عمق مقيس.' : ''}`
+  // Display-only guard (owner, 2026-12-04; js/plausibility.js recommendationShown): without an accepted 3D scan the
+  // depth-based recommendation is not rendered and REC_NEEDS_SCAN_AR is shown; with one, its source is said. `t`, the
+  // severity and the cost above are computed exactly as before.
+  const recOk = recommendationShown(state);
+  $('#recTitle').textContent = !recOk ? REC_NEEDS_SCAN_AR : t ? t.ar : sev.band ? 'لا معالجة: دون حد التصنيف' : 'لا توصية قبل القياس';
+  $('#recDetail').textContent = (!recOk ? '' : t ? `${t.detail_ar}${!isVoid() && sev.band && !sev.band.single ? ' (حسب الطرف الأعلى من النطاق احتياطًا)' : ''}${scanOn ? ` ${NO_COST_SCAN_AR}. ${recSourceAr(state)}` : depthHidden() ? ' لا كلفة دون عمق مقيس.' : ''}`
     : r.weakSignal && !scanOn ? 'أعد التصوير عن قرب ومن الأعلى ثم حلّل مرة أخرى.'
       : sev.band ? 'يتابعها المفتش عند الجولة القادمة.' : 'يقيس المفتش الحفرة في الموقع.')
     + (state.surface?.inPatch ? ` ${IN_PATCH.scorecard_ar}` : '');
+  $('#recDetail').textContent = $('#recDetail').textContent.trim();
   $('#rationale').textContent = rationale();
   renderTrail();
   state.timings.review_panel = Math.round(now() - tPanel);

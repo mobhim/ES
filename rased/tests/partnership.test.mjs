@@ -18,9 +18,13 @@ test('partnership path: Baladi first, the Amanah registers, SAHOOD adds, …, th
   assert.match(PARTNERSHIP[2][1], /التكرار والأولوية والسبب المحتمل/);
   // the two steps that need the Amanah's export say so; nothing the Amanah already does is claimed by SAHOOD
   assert.deepEqual(PARTNERSHIP.filter((s) => s[2] === 'export').map((s) => s[0]), ['الأمانة تسجّل البلاغ', 'سجل الصيانة يعود لصاهود']);
-  for (const s of PARTNERSHIP) assert.ok(PARTNER_STATE_AR[s[2]], s[0]);
+  for (const s of PARTNERSHIP) assert.ok(s[2] in PARTNER_STATE_AR, s[0]);
   const h = partnershipHtml();
   assert.equal((h.match(/<li data-state=/g) || []).length, 9);
+  // step 6, owner 2026-12-04 (report v3): a trial demo, not operational; no «يعمل اليوم» chip on it
+  assert.deepEqual(PARTNERSHIP[5], ['الإصلاح', 'توثيق قبل وبعد ضمن عرض تجريبي غير معتمد تشغيليًا؛ والتحقق المعتمد من جودة الإصلاح في المرحلة القادمة.', 'trial']);
+  assert.ok(h.includes(`<li data-state="trial"><span class="sh-i">6</span><b>الإصلاح</b><span>${PARTNERSHIP[5][1]}</span></li>`), 'step 6 without a state chip');
+  assert.doesNotMatch(h, /يُوثَّق بصورة قبل وبعد في راصد، ويعتمده المهندس/);
   assert.match(h, /شراكة داخل المسار القائم، لا نظامًا منفصلًا/);
 });
 
