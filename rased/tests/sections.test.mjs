@@ -44,11 +44,14 @@ test('old URLs go where their content lives now', () => {
 test('the track message: hero, about, tour, summary, meta description', () => {
   const desc = html.match(/<meta name="description" content="([^"]+)"/)[1];
   assert.equal(desc, `${MESSAGE}.`);
-  assert.equal(MESSAGE, 'صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل');
-  assert.ok(html.includes('<b>صاهود</b>: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>'), 'hero');
-  assert.ok(html.includes('<h2>صاهود: صيانة طرق أسرع وأذكى بالبيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود'), 'about');
+  // one identical tagline everywhere (owner, 2026-12-04)
+  assert.equal(MESSAGE, 'صاهود: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل');
+  assert.ok(html.includes(`<b>صاهود</b>: ${MESSAGE.slice('صاهود: '.length)}</p>`), 'hero');
+  assert.ok(html.includes('<h2>صاهود: أولويات صيانة الطرق مبنية على البيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود'), 'about');
   assert.ok(html.includes(`['overview','#hero','الفكرة','${MESSAGE}.']`), 'tour');
   assert.ok(summary.includes(MESSAGE), 'summary.html');
+  assert.ok(summary.includes('<h1>صاهود: أولويات صيانة الطرق مبنية على البيانات</h1>'), 'summary title');
+  for (const t of [html, summary]) assert.ok(!t.includes('أسرع وأذكى') && !t.includes('مبنية على الدليل'), 'no older tagline');
 });
 
 test('no overclaims in the page, the tour or the summary', () => {
@@ -135,4 +138,24 @@ test('closure-time baseline: from the original files, reliable quarters only, sh
   assert.doesNotMatch(html, /(يوفّر|توفير|أسرع بـ)\s*\d/);
   assert.match(realPage, /mk\('shBaseline'/);
   assert.ok(!html.includes('undefined') && !html.includes('NaN'));
+});
+
+// Critical-claim fix (owner, 2026-12-04, report v3 and SAHOOD_Report_short.pdf): the about page and the home guide say
+// that repair verification is the next phase, that damage inside an earlier patch is flagged for review (no automatic
+// contractor attribution), and that the 3D-scan depth is a trial behind the quality gate.
+test('claims match report v3: repair verification next phase, no automatic contractor attribution, scan depth a trial', async () => {
+  const { PITCH_AR } = await import('../js/real-page.js');
+  assert.equal(GUIDE[2][1], 'اعتماد الحالة؛ التحقق من الإصلاح في المرحلة القادمة.');
+  // short forms (owner, 2026-12-04, about-page word budget)
+  assert.match(PITCH_AR, /ويقيس العمق بمسح ثلاثي الأبعاد \(تجريبي\)، مع سجل تدقيق لخطوات راصد\.$/);
+  assert.ok(html.includes('ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي)، مع سجل تدقيق لخطوات راصد.</p>'), 'the static pitch says the same');
+  assert.ok(html.includes('<b>التحقق من الإصلاح (المرحلة القادمة)</b>'));
+  const SHORT = 'ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا.';
+  assert.ok(html.includes(`<b>${SHORT}</b>`), 'comparison row');
+  assert.ok(html.includes(`<td>${SHORT}</td>`), 'goals table');
+  assert.ok(!html.includes('ويظل الإسناد') && !html.includes('بشرط اجتياز بوابة الجودة'));
+  const all = html + realPage;
+  for (const old of ['إغلاق الإصلاح بقياسه', 'يُنسب للمقاول', 'فيُحاسَب المقاول بنتيجة عمله', 'يُوثَّق بصورة قبل وبعد في راصد، ويعتمده المهندس', 'ويقيس العمق بمسح ثلاثي الأبعاد، مع سجل تدقيق لكل خطوة']) {
+    assert.ok(!all.includes(old), old);
+  }
 });

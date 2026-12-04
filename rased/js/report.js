@@ -3,7 +3,7 @@
 import { SEVERITY_SOURCE, TREATMENT } from './rules.js';
 import { demoSource } from './demo.js';
 import { LIMITS, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, countedSeverityAr,
-  SCAN_SEVERITY_AR, SCAN_LABEL_AR, NO_COST_SCAN_AR, scanMetrics, shownSeverity } from './plausibility.js';
+  SCAN_SEVERITY_AR, SCAN_LABEL_AR, NO_COST_SCAN_AR, scanMetrics, shownSeverity, REC_NEEDS_SCAN_AR, recommendationShown, recSourceAr } from './plausibility.js';
 import { VOID, IN_PATCH } from './surface.js';
 
 /** Treatment for the report: the void's urgent field check overrides the severity table. */
@@ -322,7 +322,10 @@ export function reportTexts(s) {
     ['العرض', hid('width_cm', fmtRange(m.width_cm, 0)), 'سم'], ['المساحة', hid('area_m2', fmtRange(m.area_m2, 2)), 'م²'], ['الحجم', hid('volume_l', fmtRange(m.volume_l)), 'لتر'],
   ];
   const t = treatmentFor(s, top);
-  const treatment = t ? `المعالجة المقترحة: ${t.ar}` : weak ? 'المعالجة: تحتاج صورة أقرب أولًا'
+  // Display-only guard (owner, 2026-12-04; plausibility.js recommendationShown): the card and the PDF render no
+  // depth-based recommendation without an accepted 3D scan; `t` itself is computed as before.
+  const recOk = recommendationShown(s);
+  const treatment = !recOk ? REC_NEEDS_SCAN_AR : t ? `المعالجة المقترحة: ${t.ar}` : weak ? 'المعالجة: تحتاج صورة أقرب أولًا'
     : s.bandAr ? 'المعالجة: لا شيء الآن، دون حد التصنيف' : 'المعالجة: بعد القياس';
   // The cost only with a measured depth; its label comes from config/costs.json (one place).
   const measured = !!m.max_depth_cm && !depthHidden && !m.max_depth_cm.lowerBound && !weak && !isVoid;
@@ -333,7 +336,7 @@ export function reportTexts(s) {
     top, title, sub, counted_ar, cells, treatment, costLine, photoSource,
     damage_ar: isVoid ? VOID.ar : weak ? 'ضرر سطحي غير واضح' : 'حفرة',
     in_patch: !!s.surface?.inPatch, in_patch_ar: s.surface?.inPatch ? IN_PATCH.ar : '',
-    treatment_detail: t?.detail_ar || '', treatment_source: t?.source || '',
+    treatment_detail: !recOk ? '' : `${t?.detail_ar || ''}${t && scanOn ? ` ${recSourceAr(s)}` : ''}`.trim(), treatment_source: recOk ? t?.source || '' : '',
     severity_source: top || s.bandAr ? `${SEVERITY_SOURCE.document}، ${SEVERITY_SOURCE.location}` : '',
   };
 }

@@ -4,7 +4,7 @@
 // Every step is appended to the case's SHA-256 audit chain (js/audit.js). Nothing is seeded: empty until a real
 // case is recorded. The markup is built here (the section's HTML file is not edited).
 import * as CR from './case-record.js';
-import { PENDING_INSPECTOR_AR } from './plausibility.js';
+import { PENDING_INSPECTOR_AR, REC_NEEDS_SCAN_AR } from './plausibility.js';
 import * as audit from './audit.js';
 import { myReports } from './device-store.js';
 import { isRealLocation } from './mapview.js';
@@ -59,7 +59,8 @@ function recordTable(rec) {
     ['مستوى الدقة', m.tier === 'engineering' ? 'من مسح ثلاثي الأبعاد' : m.tier === 'advanced' ? 'قياس بمرجع في الصورة (سُحب من الصفحة: صورة فقط)' : 'صورة فقط: لا قياس، يحتاج مسح ثلاثي الأبعاد'],
     ['الطول', `${fmtV(m.length_cm, 'سم')} ${mf(m.length_cm)}`], ['العرض', `${fmtV(m.width_cm, 'سم')} ${mf(m.width_cm)}`], ['العمق', `${fmtV(m.depth_cm, 'سم')} ${mf(m.depth_cm)}`],
     ['صورة قبل الإصلاح', rec.before_photo.sha256 ? `على الجهاز · ⁦sha256 ${rec.before_photo.sha256.slice(0, 16)}…⁩` : 'على الجهاز'],
-    ['الإجراء الموصى به', rec.recommended_action?.ar || '—'],
+    // display-only guard (owner, 2026-12-04): a depth-based action is shown only for a case measured on an accepted 3D scan
+    ['الإجراء الموصى به', m.tier === 'engineering' || rec.damage.type === 'subsurface_void' ? rec.recommended_action?.ar || '—' : REC_NEEDS_SCAN_AR],
     ['أمر العمل', rec.work_order ? `${rec.work_order.ref || '—'} — ${rec.work_order.text || ''}` : 'لم يُسجَّل'],
     ['المقاول (أدخله المستخدم)', rec.contractor?.name || 'لم يُسجَّل'],
     ['الضمان', rec.warranty ? (rec.warranty.ends ? `${rec.warranty.days} يومًا: من ${rec.warranty.starts} إلى ${rec.warranty.ends}` : `${rec.warranty.days} يومًا (تاريخ الإصلاح غير مسجّل)`) : 'لم يُسجَّل'],

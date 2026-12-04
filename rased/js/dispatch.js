@@ -1,4 +1,4 @@
-// From an early alert to the field: «أرسل مراقبًا براصد» on the overview stores the alert as the inspector's task
+// From an early alert to the field: «أرسل مفتشًا براصد» on the overview stores the alert as the inspector's task
 // (sessionStorage: this tab only). Rased shows it above the capture step, and a report saved while the task is open
 // carries the alert's id, so the case that comes back from the field is linked to the alert that sent the inspector.
 // Nothing is invented: no task exists until someone presses the button on a real alert.

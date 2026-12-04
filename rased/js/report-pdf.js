@@ -39,7 +39,7 @@ export function pdfModel(p) {
     cells: t.cells.map(([label, val, unit]) => ({ label, val, unit: val === 'غير مقيس' || val === '—' ? '' : unit })),
     depth_rule_ar: DEPTH_RULE_AR,
     treatment: { line: t.treatment, detail: t.treatment_detail, cost: t.costLine, source: t.treatment_source,
-      contractor_ar: t.in_patch ? 'الضرر داخل ترقيع سابق: يُنسب إلى المقاول المنفّذ للإصلاح السابق ويُراجع معه.' : '' },
+      contractor_ar: t.in_patch ? 'ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا.' : '' },
     agent: p.agent && (p.agent.narrative_ar || p.agent.decision_ar)
       ? { decision: p.agent.decision_ar || '', text: p.agent.narrative_ar || '', source: p.agent.source_ar || '' } : null,
     agent_absent_ar: 'لم يُشغَّل وكيل Azure لهذا التقرير؛ التفسير من قواعد ثابتة على الجهاز.',

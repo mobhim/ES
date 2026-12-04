@@ -153,6 +153,25 @@ export function shownSeverity(s) {
   const isVoid = s?.surfaceInfo?.cls === 'subsurface_void';
   return (!isVoid && scanSeverity(s?.scanMeasure)) || s?.severity;
 }
+// Display-only guard on the recommendation (owner, 2026-12-04, report v3). A treatment is chosen by severity, and a
+// pothole's severity depends on its depth: it is rendered only when an ACCEPTED 3D scan measured the pothole (a rejected
+// scan has no measurement, so scanMetrics is null), and then with the scan as its stated source. A photo alone, or a scan
+// the quality gate rejected, shows REC_NEEDS_SCAN_AR instead and the decision stays with the inspector. A subsurface
+// void's urgent field check does not depend on depth, so it is still shown. Nothing here changes how a value is
+// computed: the treatment, severity and report fields are computed as before; only what is rendered changes.
+export const REC_NEEDS_SCAN_AR = 'التوصية تحتاج عمقًا مقيسًا من مسح ثلاثي الأبعاد؛ القرار للمفتش.';
+export const REC_SOURCE_SCAN_AR = 'مصدر التوصية: قياس من مسح ثلاثي الأبعاد مقبول';
+export function recommendationShown(s) {
+  return s?.surfaceInfo?.cls === 'subsurface_void' || !!scanMetrics(s?.scanMeasure);
+}
+/** The source line beside a recommendation built on an accepted scan, with the scan's measured depth; '' otherwise. */
+export function recSourceAr(s) {
+  if (s?.surfaceInfo?.cls === 'subsurface_void') return '';
+  const m = scanMetrics(s?.scanMeasure);
+  if (!m) return '';
+  const d = m.max_depth_cm, f = (v) => v.toFixed(1);
+  return `${REC_SOURCE_SCAN_AR} (أقصى عمق ⁦${f(d.lo)}–${f(d.hi)}⁩ سم).`;
+}
 const CHOICE_AR = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية' };
 /** The severity that counts: the inspector's choice only; a photo estimate never counts. */
 export const countedSeverity = (rep) => (SEVERITY_CHOICES.includes(rep?.inspector_severity) ? rep.inspector_severity : null);
