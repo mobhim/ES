@@ -154,6 +154,18 @@ function home() {
  * alerts (owner, 2026-12-02): «ارتفاع فوق المعتاد» failed two backtests and is documented as rejected; «النمط المزمن»
  * is a validated signal for roads only. There is no watch list.
  */
+/** The fixed limit and each rule's tested precision, said once above the alerts table (owner, 2026-12-04): the same
+ *  numbers each row used to repeat (the triggers' own `precision`). */
+export function alertParamsAr(doc) {
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const prec = (key, cls) => doc.alerts.find((a) => a.class === cls && a.triggers.some((t) => t.key === key && t.tested))
+    ?.triggers.find((t) => t.key === key).precision;
+  const hr = prec('hotspot', 'road'), hl = prec('hotspot', 'lighting'), cr = prec('chronic', 'road');
+  // compact (the overview's word budget, owner 2026-12-04): the limit, then each rule's tested precision
+  const hot = hr != null || hl != null ? `الحد ${pct(doc.rules.hotspot.min_probability)} (قاعدة دقتها في الاختبار ${[hr != null && `${pct(hr)} للطرق`, hl != null && `${pct(hl)} للإنارة`].filter(Boolean).join(' و')})` : '';
+  const chr = cr != null ? `النمط المزمن: دقته ${pct(cr)}` : '';
+  return [hot, chr].filter(Boolean).join('؛ ') + '.';
+}
 export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 5) {
   const rows = doc.alerts.filter((a) => cls === 'all' || a.class === cls);
   const c = doc.counts, tot = (k) => (c[k] ? c[k].high + c[k].medium : 0), pct = (x) => `${Math.round(x * 100)}%`;
@@ -161,12 +173,23 @@ export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 5) {
   const ev = (t) => (t.tested ? `<span class="sh-ev">${esc(t.ar)} <span class="sh-dim">(قاعدة دقتها ${pct(t.precision)} في الاختبار)</span></span>`
     : `<span class="sh-ev sh-untested">${esc(t.ar)} <span class="sh-dim">(نمط غير مثبت: لم يتفوق في الاختبار)</span></span>`);
   const hood = (a) => { const k = linkOf(a); return `${k != null ? `<a class="more" href="#map" data-pc-hood="${k}">${esc(a.h)}</a>` : esc(a.h)}<span class="sh-dim"> · ${esc(a.m)} · ${esc(a.class_ar)}</span>`; };
+  // «لماذا» (owner, 2026-12-04): the tested triggers as short points with the same numbers, read from each trigger's own
+  // text (as published by build_alerts.py); the fixed limit and each rule's precision are said once above the table
+  // (alertParamsAr). A rounded 100% reads «99% فأكثر». A text in another form is shown as it is.
+  const point = (t) => {
+    if (!t.tested) return [ev(t)];
+    const h = t.key === 'hotspot' && /^التوقع (\d+) بلاغًا يضعه ضمن أعلى 20% \(الترتيب (\d+)\)، واحتمال ذلك (\d+)% \(الحد \d+%\)$/.exec(t.ar);
+    if (h) return [`التوقع ${h[1]} بلاغًا يضعه ضمن أعلى 20% (الترتيب ${h[2]})`, `احتمال ذلك ${+h[3] >= 100 ? '99% فأكثر' : `${h[3]}%`}`];
+    const q = t.key === 'chronic' && /في (\d+) من (\d+) أرباع/.exec(t.ar);
+    return [q ? `ضمن أعلى 20% في ${q[1]} من ${q[2]} أرباع` : esc(t.ar)];
+  };
+  const why = (a) => `<ul class="sh-why">${a.triggers.flatMap(point).map((x) => `<li>${x}</li>`).join('')}</ul>`;
   const row = (a) => {
     return `<tr data-level="${a.level}" data-class="${a.class}"><td><span class="sh-lv l-${a.level}">${esc(a.level_ar)}</span></td>
       <td>${hood(a)}</td>
-      <td>${a.triggers.map(ev).join('')}</td>
-      <td>${esc(a.cause.ar)} <span class="pc-conf c-${a.cause.conf}">${esc(a.cause.conf_ar)}</span></td>
-      <td>${esc(a.action.ar)}<span class="sh-ev"><a class="more" href="#rased" data-dispatch="${esc(a.id)}">أرسل مراقبًا براصد</a></span></td></tr>`;
+      <td>${why(a)}</td>
+      <td>${esc(a.cause.ar)} <span class="pc-conf c-${a.cause.conf}">(ثقة ${esc(a.cause.conf_ar)})</span></td>
+      <td>${esc(a.action.ar)}<span class="sh-ev"><a class="more" href="#rased" data-dispatch="${esc(a.id)}">أرسل مفتشًا براصد</a></span></td></tr>`;
   };
   const RULES_AR = { probability: 'توقع ضمن الأعلى واحتمال 60% فأعلى', surge: 'ارتفاع فوق المعتاد', chronic: 'نمط مزمن' };
   const ruleRows = ['road', 'lighting'].flatMap((k) => Object.keys(RULES_AR).map((n) => {
@@ -174,11 +197,12 @@ export function alertsHtml(doc, cls = 'all', linkOf = () => null, limit = 5) {
     return `<tr data-rule="${n}" data-class="${k}" data-passed="${r.passed}" data-live="${r.live}"><td>${RULES_AR[n]}</td><td>${k === 'road' ? 'الطرق' : 'الإنارة'}</td><td>${pct(r.precision)}</td><td>${pct(r.recall)}</td><td>${pct(r.baseline_precision)}</td><td>${r.live ? esc(r.status_ar) : `<b>${esc(r.status_ar)}</b>`}</td></tr>`;
   })).join('');
   return `<h2>التنبيهات المبكرة</h2>
-    <p class="sub">أحياء رفعتها قاعدة مختبَرة لـ${esc(doc.target_ar)}، مع إجراء وقائي أول خطواته فحص براصد. ${esc(doc.disclaimer_ar)}</p>
+    <p class="sub">أحياء نتوقع أن تكون الأعلى بلاغات في ${esc(doc.target_ar)}. التنبيه يعني: افحص الحي، لا أن الضرر مؤكد.</p>
     <div class="sh-tally"><div><b>${fmt(doc.total)}</b>تنبيهًا<span class="sh-dim">${fmt(tot('road'))} للطرق و${fmt(tot('lighting'))} للإنارة</span></div>
-      <div><b>${fmt((c.road?.high || 0) + (c.lighting?.high || 0))}</b>بمستوى «عالٍ»<span class="sh-dim">قاعدتان مختبَرتان فأكثر، أو احتمال ${pct(doc.rules.high.min_probability)} فأعلى</span></div>
+      <div><b>${fmt((c.road?.high || 0) + (c.lighting?.high || 0))}</b>بمستوى «عالٍ»<span class="sh-dim">انطبقت عليه قاعدتان أو أكثر، أو احتمال ${pct(doc.rules.high.min_probability)} فأعلى</span></div>
       <div><b>${fmt(c.road?.chronic || 0)}</b>نمط مزمن في الطرق<span class="sh-dim">ضمن الأعلى في ${doc.rules.chronic.min_quarters} أرباع من 6؛ إشارة مثبتة للطرق وحدها</span></div></div>
     <div class="sh-cls" role="group" aria-label="فئة الأصول">${chips.map(([k, ar]) => `<button type="button" class="chip" aria-pressed="${k === cls}" data-alert-class="${k}">${ar}</button>`).join('')}</div>
+    <p class="sh-dim" id="shAlertParams">${alertParamsAr(doc)}</p>
     <div class="tw"><table id="shAlertTable"><thead><tr><th>المستوى</th><th>الحي</th><th>لماذا</th><th>السبب المحتمل</th><th>الإجراء الوقائي المقترح</th></tr></thead><tbody>${rows.slice(0, limit).map(row).join('')}</tbody></table></div>
     <details class="sh-more" id="shAlertMore"><summary>${rows.length > limit ? `بقية التنبيهات (${fmt(rows.length - limit)}) ` : ''}ودقة كل قاعدة في الاختبار</summary>
     ${rows.length > limit ? `<div class="tw"><table id="shAlertRest"><tbody>${rows.slice(limit).map(row).join('')}</tbody></table></div>` : ''}
@@ -208,8 +232,8 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
   return `<h2>لوحة المسؤول</h2>
     <p class="sub">أي الأحياء أولى في ${esc(fc.target_ar)}، وأين تذهب الفرق أولًا. التوصيات اقتراح يعتمده المسؤول.</p>
     <div class="sh-tally" id="shDashKpi">
-      <div><b>${pct(fc.backtest.published.precision_at_k)}</b>دقة ترتيب أولوية الطرق<span class="sh-dim">من أعلى 20% ترتيبًا في الاختبار كانت فعلًا في الأعلى؛ تطابق الترتيب ${fc.backtest.published.spearman.toFixed(2)}، بين ${fmt(fc.hoods)} حيًا</span></div>
-      <div><b>${pct(light.backtest.published.precision_at_k)}</b>دقة ترتيب أولوية الإنارة<span class="sh-dim">تطابق الترتيب ${light.backtest.published.spearman.toFixed(2)}، بين ${fmt(light.hoods)} حيًا. أداة ترتيب لا تقدير عدد: خطأ العدد ${pct(fc.backtest.published.wape)} للطرق و${pct(light.backtest.published.wape)} للإنارة</span></div>
+      <div><b>${pct(fc.backtest.published.precision_at_k)}</b>من الأحياء التي رتّبها صاهود ضمن أعلى 20% كانت فعلًا الأعلى بلاغات<span class="sh-dim">الطرق، في الاختبار؛ تطابق الترتيب ${fc.backtest.published.spearman.toFixed(2)}، بين ${fmt(fc.hoods)} حيًا</span></div>
+      <div><b>${pct(light.backtest.published.precision_at_k)}</b>دقة ترتيب أولوية الإنارة<span class="sh-dim">تطابق الترتيب ${light.backtest.published.spearman.toFixed(2)}، بين ${fmt(light.hoods)} حيًا. يرتّب الأحياء، ولا يتوقع عدد البلاغات بدقة (خطأ العدد نحو ${pct(fc.backtest.published.wape)} للطرق و${pct(light.backtest.published.wape)} للإنارة)</span></div>
       <div><b>${fmt(high)}</b>تنبيهًا بمستوى «عالٍ»<span class="sh-dim">من ${fmt(al.total)} تنبيهًا مبكرًا</span></div>
       <div><b>${v(ind.classes.roads.closure.median_days)}</b>أيام وسيط إغلاق بلاغ الطرق اليوم<span class="sh-dim">و${v(ind.classes.lighting.closure.median_days)} لبلاغ الإنارة (خط الأساس)</span></div></div>
     <h3 class="am-h3">التوصيات الاستباقية</h3>
@@ -808,7 +832,7 @@ export const SOURCES = [
   ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];
 
-export const PITCH_AR = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي، بشرط اجتياز بوابة الجودة)، مع سجل تدقيق لخطوات راصد.';
+export const PITCH_AR = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي)، مع سجل تدقيق لخطوات راصد.';
 /**
  * «من التنبؤ إلى صيانة مبنية على الأدلة» (prompt 3): five steps, each with what it does today, its status chip (existing
  * chip styles) and who decides: an automatic suggestion is never shown as a human decision. Status as verified in the

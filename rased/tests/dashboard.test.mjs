@@ -62,9 +62,11 @@ test('dashboard: forecasts, recommendations, allocation, indicators with a class
   assert.match(road, /لوحة المسؤول/); assert.match(road, /التوصيات الاستباقية/); assert.match(road, /توزيع جولات الفحص المقترح/); assert.match(road, /مؤشرات الأداء/);
   // a priority-ranking tool (owner, 2026-12-02): the KPIs are the ranking's tested quality, not a sum of expected reports
   const pct = (x) => `${Math.round(x * 100)}%`;
-  assert.ok(road.includes(`<b>${pct(FC.backtest.published.precision_at_k)}</b>دقة ترتيب أولوية الطرق`));
+  // P1 wording (owner, 2026-12-04)
+  assert.ok(road.includes(`<b>${pct(FC.backtest.published.precision_at_k)}</b>من الأحياء التي رتّبها صاهود ضمن أعلى 20% كانت فعلًا الأعلى بلاغات`));
   assert.ok(road.includes(`<b>${pct(FC.classes.lighting.backtest.published.precision_at_k)}</b>دقة ترتيب أولوية الإنارة`));
-  assert.match(road, /أداة ترتيب لا تقدير عدد/);
+  assert.ok(road.includes(`يرتّب الأحياء، ولا يتوقع عدد البلاغات بدقة (خطأ العدد نحو ${pct(FC.backtest.published.wape)} للطرق و${pct(FC.classes.lighting.backtest.published.wape)} للإنارة)`));
+  assert.doesNotMatch(road, /أداة ترتيب لا تقدير عدد/);
   const total = Math.round(FC.hoods_list.reduce((s, h) => s + h.pred, 0)).toLocaleString('en-US');
   assert.ok(!road.includes(`<b>${total}</b>`), 'no total of expected reports as a headline figure');
   assert.equal((road.split('id="shRecs"')[1].split('</table>')[0].match(/<tr><td>/g) || []).length, Math.min(8, AL.recommendations.length));

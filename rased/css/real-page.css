@@ -157,6 +157,8 @@
 #shAlerts .sh-lv { display: inline-block; padding: 1px 10px; border-radius: 999px; font-weight: 600; font-size: 12.5px; border: 1px solid #1B1410; white-space: nowrap; }
 #shAlerts .sh-lv.l-high { background: #E51E43; color: #fff; } #shAlerts .sh-lv.l-medium { background: #FFC20E; color: #1B1410; }
 #shAlerts td .sh-ev { display: block; font-size: 12.5px; color: var(--ink-2, #5B5141); line-height: 1.7; }
+#shAlerts td ul.sh-why { margin: 0; padding-inline-start: 1.1em; font-size: 12.5px; color: var(--ink-2, #5B5141); line-height: 1.7; }
+#shAlerts td ul.sh-why .sh-ev { font-size: inherit; }
 #shAlerts td .sh-ev.sh-untested { color: var(--sh-text-muted); text-decoration: line-through dotted; text-decoration-thickness: 1px; }
 #shAlerts tr[data-passed="false"] td { color: var(--sh-text-muted); }
 #shAlerts .pc-conf { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }

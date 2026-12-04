@@ -45,7 +45,8 @@ test('the track message: hero, about, tour, summary, meta description', () => {
   const desc = html.match(/<meta name="description" content="([^"]+)"/)[1];
   assert.equal(desc, `${MESSAGE}.`);
   assert.equal(MESSAGE, 'صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل');
-  assert.ok(html.includes('<b>صاهود</b>: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>'), 'hero');
+  // the overview hero only (owner, 2026-12-04, P1 wording); the about title, tour, summary and meta keep MESSAGE
+  assert.ok(html.includes('<b>صاهود</b>: أولويات صيانة الطرق مبنية على الدليل بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>'), 'hero');
   assert.ok(html.includes('<h2>صاهود: صيانة طرق أسرع وأذكى بالبيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود'), 'about');
   assert.ok(html.includes(`['overview','#hero','الفكرة','${MESSAGE}.']`), 'tour');
   assert.ok(summary.includes(MESSAGE), 'summary.html');
@@ -143,10 +144,14 @@ test('closure-time baseline: from the original files, reliable quarters only, sh
 test('claims match report v3: repair verification next phase, no automatic contractor attribution, scan depth a trial', async () => {
   const { PITCH_AR } = await import('../js/real-page.js');
   assert.equal(GUIDE[2][1], 'اعتماد الحالة؛ التحقق من الإصلاح في المرحلة القادمة.');
-  assert.match(PITCH_AR, /ويقيس العمق بمسح ثلاثي الأبعاد \(تجريبي، بشرط اجتياز بوابة الجودة\)، مع سجل تدقيق لخطوات راصد\.$/);
-  assert.ok(html.includes('ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي، بشرط اجتياز بوابة الجودة)، مع سجل تدقيق لخطوات راصد.</p>'), 'the static pitch says the same');
+  // short forms (owner, 2026-12-04, about-page word budget)
+  assert.match(PITCH_AR, /ويقيس العمق بمسح ثلاثي الأبعاد \(تجريبي\)، مع سجل تدقيق لخطوات راصد\.$/);
+  assert.ok(html.includes('ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي)، مع سجل تدقيق لخطوات راصد.</p>'), 'the static pitch says the same');
   assert.ok(html.includes('<b>التحقق من الإصلاح (المرحلة القادمة)</b>'));
-  assert.ok(html.includes('<b>ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا؛ ويظل الإسناد خاضعًا لمراجعة الجهة المختصة وأدلة أمر العمل.</b>'));
+  const SHORT = 'ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا.';
+  assert.ok(html.includes(`<b>${SHORT}</b>`), 'comparison row');
+  assert.ok(html.includes(`<td>${SHORT}</td>`), 'goals table');
+  assert.ok(!html.includes('ويظل الإسناد') && !html.includes('بشرط اجتياز بوابة الجودة'));
   const all = html + realPage;
   for (const old of ['إغلاق الإصلاح بقياسه', 'يُنسب للمقاول', 'فيُحاسَب المقاول بنتيجة عمله', 'يُوثَّق بصورة قبل وبعد في راصد، ويعتمده المهندس', 'ويقيس العمق بمسح ثلاثي الأبعاد، مع سجل تدقيق لكل خطوة']) {
     assert.ok(!all.includes(old), old);

@@ -652,7 +652,7 @@ async function runAnalysis() {
         $('#bar').style.inlineSize = `${Math.round((0.08 + 0.5 * f) * 100)}%`;
         if (total && f < 1) $('#progressNote').textContent = `تنزيل نموذج العمق: ${fmt((f * total) / 1e6, 1)} من ${fmt(total / 1e6, 1)} م.ب`;
       }));
-      await markStage('depth', 0.62, 'تقدير العمق على جهازك، قد يستغرق ثواني');
+      await markStage('depth', 0.62, 'تحليل الصورة على جهازك، قد يستغرق ثواني');
       const d = await timed('depth_total', () => depthApi.estimateDepth(state.cropCanvas));
       Object.assign(state.timings, prefixed('depth_', d.timings));
       state.depth = { ...d, crop }; state.depthFor = state.photo; state.depthKey = cropKey;

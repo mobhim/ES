@@ -100,7 +100,11 @@ test('overview: counts, a class filter, the reasons, the action, the tested rule
   assert.equal((all.match(/<tr data-level=/g) || []).length, AL.total);
   assert.equal((light.match(/<tr data-level=/g) || []).length, AL.alerts.filter((a) => a.class === 'lighting').length);
   assert.ok(!/data-level="[a-z]+" data-class="road"/.test(light) && !/<tr data-class="road"/.test(light));
-  assert.match(all, /أرسل مراقبًا براصد/); assert.match(all, /وليس تأكيدًا لوجود ضرر/);
+  // P1 wording (owner, 2026-12-04): the field inspector, the intro, and «انطبقت عليه قاعدتان أو أكثر»
+  assert.match(all, /أرسل مفتشًا براصد/); assert.doesNotMatch(all, /مراقب/);
+  // the owner's short variant (the overview's word budget)
+  assert.ok(all.includes(`<p class="sub">أحياء نتوقع أن تكون الأعلى بلاغات في ${AL.target_ar}. التنبيه يعني: افحص الحي، لا أن الضرر مؤكد.</p>`));
+  assert.match(all, /انطبقت عليه قاعدتان أو أكثر، أو احتمال 80% فأعلى/); assert.doesNotMatch(all, /قاعدتان مختبَرتان فأكثر/);
   // one precision per rule, never one figure for all alerts
   const tbl = all.split('id="shRuleTable"')[1].split('</table>')[0];
   assert.equal((tbl.match(/<tr data-rule=/g) || []).length, 6);
@@ -131,4 +135,34 @@ test('dispatch: the task links a saved report, and its case record, to the alert
   assert.equal(newCase({ id: 'aaaaaaaa-0002', created_at: 't', lat: 25.3, lon: 49.5 }).dispatch, null);
   D.clearTask(); assert.equal(D.currentTask(), null);
   delete globalThis.sessionStorage;
+});
+
+// «لماذا» as short points (owner, 2026-12-04): the same numbers as each trigger's own text, the fixed limit and each rule's
+// precision once above the table, a rounded 100% as «99% فأكثر», and the cause's confidence as «(ثقة …)».
+test('«لماذا»: short points with the same numbers; the limit and the precisions said once', () => {
+  const all = alertsHtml(AL, 'all', (a) => a.k);
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  for (const a of AL.alerts) {
+    const h = a.triggers.find((t) => t.key === 'hotspot');
+    if (h) {
+      // every published hotspot text has the expected form, so each is split into points (none shown as a fallback)
+      const m = /^التوقع (\d+) بلاغًا يضعه ضمن أعلى 20% \(الترتيب (\d+)\)، واحتمال ذلك (\d+)% \(الحد 60%\)$/.exec(h.ar);
+      assert.ok(m, `${a.id}: ${h.ar}`);
+      assert.equal(+m[2], a.forecast.rank, a.id);
+      assert.ok(all.includes(`<li>التوقع ${m[1]} بلاغًا يضعه ضمن أعلى 20% (الترتيب ${m[2]})</li>`), a.id);
+      assert.ok(all.includes(`<li>احتمال ذلك ${+m[3] >= 100 ? '99% فأكثر' : `${m[3]}%`}</li>`), a.id);
+    }
+    const c = a.triggers.find((t) => t.key === 'chronic');
+    if (c) { const [, x, y] = /في (\d+) من (\d+) أرباع/.exec(c.ar); assert.ok(all.includes(`<li>ضمن أعلى 20% في ${x} من ${y} أرباع</li>`), a.id); }
+  }
+  assert.ok(AL.alerts.some((a) => Math.round(a.forecast.p_hot * 100) === 100), 'the data has a rounded 100%');
+  assert.doesNotMatch(all, /احتمال ذلك 100%/);
+  assert.equal((all.match(/الحد 60%/g) || []).length, 1, 'the limit once');
+  const rows = [...all.matchAll(/<tr data-level=[\s\S]*?<\/tr>/g)].map((x) => x[0]).join('');
+  assert.ok(rows.length > 1000 && !/قاعدة دقتها|دقته|الحد 60%/.test(rows), 'no row repeats the limit or a precision');
+  assert.ok(all.indexOf('id="shAlertParams"') < all.indexOf('id="shAlertTable"'));
+  const params = all.split('id="shAlertParams">')[1].split('</p>')[0];
+  const prec = (key, cls) => AL.alerts.find((a) => a.class === cls && a.triggers.some((t) => t.key === key)).triggers.find((t) => t.key === key).precision;
+  for (const [k, cls] of [['hotspot', 'road'], ['hotspot', 'lighting'], ['chronic', 'road']]) assert.ok(params.includes(pct(prec(k, cls))), `${k} ${cls}`);
+  for (const conf of new Set(AL.alerts.map((a) => a.cause.conf_ar))) assert.ok(all.includes(`(ثقة ${conf})</span>`), conf);
 });

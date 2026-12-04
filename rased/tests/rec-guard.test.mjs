@@ -26,9 +26,11 @@ const PHOTO = { severity: { top: 'medium', band: { from: 'low', to: 'medium', si
 
 test('the owner\'s exact words', () => {
   assert.equal(REC_NEEDS_SCAN_AR, 'التوصية تحتاج عمقًا مقيسًا من مسح ثلاثي الأبعاد؛ القرار للمفتش.');
-  assert.equal(IN_PATCH.scorecard_ar, 'يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا؛ ويظل الإسناد خاضعًا لمراجعة الجهة المختصة وأدلة أمر العمل.');
-  assert.match(src('report-pdf.js'), /الضرر داخل ترقيع سابق: يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا؛ ويظل الإسناد خاضعًا لمراجعة الجهة المختصة وأدلة أمر العمل\./);
-  for (const f of ['surface.js', 'report-pdf.js', 'closeout-view.js']) assert.doesNotMatch(src(f), /يُنسب إلى المقاول|سجل أداء المقاول/, f);
+  // item 2, short form (owner, 2026-12-04): the same sentence on the review step, the PDF and the close-out line
+  const SHORT = 'ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا.';
+  assert.equal(IN_PATCH.scorecard_ar, SHORT);
+  for (const f of ['report-pdf.js', 'closeout-view.js']) assert.ok(src(f).includes(SHORT), f);
+  for (const f of ['surface.js', 'report-pdf.js', 'closeout-view.js']) assert.doesNotMatch(src(f), /يُنسب إلى المقاول|سجل أداء المقاول|ويظل الإسناد/, f);
 });
 
 // ---------------------------------------------------------------- case 1: photo only

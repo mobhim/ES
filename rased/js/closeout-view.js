@@ -31,7 +31,7 @@ function renderLog() {
   // Contractor scorecard: reports where the inspector marked damage inside an earlier patch.
   const failed = myReports().filter((r) => r.failed_repair).length;
   // owner, 2026-12-04: flagged for review, not a contractor record (no automatic attribution)
-  const score = failed ? ` للمراجعة: ${failed} من بلاغات هذا الجهاز ضرر داخل ترقيع سابق (مؤشر على معالجة غير سليمة)؛ ولا يحدد النظام مسؤولية المقاول تلقائيًا.` : '';
+  const score = failed ? ` ${failed} من بلاغات هذا الجهاز: ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا.` : '';
   $('#coStats').textContent = (!s.depth.n ? 'لا إغلاقات مسجّلة بعد على هذا الجهاز.'
     : `${s.depth.n} إغلاق: الوسيط المطلق لخطأ العمق ${s.depth.median_abs_error_pct}٪، والعمق الفعلي داخل نطاق راصد في ${s.depth.within_range_pct}٪ منها.`
       + (s.mix.n ? ` الخلطة داخل التقدير في ${s.mix.within_range_pct}٪ (الوسيط المطلق للخطأ ${s.mix.median_abs_error_pct}٪).` : '')

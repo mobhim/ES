@@ -24,7 +24,7 @@ export const IN_PATCH = Object.freeze({
   code: 'failed_repair',
   ar: 'ضرر داخل ترقيع سابق — مؤشر على معالجة غير سليمة',
   // owner, 2026-12-04 (report v3): flagged for review; no automatic contractor attribution
-  scorecard_ar: 'يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا؛ ويظل الإسناد خاضعًا لمراجعة الجهة المختصة وأدلة أمر العمل.',
+  scorecard_ar: 'ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا.',
 });
 
 // Metric fields that depend on the hidden depth: never shown for a void.
