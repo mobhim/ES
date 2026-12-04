@@ -21,7 +21,7 @@ import * as CA from './causes.js';
 
 const ROOT = new URL('../', import.meta.url); // …/rased/
 const BASE_KEY = 'sahood.twin.basemap.v2'; // v2: satellite is the default (a remembered choice is kept)
-let M = null, D = null, LY = null, HL = null, FC = null, FCALL = null, ALERTS = null;
+let M = null, D = null, LY = null, HL = null, FC = null, FCALL = null, ALERTS = null, WHY = null;
 const hoody = () => S.mode === 'hoods' || S.mode === 'forecast';
 const S = { on: true, labels: true, mode: C.DEFAULT_MODE, quarter: 5, base: 'imagery', fill: true, circles: true,
   pois: { school: true, hospital: true, market: true, mosque: true } };
@@ -86,6 +86,7 @@ export async function mount(LM) {
   // next-quarter forecast per neighbourhood (ES-rased scripts/forecast/build_forecast.py, real 940 data); optional
   try { const r = await T.fetchRetry(new URL('../data/real/forecast-940.json', ROOT), { cache: 'no-cache' }); FC = r.ok ? await r.json() : null; } catch { FC = null; }
   try { const r = await T.fetchRetry(new URL('../data/real/alerts-940.json', ROOT), { cache: 'no-cache' }); ALERTS = r.ok ? await r.json() : null; } catch { ALERTS = null; }
+  try { const r = await T.fetchRetry(new URL('../data/real/forecast-why-940.json', ROOT), { cache: 'no-cache' }); WHY = r.ok ? await r.json() : null; } catch { WHY = null; }
   // FCALL is the whole file (roads at the top level, lighting and sidewalks under `classes`); FC is the class the map colours by
   FCALL = FC;
   for (const d of FCALL ? [FCALL, ...Object.values(FCALL.classes || {})] : []) d.byK = new Map(d.hoods_list.filter((x) => x.k != null).map((x) => [x.k, x]));
@@ -638,10 +639,20 @@ function fcBlock(doc, h) {
       el('div', {}, el('b', { class: 'num', text: C.intervalAr(f) }), el('span', { text: doc.interval?.short_ar || 'نطاق تقديري' }))),
     el('p', { class: 'twm-fc-line' }, el('span', { class: `twm-tier t-${f.tier}`, text: `الفئة: ${TIER_AR[f.tier]}` }),
       ` الترتيب ${fmt(f.rank)} من ${fmt(doc.hoods)} حيًا · احتمال أن يكون ضمن أعلى 20%: ${Math.round(f.p_hot * 100)}% · الثقة: ${CONF_AR[f.conf]}${f.conf_why.length ? ` (${f.conf_why.join('، ')})` : ''}.`),
+    whyHereBlock(doc, f),
     el('p', { class: 'twm-fc-sub', text: 'مؤشرات مرصودة' }),
     el('ul', { class: 'twm-fc-list' }, f.factors.map((x) => el('li', { 'data-dir': x.dir, text: x.ar }))),
     el('p', { class: 'muted small', text: `${doc.factors_note_ar} الطريقة: ${doc.method_ar}؛ أداة ترتيب: في الاختبار على ${doc.backtest.quarters.length} أرباع لم ترها، تطابق الترتيب ${b.spearman.toFixed(2)} ودقة أعلى 20% ${Math.round(b.precision_at_k * 100)}%، وخطأ العدد ${Math.round(b.wape * 100)}%. ${doc.score_ar}` }),
     el('p', { class: 'muted small', text: `بيانات غير متوفرة للتوقع: ${doc.missing_ar.slice(0, 4).join('، ')}${doc.class === 'road' && f.no_osm ? '، أطوال طرق الحي (لا حدود له في OpenStreetMap)' : ''}.` }));
+}
+/** «لماذا هنا؟»: the numbers behind the rank (twin-map-core whyHereLines), the fixed scope line and the neutral use. */
+function whyHereBlock(doc, f) {
+  const w = C.whyHereLines(f, WHY, doc.class, doc.class_ar, doc.hoods);
+  if (!w) return null;
+  return el('div', { class: 'twm-why', 'data-why': doc.class },
+    el('p', { class: 'twm-fc-sub', text: 'لماذا هنا؟' }),
+    el('ul', { class: 'twm-fc-list' }, w.lines.map((t) => el('li', { text: t }))),
+    el('p', { class: 'muted small', text: `${w.scope_ar}. ${w.use_ar}، ولا يعني أن البلاغات ستقع حتمًا.${w.prev_ar ? ` ${w.prev_ar}` : ''}` }));
 }
 /** Sidewalks: nine months of data only, so what was observed and its average, with the honest verdict; not a tier. */
 function sidewalkBlock(doc, h) {

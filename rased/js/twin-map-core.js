@@ -98,6 +98,40 @@ export function forecastClass(tier) {
 }
 
 /** Arabic text of a forecast interval (its name and measured coverage come from the forecast file), or the honest absence of one. */
+/**
+ * «لماذا هنا؟» (Phase 4, prompt 5): a neighbourhood's rank explained with the numbers behind it, all from the files the
+ * forecast uses: the average of its road (or lighting) reports over the previous quarters (the published method), the last
+ * quarter and its direction, its rank among the neighbourhoods ranked, and how it moved against the previous frozen ranking
+ * (data/real/forecast-why-940.json, ledger records 1 → 2). Trend rule (stated in docs/CLAIMS.md as well): the last quarter
+ * against that average; within ±10% «ثابت», above «صاعد», below «نازل». Descriptive: no factor the model does not use,
+ * and never a certainty that reports will happen.
+ */
+export const TREND_BAND = 0.10;
+export function trendAr(last, avg) {
+  if (!(avg > 0)) return last > 0 ? 'صاعد' : 'ثابت';
+  const r = last / avg;
+  return r > 1 + TREND_BAND ? 'صاعد' : r < 1 - TREND_BAND ? 'نازل' : 'ثابت';
+}
+export function rankMoveAr(rank, prev) {
+  if (prev == null) return 'جديد في الترتيب';
+  if (prev === rank) return 'بالترتيب نفسه';
+  return prev > rank ? `تقدّم ${prev - rank}` : `تراجع ${rank - prev}`;
+}
+export function whyHereLines(f, why, cls, nounAr, hoods) {
+  if (!f || !Array.isArray(f.q) || !f.q.length) return null;
+  const q = f.q, n = q.length, avg = q.reduce((a, b) => a + b, 0) / n, last = q[n - 1];
+  const qa = why?.quarters_ar?.length === n ? why.quarters_ar : null;
+  const row = why?.classes?.[cls]?.rows?.[`${f.m}|${f.h}`];
+  const fmt0 = (x) => Math.round(x).toLocaleString('en-US');
+  const lines = [
+    `متوسط بلاغات ${nounAr} في الأرباع السابقة: ${fmt0(avg)}${qa ? ` (${qa[0]} – ${qa[n - 1]}، ${n} أرباع)` : ` (${n} أرباع)`}`,
+    `آخر ربع${qa ? ` (${qa[n - 1]})` : ''}: ${fmt0(last)}، والاتجاه: ${trendAr(last, avg)}`,
+    `ترتيبه ${fmt0(f.rank)} بين ${fmt0(hoods)} حيًّا${row ? `؛ ${rankMoveAr(row.rank, row.prev_rank)}${row.prev_rank != null ? ` عن الترتيب السابق (${fmt0(row.prev_rank)})` : ''}` : ''}`,
+  ];
+  return { lines, scope_ar: why?.scope_ar || 'الترتيب مبني على البلاغات المفتوحة على مستوى الحي فقط', use_ar: why?.use_ar || 'يساعد على ترتيب جولات التفتيش',
+    prev_ar: why?.previous ? `الترتيب السابق: مجمَّد في ${why.previous.frozen_ar} من بيانات حتى ${why.previous.cutoff_ar}.` : null };
+}
+
 export function intervalAr(f) {
   return f && f.lo != null && f.hi != null ? `⁦${f.lo}–${f.hi}⁩` : 'لا نطاق: أعداد غير كافية';
 }
