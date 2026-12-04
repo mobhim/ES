@@ -147,8 +147,9 @@ test('claims match report v3: repair verification next phase, no automatic contr
   const { PITCH_AR } = await import('../js/real-page.js');
   assert.equal(GUIDE[2][1], 'اعتماد الحالة؛ التحقق من الإصلاح في المرحلة القادمة.');
   // short forms (owner, 2026-12-04, about-page word budget)
-  assert.match(PITCH_AR, /ويقيس العمق بمسح ثلاثي الأبعاد \(تجريبي\)، مع سجل تدقيق لخطوات راصد\.$/);
-  assert.ok(html.includes('ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي)، مع سجل تدقيق لخطوات راصد.</p>'), 'the static pitch says the same');
+  // status label «تجريبي» → «نسخة أولى» (owner, 2026-12-05)
+  assert.match(PITCH_AR, /ويقيس العمق بمسح ثلاثي الأبعاد \(نسخة أولى\)، مع سجل تدقيق لخطوات راصد\.$/);
+  assert.ok(html.includes('ويقيس العمق بمسح ثلاثي الأبعاد (نسخة أولى)، مع سجل تدقيق لخطوات راصد.</p>'), 'the static pitch says the same');
   assert.ok(html.includes('<b>التحقق من الإصلاح (المرحلة القادمة)</b>'));
   const SHORT = 'ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا.';
   assert.ok(html.includes(`<b>${SHORT}</b>`), 'comparison row');

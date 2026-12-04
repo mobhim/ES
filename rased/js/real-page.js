@@ -748,7 +748,7 @@ export function fairnessHtml(f) {
  * published data files; what waits for data names the data and the party that holds it. Contractor evaluation waits
  * for the Amanah's maintenance records: no contractor name or figure is ever filled in before they arrive.
  */
-export const PROMISE_STATE_AR = { done: 'منفَّذ', partial: 'منفَّذ جزئيًا', waiting: 'بانتظار البيانات' };
+export const PROMISE_STATE_AR = { done: 'يعمل الآن', partial: 'منفَّذ جزئيًا', waiting: 'بانتظار البيانات' };
 export function promisesRows(db, fc, ca, al, ind = null) {
   const pc = (x) => `${Math.round(x * 100)}%`;
   const lt = fc.classes.lighting, sw = fc.classes.sidewalk, rb = al.rule_backtest;
@@ -785,7 +785,7 @@ export function promisesHtml(db, fc, ca, al, ind = null) {
   const rows = promisesRows(db, fc, ca, al, ind);
   const n = (s) => rows.filter((r) => r.state === s).length;
   return `<h2>وعدنا، نفّذنا، ننتظر بيانات</h2>
-    <p class="sub">كل التزام في نص المشاركة مقابل ما يعمل اليوم: ${n('done')} منفَّذ، و${n('partial')} منفَّذ جزئيًا، و${n('waiting')} بانتظار البيانات. ما ينتظر بيانات مكتوب معه نوعها والجهة التي تملكها.</p>
+    <p class="sub">كل التزام في نص المشاركة مقابل ما يعمل اليوم: ${n('done')} يعمل الآن، و${n('partial')} منفَّذ جزئيًا، و${n('waiting')} بانتظار البيانات. ما ينتظر بيانات مكتوب معه نوعها والجهة التي تملكها.</p>
     <div class="tw"><table id="shPromiseTable"><thead><tr><th>الالتزام في نص المشاركة</th><th>الحالة</th><th>ما يعمل اليوم</th><th>ما ينتظره ومن أين</th></tr></thead><tbody>${rows.map((r) =>
       `<tr data-state="${r.state}"><td><b style="font-weight:500">${esc(r.promise)}</b></td><td><span class="sh-st s-${r.state}">${PROMISE_STATE_AR[r.state]}</span></td><td>${esc(r.today)}</td><td>${esc(r.waits)}</td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -832,18 +832,18 @@ export const SOURCES = [
   ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];
 
-export const PITCH_AR = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي)، مع سجل تدقيق لخطوات راصد.';
+export const PITCH_AR = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (نسخة أولى)، مع سجل تدقيق لخطوات راصد.';
 /**
  * «من التنبؤ إلى صيانة مبنية على الأدلة» (prompt 3): five steps, each with what it does today, its status chip (existing
  * chip styles) and who decides: an automatic suggestion is never shown as a human decision. Status as verified in the
- * Phase 0 audit (docs/audit/2026-12_audit.md): there is no supervisor screen, so the supervisor step is «يدوي اليوم»
- * and never «منفّذ». Repair verification on the server is «المرحلة القادمة» (a device-only trial exists in Rased).
+ * Phase 0 audit (docs/audit/2026-12_audit.md): there is no supervisor screen, so the supervisor step is «بقرار بشري»
+ * and never «يعمل الآن» (labels: owner, 2026-12-05). Repair verification on the server is «المرحلة القادمة» (a device-only trial exists in Rased).
  */
-export const JOURNEY_STATE = { done: ['s-done', 'منفّذ'], manual: ['s-amanah', 'يدوي اليوم'], trial: ['s-partial', 'تجريبي'], next: ['s-waiting', 'المرحلة القادمة'] };
+export const JOURNEY_STATE = { done: ['s-done', 'يعمل الآن'], manual: ['s-amanah', 'بقرار بشري'], trial: ['s-partial', 'نسخة أولى'], next: ['s-waiting', 'المرحلة القادمة'] };
 export const JOURNEY = [
   { t: 'التنبؤ', d: 'يرتّب الأحياء كل ربع من بلاغات 940', st: ['done'], who: 'آلي، والمسؤول يعتمد', href: '#map' },
   { t: 'المفتش', d: 'يتوجّه للحي حسب الترتيب', st: ['manual'], who: 'قرار بشري', href: '#map' },
-  { t: 'راصد', d: 'صورة + اقتراح آلي يؤكده المفتش + مسح ثلاثي الأبعاد من الجوال', st: ['done', 'trial'], stAr: [null, 'المسح: تجريبي'], who: 'اقتراح آلي، والمفتش يؤكد', href: '#rased' },
+  { t: 'راصد', d: 'صورة + اقتراح آلي يؤكده المفتش + مسح ثلاثي الأبعاد من الجوال', st: ['done', 'trial'], stAr: [null, 'المسح: نسخة أولى'], who: 'اقتراح آلي، والمفتش يؤكد', href: '#rased' },
   { t: 'التقرير', d: 'الوكيل يكتب مسودة من أدوات القياس فقط، ويعتمدها المفتش', st: ['done'], who: 'مسودة آلية، والمفتش يعتمد', href: '#rased' },
   { t: 'المشرف', d: 'يعتمد الأولوية والمتابعة؛ التحقق من الإصلاح', st: ['manual', 'next'], stAr: [null, 'التحقق: المرحلة القادمة'], who: 'قرار بشري', href: null },
 ];
