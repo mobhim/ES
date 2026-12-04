@@ -7,7 +7,7 @@
      WebAssembly and a module worker for the on-device models, and the Rased agent on Azure.
      The hashes are the inline scripts below, the onclick="print()" handler and the Rased import map
      (rased/nav-link.js); change one and its hash must change here too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-lfy8DaHqlEKbgB79gI/phvf0EKYAatYOggQ3rFObm9Q=' 'sha256-6PYUMj8nIlKFRPPDpEQ2mJjyQFnOjpXb6wyGzJYEcyw=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-lfy8DaHqlEKbgB79gI/phvf0EKYAatYOggQ3rFObm9Q=' 'sha256-fZlPScZNZD5BlWZC2XuaqarNx03oIluH60fbbmPZuwk=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!-- Rased (راصد الحفر) section: installable from the home screen, opens on #rased. -->
 <link rel="manifest" href="rased/manifest.webmanifest">
 <!-- Real data only: rased/js/real-page.js fills these from real open data (or «لا تتوفر بيانات بعد»);
@@ -17,7 +17,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="راصد">
-<meta name="description" content="صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل.">
+<meta name="description" content="صاهود: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل.">
 <meta name="theme-color" content="#E4D4BA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#291F16" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="brand/assets/favicon.svg" type="image/svg+xml">
@@ -607,7 +607,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
     <section class="view" id="v-overview">
       <div class="am-hero" id="hero">
         <div>
-          <p class="am-hero-t"><b>صاهود</b>: أولويات صيانة الطرق مبنية على الدليل بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>
+          <p class="am-hero-t"><b>صاهود</b>: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>
           <p class="am-hero-d">أولويات من بلاغات 940 الحقيقية، وتوثيق الحالة بالجوال في <b>راصد الحفر</b> باقتراح يؤكده المفتش.</p>
           <ul class="am-hero-n" id="heroN"></ul>
           <p class="am-hero-l"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>
@@ -676,7 +676,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
     <section class="view" id="v-about">
       <div class="pitch">
         <div>
-          <h2>صاهود: صيانة طرق أسرع وأذكى بالبيانات</h2>
+          <h2>صاهود: أولويات صيانة الطرق مبنية على البيانات</h2>
           <p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي)، مع سجل تدقيق لخطوات راصد.</p>
           <a class="btn" href="#overview">ادخل المنصة</a>
           <div class="am-qr"><img src="brand/assets/qr-istibaq.svg" width="92" height="92" alt="رمز QR لفتح صاهود على الجوال"><span><b>جرّبه من جوالك</b><span dir="ltr">mobhim.github.io/ES</span></span></div>
@@ -1106,7 +1106,7 @@ $('#v-overview').prepend($('#hero'));
 /* guided demo tour: navigates with the existing router, adds no motion of its own */
 /* each step: view, element to point at, title, one or two sentences (the whole tour reads in about two minutes) */
 const TOUR=[
- ['overview','#hero','الفكرة','صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل.'],
+ ['overview','#hero','الفكرة','صاهود: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل.'],
  ['map','#map','الأولويات','خريطة الأمانة الفضائية بطرق الأحساء الحقيقية، وبلاغات 940 لكل حي وبلدية حسب الربع، والأحياء التي ارتفعت بلاغاتها في اللوحة الجانبية.'],
  ['rased','#v-rased','تسجيل الحالة','صوّر الحفرة بالجوال: يقيسها راصد من مسح ثلاثي الأبعاد بالجوال ويكتب التقرير، وتُسجَّل كل خطوة في سجل تدقيق مسلسل حتى اعتماد الحالة؛ التحقق من الإصلاح في المرحلة القادمة.'],
  ['causes','#excSec','لماذا تتكرر؟','الأحياء الأكثر حفريات فيها بلاغات طرق أكثر. ارتباط لا سببية، ومنه التوصية: لا يُغلق تصريح الحفر قبل فحص سطح الطريق بعد الردم.'],

@@ -27,7 +27,7 @@ const drop = (el) => el?.remove();
 const img = (rel) => (typeof import.meta !== 'undefined' ? new URL(rel, import.meta.url).href : rel);
 /** Arabic count noun: 1 بلاغ، 2 بلاغان، 3–10 بلاغات، 11+ بلاغًا. */
 export const reportsAr = (n) => (n === 1 ? 'بلاغ' : n === 2 ? 'بلاغان' : n >= 3 && n <= 10 ? 'بلاغات' : 'بلاغًا');
-export const MESSAGE = 'صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل';
+export const MESSAGE = 'صاهود: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل';
 
 const Q = O ? O.quarters : [], QA = O ? O.quarters_ar : [];
 const LF = O ? Q.indexOf(O.last_full_quarter) : -1;              // last complete quarter (2026-q2)

@@ -593,7 +593,7 @@ function updateRunState() {
 
 // ---------------------------------------------------------------- analysis
 const STAGES = [
-  ['prepare', 'تجهيز الصورة'], ['model', 'تحميل نموذج العمق'], ['depth', 'تقدير العمق'],
+  ['prepare', 'تجهيز الصورة'], ['model', 'تحميل نموذج التحليل'], ['depth', 'تحليل الشكل'],
   ['plane', 'ملاءمة سطح الطريق'], ['rim', 'استخراج حافة الحفرة'], ['measure', 'تقدير المقياس والقياسات'], ['mesh', 'بناء المجسّم'],
 ];
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -647,7 +647,7 @@ async function runAnalysis() {
       state.cropCanvas = document.createElement('canvas');
       state.cropCanvas.width = crop.w; state.cropCanvas.height = crop.h;
       state.cropCanvas.getContext('2d').drawImage(state.photo, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
-      await markStage('model', 0.08, 'تحميل نموذج العمق إلى جهازك (مرة واحدة)');
+      await markStage('model', 0.08, 'تحميل نموذج التحليل إلى جهازك (مرة واحدة)');
       await timed('model_load', () => depthApi.loadDepthModel((f, total) => {
         $('#bar').style.inlineSize = `${Math.round((0.08 + 0.5 * f) * 100)}%`;
         if (total && f < 1) $('#progressNote').textContent = `تنزيل نموذج العمق: ${fmt((f * total) / 1e6, 1)} من ${fmt(total / 1e6, 1)} م.ب`;

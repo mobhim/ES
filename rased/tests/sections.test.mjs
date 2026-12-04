@@ -44,12 +44,14 @@ test('old URLs go where their content lives now', () => {
 test('the track message: hero, about, tour, summary, meta description', () => {
   const desc = html.match(/<meta name="description" content="([^"]+)"/)[1];
   assert.equal(desc, `${MESSAGE}.`);
-  assert.equal(MESSAGE, 'صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل');
-  // the overview hero only (owner, 2026-12-04, P1 wording); the about title, tour, summary and meta keep MESSAGE
-  assert.ok(html.includes('<b>صاهود</b>: أولويات صيانة الطرق مبنية على الدليل بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>'), 'hero');
-  assert.ok(html.includes('<h2>صاهود: صيانة طرق أسرع وأذكى بالبيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود'), 'about');
+  // one identical tagline everywhere (owner, 2026-12-04)
+  assert.equal(MESSAGE, 'صاهود: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل');
+  assert.ok(html.includes(`<b>صاهود</b>: ${MESSAGE.slice('صاهود: '.length)}</p>`), 'hero');
+  assert.ok(html.includes('<h2>صاهود: أولويات صيانة الطرق مبنية على البيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود'), 'about');
   assert.ok(html.includes(`['overview','#hero','الفكرة','${MESSAGE}.']`), 'tour');
   assert.ok(summary.includes(MESSAGE), 'summary.html');
+  assert.ok(summary.includes('<h1>صاهود: أولويات صيانة الطرق مبنية على البيانات</h1>'), 'summary title');
+  for (const t of [html, summary]) assert.ok(!t.includes('أسرع وأذكى') && !t.includes('مبنية على الدليل'), 'no older tagline');
 });
 
 test('no overclaims in the page, the tour or the summary', () => {
