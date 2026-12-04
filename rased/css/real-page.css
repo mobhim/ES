@@ -192,3 +192,11 @@
 .sh-3q b{font-weight:600}
 #v-rased .sh-3q{max-width:760px;margin-inline:auto}
 #shTodayMore > .sec, #shDataMore > .sec{margin-top:12px}
+/* Phase 2: the journey block (same chip colours as «وعدنا، نفّذنا»; no new colours) */
+.sh-jsteps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sh-jsteps .sh-st { font-style: normal; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; justify-self: start; white-space: nowrap; }
+#shJourney .s-done { color: #1F6B3A; background: #E6F4EA; } #shJourney .s-partial { color: #0B5C8E; background: #E4F0F8; } #shJourney .s-waiting { color: #7A3E00; background: #FFE9C2; }
+.sh-jsteps .sh-who { font-size: 12.5px; }
+.sh-distinct { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line, #E4DAC6); border-radius: 10px; }
+.sh-distinct p { margin: 0 0 4px; font-weight: 600; }
+@media (max-width: 900px) { .sh-jsteps { grid-template-columns: 1fr; } }

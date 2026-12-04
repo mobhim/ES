@@ -409,7 +409,7 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
       ${iv.label_ar ? `<p class="sh-dim" id="shFcInterval" data-calibrated="${iv.calibrated ? 1 : 0}">${esc(iv.label_ar)}</p>` : ''}
       <p class="sh-dim">اختبار زمني على ${b.quarters_ar.join('، ')}: يتدرّب على ما قبل الربع فقط ثم يُقاس على ربع لم يره (${b.hoods.join('، ')} حيًا).</p>
       <p class="sh-dim" id="shFcScale">${esc(b.wape_note_ar)}</p>
-      <p class="sh-dim" id="shFcVsLast">مقابل أبسط خط أساس ممكن («الربع السابق فقط»: خطأ ${vl.last.mae.toFixed(2)}، خطأ نسبي ${pct(vl.last.wape)}، سبيرمان ${vl.last.spearman.toFixed(2)}، دقة أعلى 20% ${pct(vl.last.precision_at_k)}): المتوسط التاريخي يخفض الخطأ ${vl.mae_cut_pct.toFixed(0)}% ويرفع تطابق الترتيب ${vl.spearman_gain.toFixed(2)} ودقة أعلى 20% ${vl.precision_gain_points.toFixed(1)} نقطة.</p>
+      <p class="sh-dim" id="shFcVsLast">مقابل أبسط خط أساس ممكن («الربع السابق فقط»: خطأ ${vl.last.mae.toFixed(2)}، خطأ نسبي ${pct(vl.last.wape)}، سبيرمان ${vl.last.spearman.toFixed(2)}، دقة أعلى 20% ${pct(vl.last.precision_at_k)}): المتوسط التاريخي يخفض خطأ العدد ${vl.mae_cut_pct.toFixed(0)}% ويرفع تطابق الترتيب ${vl.spearman_gain.toFixed(2)} ودقة أعلى 20% ${vl.precision_gain_points.toFixed(1)} نقطة. أما نسبة البلاغات في أعلى 20% من الأحياء فالفرق صغير (السطر أعلاه)، فلا يُقال إن التوقع يتفوق على الربع السابق. جرّبنا تصاريح الحفريات ولم تتفوق بوضوح (اختبار مسجّل مسبقًا، 4 ديسمبر 2026).</p>
         <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>الخطأ النسبي</th><th>سبيرمان</th><th>دقة أعلى 20%</th><th>استرجاع</th><th>PR-AUC</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
           `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${pct(m.wape)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td><td class="sh-n">${pct(m.recall_at_k)}</td><td class="sh-n">${m.pr_auc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
         <p class="sh-dim">أعلى 20% من الأحياء توقعًا جمعت ${pct(p.share_of_reports_in_top_k)} من البلاغات الفعلية. احتمال «ضمن أعلى 20%»: مقياس براير ${b.prob.brier.toFixed(3)} مقابل ${b.prob.brier_climatology.toFixed(3)} لنسبة ثابتة بلا معرفة (الأقل أفضل). النطاق (هدفه 80%) احتوى القيمة الفعلية في ${cov} من الأحياء عند اختباره على ${b.interval_coverage.length} أرباع لاحقة.</p>
@@ -604,7 +604,7 @@ export function qualityRows(o) {
     ],
     missing: [
       ['إحداثيات البلاغات', 'أمانة الأحساء: تطبيق بلدي ومركز البلاغات 940', 'الملفات المفتوحة على مستوى الحي فقط، فلا تنبؤ مقطعًا مقطعًا بعد.'],
-      ['حالة الرصف (PCI)', 'أمانة الأحساء: طبقة الشوارع في مستكشف الأحساء الجغرافي', 'الخانة موجودة وفارغة في النسخة العامة: 0 من 5,671 شارعًا (27 نوفمبر 2026).'],
+      ['حالة الرصف (PCI)', 'أمانة الأحساء: طبقة الشوارع في مستكشف الأحساء الجغرافي', 'الخانة موجودة وفارغة في النسخة العامة: 0 من 5,671 شارعًا (27 نوفمبر 2026). يحتاج مسحًا لحالة الرصف وطريقة تعتمدها الأمانة.'],
       ['سجلات الصيانة وأوامر العمل', 'أمانة الأحساء: إدارة التشغيل والصيانة', 'لا تتوفر بيانات بعد؛ تلزم لأوزان الأسباب الجذرية.'],
       ['من نفّذ كل إصلاح (العقود)', 'أمانة الأحساء: إدارة العقود والمشتريات', 'لا تتوفر بيانات بعد؛ راصد يسجّل الضرر داخل ترقيع سابق حتى تصل.'],
       ['نتائج فحص المواد والدمك', 'مختبرات الأمانة وتقارير الاستلام', 'لا تتوفر بيانات بعد.'],
@@ -804,6 +804,48 @@ export const SOURCES = [
 ];
 
 export const PITCH_AR = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد، مع سجل تدقيق لكل خطوة.';
+/**
+ * «من التنبؤ إلى صيانة مبنية على الأدلة» (prompt 3): five steps, each with what it does today, its status chip (existing
+ * chip styles) and who decides: an automatic suggestion is never shown as a human decision. Status as verified in the
+ * Phase 0 audit (docs/audit/2026-12_audit.md): there is no supervisor screen, so the supervisor step is «يدوي اليوم»
+ * and never «منفّذ». Repair verification on the server is «المرحلة القادمة» (a device-only trial exists in Rased).
+ */
+export const JOURNEY_STATE = { done: ['s-done', 'منفّذ'], manual: ['s-amanah', 'يدوي اليوم'], trial: ['s-partial', 'تجريبي'], next: ['s-waiting', 'المرحلة القادمة'] };
+export const JOURNEY = [
+  { t: 'التنبؤ', d: 'يرتّب الأحياء كل ربع من بلاغات 940', st: ['done'], who: 'آلي، والمسؤول يعتمد', href: '#map' },
+  { t: 'المفتش', d: 'يتوجّه للحي حسب الترتيب', st: ['manual'], who: 'قرار بشري', href: '#map' },
+  { t: 'راصد', d: 'صورة + اقتراح آلي يؤكده المفتش + مسح ثلاثي الأبعاد من الجوال', st: ['done', 'trial'], stAr: [null, 'المسح: تجريبي'], who: 'اقتراح آلي، والمفتش يؤكد', href: '#rased' },
+  { t: 'التقرير', d: 'الوكيل يكتب مسودة من أدوات القياس فقط، ويعتمدها المفتش', st: ['done'], who: 'مسودة آلية، والمفتش يعتمد', href: '#rased' },
+  { t: 'المشرف', d: 'يعتمد الأولوية والمتابعة؛ التحقق من الإصلاح', st: ['manual', 'next'], stAr: [null, 'التحقق: المرحلة القادمة'], who: 'قرار بشري', href: null },
+];
+export const DISTINCT_LEAD_AR = 'صاهود لا يكتفي بأن يكشف، بل يُثبت:';
+export const DISTINCT_AR = [
+  'يرفض القياس إذا لم يجتز المسح بوابة الجودة، بدل أن يعطي رقمًا غير موثوق.',
+  'يجمّد توقعاته قبل أن يرى النتائج، ويقارن نفسه علنًا بأبسط بديل.',
+  'لا رقم في التقرير إلا من أداة قياس، والمفتش يعتمد.',
+];
+/** The impact table «مؤشر لكل ميزة»: the owner's values, every number read from its data file (none typed here). */
+export function impactRows(im, fc, ct) {
+  const p1 = (x) => `${(x * 100).toFixed(1)}%`;
+  const cov = im?.classes?.road?.top20, sc = fc?.scans;      // data/real/impact-coverage-940.json: coverage@20%, four folds
+  return [
+    ['التنبؤ', 'نسبة بلاغات الطرق القادمة في أعلى 20% من الأحياء', cov ? `${p1(cov.forecast.mean)} (الربع السابق وحده ${p1(cov.last.mean)})` : 'لا تتوفر بيانات بعد', 'سجل مجمّد كل ربع'],
+    ['الكاشف', 'الحفر المقترحة / الإنذار الخاطئ', fc ? `${fmt(fc.pothole_photos_suggested)} من ${fmt(fc.pothole_photos)} / ${fmt(fc.no_pothole_false_alarms)} من ${fmt(fc.no_pothole_photos)} صورة بلا حفر` : 'لا تتوفر بيانات بعد', 'عيّنة ميدانية ثابتة'],
+    ['القياس', 'المسوح المقبولة / أرقام خاطئة مقابل المتر', sc ? `${fmt(sc.accepted_with_tape)} من ${fmt(sc.scans_with_tape)} / ${sc.accepted_wrong_over_1cm === 0 ? 'صفر' : fmt(sc.accepted_wrong_over_1cm)}<span class="sh-ev sh-dim"> (${esc(sc.qualifier_ar)})</span>` : 'لا تتوفر بيانات بعد', '30 مسحًا مقابل المتر'],
+    ['التقرير', 'أرقام غير صادرة من أداة', 'ممنوعة بالتصميم ومختبرة آليًا', 'مراجعة كل تقرير معتمد'],
+    ['الإغلاق', 'وسيط زمن إغلاق بلاغ الطرق', ct ? `${fmt(Math.round(ct.baseline.median))} ${daysAr(Math.round(ct.baseline.median))}` : 'لا تتوفر بيانات بعد', 'مقارنة ببلدية لا تستخدم صاهود'],
+  ];
+}
+export function journeyHtml(im, fc, ct) {
+  const chip = (k, ar) => `<em class="sh-st ${JOURNEY_STATE[k][0]}" data-state="${k}">${ar || JOURNEY_STATE[k][1]}</em>`;
+  return `<h3 class="am-h3" id="shJourneyH">من التنبؤ إلى صيانة مبنية على الأدلة <span class="sh-dim" lang="en" dir="ltr">From Prediction to Evidence-Based Maintenance</span></h3>
+    <ol class="sh-path sh-jsteps" id="shJourneySteps">${JOURNEY.map((j, i) => `<li data-step="${i + 1}"><span class="sh-i">${i + 1}</span><b>${j.href ? `<a class="more" href="${j.href}">${j.t}</a>` : j.t}</b><span>${j.d}.</span>${j.st.map((k, n) => chip(k, j.stAr?.[n])).join('')}<span class="sh-dim sh-who">${j.who}</span></li>`).join('')}</ol>
+    <p class="sh-dim" id="shJourneyCase">معرّف الحالة يربط خطواتها في راصد بسجل التدقيق.</p>
+    <div class="sh-distinct" id="shDistinct"><h3 class="am-h3">ما الذي يميّز صاهود؟</h3><p>${DISTINCT_LEAD_AR}</p><ul class="sh-plain">${DISTINCT_AR.map((t) => `<li>${t}</li>`).join('')}</ul></div>
+    <div class="tw"><table id="shImpactTable"><caption class="sh-dim">مؤشر لكل ميزة</caption><thead><tr><th>الميزة</th><th>المؤشر</th><th>اليوم</th><th>في التجربة</th></tr></thead><tbody>${impactRows(im, fc, ct).map(([a, b, c, d]) =>
+      `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
 function about() {
   const v = $('#v-about'); if (!v || !O || v.querySelector('#shQuality')) return;
   drop($('#probSec'));                    // budget table out; its figures are on the home screen or the map
@@ -828,6 +870,15 @@ function about() {
   const mk = (id, html) => { const s = document.createElement('div'); s.className = 'sec sh-about'; if (id) s.id = id; s.innerHTML = html; return s; };
 
   const today = mk('shToday', `<h2>ماذا يعمل اليوم وماذا بعد</h2>
+    <div id="shJourney" class="sh-journey"><p class="sub">جارٍ تحميل المسار…</p></div>
+    <div class="sh-nextbox">
+      <div class="sh-next"><h3 class="am-h3" style="margin-top:0">ماذا بعد</h3><ul class="sh-plain">
+        <li>التنبؤ مقطعًا مقطعًا: يحتاج بلاغات بإحداثياتها.</li>
+        <li>حسابات فردية وأدوار للمفتش والمشرف؛ المشرف يعتمد يدويًا اليوم.</li>
+        <li>تقييم المقاولين وأسباب المواد: يحتاج سجلات الصيانة.</li>
+      </ul></div>
+    </div>
+    <details class="sh-more" id="shTodayMore"><summary>التفاصيل: ما يعمل اليوم، مسار الشراكة، الالتزامات، مسار الحكومة الذكية، أهداف الأمانة، الهدف النهائي</summary>
     <div class="cols" style="margin-top:0">
       <div class="sh-now"><h3 class="am-h3" style="margin-top:0">يعمل اليوم</h3><ul class="sh-plain sh-ticks">
         <li>ترتيب أولوية الأحياء كل ربع من بلاغات 940 الحقيقية، مختبَر على أرباع لم يرها.</li>
@@ -835,13 +886,7 @@ function about() {
         <li>راصد: صورة الجوال مع اقتراح آلي لموضع الحفرة يؤكده المفتش، والعمق من مسح ثلاثي الأبعاد فقط.</li>
         <li>تقرير مسودة من أدوات القياس يعتمده المفتش، وسجل تدقيق مختوم بـ SHA-256، وملف PDF.</li>
       </ul></div>
-      <div class="sh-next"><h3 class="am-h3" style="margin-top:0">ماذا بعد</h3><ul class="sh-plain">
-        <li>التنبؤ مقطعًا مقطعًا: يحتاج بلاغات بإحداثياتها.</li>
-        <li>حسابات فردية وأدوار للمفتش والمشرف؛ المشرف يعتمد يدويًا اليوم.</li>
-        <li>تقييم المقاولين وأسباب المواد: يحتاج سجلات الصيانة.</li>
-      </ul></div>
-    </div>
-    <details class="sh-more" id="shTodayMore"><summary>التفاصيل: مسار الشراكة، الالتزامات، مسار الحكومة الذكية، أهداف الأمانة، الهدف النهائي</summary></details>`);
+    </div></details>`);
   const track = mk('shTrack', `<h2>صاهود في مسار حلول الحكومة الذكية</h2><p class="sub">ما يقدّمه اليوم في كل فئة من فئات المسار، وما بعده. لا أرقام لوقت موفَّر قبل قياسه.</p>
     <div class="tw"><table><thead><tr><th>فئة المسار</th><th>في صاهود اليوم</th><th>الخطوة التالية</th></tr></thead><tbody>${TRACK.map(([a, b, c]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>`);
   const gov = mk('shGovern', `<h2>حوكمة البيانات والقرار</h2><p class="sub">ما يُطبَّق اليوم في المنصة.</p>
@@ -865,6 +910,10 @@ function about() {
   if (flowSec) { flowSec.id = 'shPartnership'; flowSec.classList.add('sh-about'); flowSec.innerHTML = partnershipHtml(); }
   ($('.pitch', v) || v.firstElementChild).after(today);
   const todayFold = today.querySelector('#shTodayMore');
+  const opt = (u) => loadJSON(u).catch(() => null);
+  Promise.all([opt(new URL('../../data/real/impact-coverage-940.json', import.meta.url).href), opt(new URL('../data/field-check.json', import.meta.url).href),
+    opt(new URL('../../data/real/closure-time-940.json', import.meta.url).href)])
+    .then(([im, fcheck, ct]) => { const j = today.querySelector('#shJourney'); if (j) j.innerHTML = journeyHtml(im, fcheck, ct); });
   // Closure time today (one place on the site): filled when its small JSON arrives; removed if it cannot load.
   // the seven commitments of the submission text against what works today (one section; removed if a file cannot load)
   const promises = mk('shPromises', '<p class="sub">جارٍ تحميل جدول الالتزامات…</p>');

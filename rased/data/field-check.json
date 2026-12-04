@@ -12,5 +12,18 @@
  "sources": [
   "docs/field/field_test_2026-12-03_aggregate.json",
   "docs/field/negatives_check_2026-12-03_aggregate.json"
- ]
+ ],
+ "scans": {
+  "scans_total": 9,
+  "scans_with_tape": 7,
+  "accepted_with_tape": 3,
+  "accepted_wrong_over_1cm": 0,
+  "max_error_cm_accepted": 0.3,
+  "accepted_total": 3,
+  "qualifier_ar": "من المسوح التي لها قراءة متر",
+  "sources": [
+   "docs/field/scan_check_2026-12-02.json",
+   "docs/field/scan_check_2026-12-03.json"
+  ]
+ }
 }
