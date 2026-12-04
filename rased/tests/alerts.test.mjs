@@ -96,7 +96,7 @@ test('overview: counts, a class filter, the reasons, the action, the tested rule
   const all = alertsHtml(AL, 'all', (a) => a.k), light = alertsHtml(AL, 'lighting', (a) => a.k);
   assert.match(all, /التنبيهات المبكرة/);
   assert.ok(all.includes(`<b>${AL.total}</b>`));
-  assert.equal((all.split('<details')[0].match(/<tr data-level=/g) || []).length, 10);
+  assert.equal((all.split('<details')[0].match(/<tr data-level=/g) || []).length, 5, 'top five visible; the rest in the fold');
   assert.equal((all.match(/<tr data-level=/g) || []).length, AL.total);
   assert.equal((light.match(/<tr data-level=/g) || []).length, AL.alerts.filter((a) => a.class === 'lighting').length);
   assert.ok(!/data-level="[a-z]+" data-class="road"/.test(light) && !/<tr data-class="road"/.test(light));

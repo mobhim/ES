@@ -26,6 +26,7 @@ import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
 import { mountDetectorEval } from './detector-eval-view.js';
 import { mountBench } from './bench-view.js';
+import { mountSpecsSummary } from './specs-summary.js';
 import { purgeOld, deleteAll, noticeHtml, RETENTION_DAYS } from './device-privacy.js';
 
 const $ = (s) => document.querySelector(s);
@@ -1699,8 +1700,9 @@ function mountPrivacy() {
 
 function init() {
   mountPrivacy();
-  mountDetectorEval($('#specs'));
-  mountBench($('#specs'));
+  mountSpecsSummary($('#specsKey'));
+  mountDetectorEval($('#specsMore') || $('#specs'));
+  mountBench($('#specsMore') || $('#specs'));
   stage.canvas = $('#stageCanvas');
   stage.ctx = stage.canvas.getContext('2d', { willReadFrequently: true });
   renderStages();

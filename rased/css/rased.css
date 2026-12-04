@@ -366,6 +366,9 @@
 #v-rased .spec{padding: var(--s2) 0; border-bottom: 1px solid var(--line);}
 #v-rased .spec .h3{margin-top: 0;}
 #v-rased .spec p:last-child{margin-bottom: 0;}
+#v-rased .spec-more{padding: var(--s2) 0;}
+#v-rased .spec-more > summary{cursor: pointer; font-weight: 600; min-block-size: 40px; display: flex; align-items: center;}
+#v-rased #specsKeyList li{margin-block: 6px;}
 #v-rased .plain{margin: 0; padding-inline-start: var(--s3); display: grid; gap: 6px;}
 #v-rased .plain.small{font-size: 13px; color: var(--text-2);}
 #v-rased .plain b{font-family: Inter, var(--font); font-weight: 600;}
