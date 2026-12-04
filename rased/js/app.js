@@ -16,11 +16,11 @@ import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { measureField } from './case-record.js';
 import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR,
   PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr,
-  SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr } from './plausibility.js';
+  SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr, scanGateLines } from './plausibility.js';
 import { groundFactors } from './rectify.js';
 import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
 import { detectPotholes, detectorThreshold } from './detector.js';
-import { suggest, afterEdit, confirm as confirmSuggestion, dismiss as dismissSuggestion, isPending, canAnalyse, SUGGESTION_AR } from './suggestion.js';
+import { suggest, afterEdit, confirm as confirmSuggestion, dismiss as dismissSuggestion, isPending, canAnalyse, SUGGESTION_AR, DETECTOR_SCOPE_AR, BOX_KIND_AR } from './suggestion.js';
 import { localPhases, agentPhases, normalizeAgent, renderTimeline } from './timeline.js';
 import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
@@ -421,7 +421,7 @@ function syncSuggestion() {
   bar.hidden = !isPending(state);
   bar.setAttribute('aria-label', SUGGESTION_AR);
   $('#sugText').textContent = isPending(state)
-    ? `${SUGGESTION_AR}${state.boxAdjusted ? ' (عدّلته)' : ''}. لا يُحلَّل ولا يُسجَّل حتى تؤكده.` : '';
+    ? `${SUGGESTION_AR}${state.boxAdjusted ? ' (عدّلته)' : ''}. ${BOX_KIND_AR}. ${DETECTOR_SCOPE_AR}. لا يُحلَّل ولا يُسجَّل حتى تؤكده.` : '';
 }
 
 // ---------------------------------------------------------------- stage (marking)
@@ -1128,10 +1128,15 @@ function mountScanBox() {
   if (!s) kids.push(p('صوّر الحفرة بمسح ثلاثي الأبعاد (مثل Scaniverse على جوال فيه LiDAR) وصدّره PLY أو OBJ بوحدة المتر، ثم استورده هنا: يُحسب أقصى العمق والمساحة والحجم من سطح الطريق حول الحفرة. لا يُرفع الملف إلى أي خادم.', 'muted small'));
   else if (s.rejected) {      // the quality gate: the message, why in words, and no number of any kind
     const bad = p(SCAN_REJECTED_AR, 'refbox-warn'); bad.id = 'scanRejected';
-    kids.push(bad, p(`${SCAN_REJECT_WHY_AR[s.quality?.reason] || SCAN_REJECT_WHY_AR.surface_noisy}. لا يُعرض من هذا المسح عمق ولا مساحة ولا حجم ولا خطورة.`, 'muted small'));
+    const why = scanGateLines(s)?.lines || [SCAN_REJECT_WHY_AR[s.quality?.reason] || SCAN_REJECT_WHY_AR.surface_noisy];
+    const reasons = why.map((t) => p(t, 'refbox-warn')); reasons.forEach((x) => x.classList.add('scan-why'));
+    if (reasons[0]) reasons[0].id = 'scanReason';
+    kids.push(bad, ...reasons, p('لا يُعرض من هذا المسح عمق ولا مساحة ولا حجم ولا خطورة.', 'muted small'));
   } else if (!s.found) kids.push(p(`لم يظهر في المسح انخفاض أعمق من ${s.tau_mm} مم بمساحة 100 سم² فأكثر. تأكد أن المسح يشمل الحفرة وما حولها من الطريق.`));
   else {
     const e = (s.max_depth_cm[2] - s.max_depth_cm[1]).toFixed(1);
+    const gl = scanGateLines(s);
+    if (gl?.ok) { const ok = p(gl.lines[0]); ok.id = 'scanAccepted'; kids.push(ok); if (gl.values_ar) kids.push(p(gl.values_ar, 'muted small')); }
     kids.push(p(`${SCAN_LABEL_AR}: أقصى العمق ${s.max_depth_cm[1]} سم (± ${e}) · المساحة ${s.area_m2} م² · الحجم ${s.volume_l} لتر · الطول ${s.length_cm} سم والعرض ${s.width_cm} سم`),
       ...scanPickedNodes(s, p),
       p(`${scanReferenceAr(s)} المسح ${s.points.toLocaleString('en-US')} نقطة${s.subsampled ? ` (نقطة من كل ${s.subsampled})` : ''}. الملف: ${s.file}.`, 'muted small'),

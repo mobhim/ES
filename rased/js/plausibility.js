@@ -79,6 +79,34 @@ export const SCAN_REJECT_WHY_AR = {
   too_few_rings: 'الرصف حول الحفرة في المسح لا يكفي لمقارنة العمق على ثلاث حلقات',
   no_ring: 'المسح لا يحيط بالحفرة من كل الجهات',
 };
+// Why a scan was accepted or rejected (prompt 4, owner 2026-12-04): one line per failed check of the gate, from the values
+// the gate already computes (js/scan3d.js `quality.checks`); thresholds and measurement unchanged. A rejected scan's lines
+// carry no number; an accepted scan shows its measured values in small text.
+export const SCAN_ACCEPTED_AR = 'قُبل المسح: الرصف حول الحفرة مستوٍ وقراءات العمق ثابتة';
+export const SCAN_CHECK_FAIL_AR = {
+  ring_sd: 'الرصف حول الحفرة غير واضح في المسح — اقترب وغطِّ ما حول الحفرة',
+  depth_spread: 'قراءات العمق متذبذبة — أعد المسح بحركة أبطأ وإضاءة أفضل',
+  rings: 'المسح لا يغطي ما يكفي حول الحفرة — وسّع المسح قليلًا',
+};
+export const SCAN_INPUT_FAIL_AR = {
+  not_metres: 'ملف المسح أكبر بكثير من حفرة وما حولها: غالبًا ليس بوحدة المتر — صدّره من Scaniverse بوحدة المتر واقتصر على الحفرة وما حولها',
+  bad_points: 'ملف المسح فيه نقاط تالفة — صدّره من جديد',
+};
+/** The card's lines for a gated scan result: rejected → one line per failed check (no number); accepted → the accepted line and the values. */
+export function scanGateLines(r) {
+  const q = r?.quality; if (!q) return null;
+  const checks = q.checks || [];
+  if (r.rejected) {
+    const lines = checks.filter((c) => c.pass === false).map((c) => (c.check === 'input' ? SCAN_INPUT_FAIL_AR[c.reason] : SCAN_CHECK_FAIL_AR[c.check])).filter(Boolean);
+    return { ok: false, lines: lines.length ? [...new Set(lines)] : [SCAN_REJECTED_AR] };
+  }
+  const by = Object.fromEntries(checks.map((c) => [c.check, c]));
+  const v = [];
+  if (by.ring_sd) v.push(`تشتّت الرصف حول الحفرة ${by.ring_sd.value_mm} مم (الحد ${by.ring_sd.limit_mm} مم)`);
+  if (by.depth_spread && by.depth_spread.value_mm != null) v.push(`تغيّر العمق بين حلقات الرصف ${by.depth_spread.value_mm} مم (الحد ${by.depth_spread.limit_mm} مم)`);
+  if (by.rings) v.push(`على ${by.rings.value} من ${by.rings.of} حلقات (الحد الأدنى ${by.rings.limit})`);
+  return { ok: true, lines: [SCAN_ACCEPTED_AR], values_ar: v.join('، ') };
+}
 // Which depression of the scan was measured (js/scan3d.js `picked`), in words: the engine takes the largest depression that
 // has a ring of pavement around it and is a pothole against that ring, so it may not be the largest one in the scan. The
 // inspector is told which, where and how big, and warned when a larger one was passed over.
