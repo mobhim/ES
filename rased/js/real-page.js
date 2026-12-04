@@ -12,6 +12,8 @@
 // window.MODEL.network (OpenStreetMap). The risk map's own layers come from js/twin-map.js.
 
 const MD = (typeof window !== 'undefined' && window.MODEL) || {}, O = MD.open_data || null;
+import { rankMoveAr } from './twin-map-core.js';   // «لماذا هنا؟»: rank against the previous frozen ranking
+
 const $ = (s, r = document) => r.querySelector(s);
 const NF = new Intl.NumberFormat('en-US');
 const fmt = (v) => (v == null ? '—' : NF.format(Math.round(v)));
@@ -92,7 +94,7 @@ export const GUIDE = [
 /** Every view answers three questions near its top (Phase 1): the municipal problem, what the system does, the result. */
 export const THREE_Q = {
   overview: ['بلاغات الطرق تتكرر في الأحياء نفسها، والفرق توزَّع بلا ترتيب من البيانات.', 'يرتّب الأحياء من بلاغات 940 وينبّه مبكرًا.', 'أولويات وتوصيات فحص يعتمدها المسؤول.'],
-  map: ['أين تتركز بلاغات الطرق في الأحساء؟', 'يعرض بلاغات 940 لكل حي ويرتّب الأحياء للربع القادم.', 'أي الأحياء تُفحص أولًا، بدقة مختبَرة.'],
+  map: ['أين تتركز بلاغات الطرق؟', 'يرتّب الأحياء للربع القادم من بلاغات 940.', 'أي الأحياء تُفحص أولًا، بدقة مختبَرة.'],
   causes: ['لماذا تعود البلاغات في الحي نفسه؟', 'يربط البلاغات بالحفريات والمناخ.', 'سبب محتمل لكل حي مع دليله.'],
   about: ['صيانة الطرق تُدار ببلاغات متفرقة بلا ترتيب ولا قياس موثّق.', 'يرتّب الأولويات من البيانات المفتوحة ويوثّق الحالة في الميدان براصد.', 'قرار صيانة يُعرف مصدر كل رقم فيه، والإنسان يعتمد.'],
 };
@@ -370,7 +372,7 @@ function sidewalkHtml(all, fc, linkOf) {
     </div></div>`;
 }
 
-export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IMPACT) {
+export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IMPACT, why = WHY) {
   const fc = fcDoc(all, cls) || fcDoc(all, 'road');
   if (!fc) return `<div class="sh-fc" id="shForecast"><h4>توقع الربع التالي</h4><p class="sh-dim">لا تتوفر بيانات بعد.</p></div>`;
   if (fc.class === 'sidewalk') return sidewalkHtml(all, fc, linkOf);
@@ -391,10 +393,10 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
   // one descriptive sentence, the forecast beside «the last quarter alone»; nothing when the file did not load.
   const impactAr = impact?.classes?.[fc.class]?.headline_ar || '';
   return `<div class="sh-fc" id="shForecast" data-class="${fc.class}"><h4>ترتيب أولوية الأحياء: بلاغات ${esc(fc.class_ar)} في ${esc(fc.target_ar)}</h4>${fcChips(all, fc.class)}
-    <p class="sh-dim">أداة لترتيب أولوية ${fmt(fc.hoods)} حيًا، لا لتقدير عدد البلاغات.</p>
-    <div class="tw"><table><thead><tr><th>الحي</th><th>الدرجة</th><th>العدد المتوقَّع (يحدد الترتيب)</th><th>${esc(iv.short_ar || 'نطاق تقديري')}</th></tr></thead><tbody>${top.map((h) => {
-      const k = linkOf(h);
-      return `<tr><td><i class="sh-tier t-${h.tier}"></i>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${h.score}</td><td class="sh-n">${fmt(h.pred)}</td><td class="sh-n">${h.lo != null ? `<bdi dir="ltr">${fmt(h.lo)}–${fmt(h.hi)}</bdi>` : '—'}</td></tr>`;
+    <p class="sh-dim" id="shFcPeriod">${why?.current ? `مجمَّد في ${esc(why.current.frozen_ar)} من بيانات حتى ${esc(why.current.cutoff_ar)}. ` : ''}يساعد على ترتيب جولات التفتيش.</p>
+    <div class="tw"><table><thead><tr><th>الحي</th><th>الدرجة</th><th>العدد المتوقَّع (يحدد الترتيب)</th><th>${esc(iv.short_ar || 'نطاق تقديري')}</th>${why ? '<th>مقابل الترتيب السابق</th>' : ''}</tr></thead><tbody>${top.map((h) => {
+      const k = linkOf(h), mv = why?.classes?.[fc.class]?.rows?.[`${h.m}|${h.h}`];
+      return `<tr><td><i class="sh-tier t-${h.tier}"></i>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${h.score}</td><td class="sh-n">${fmt(h.pred)}</td><td class="sh-n">${h.lo != null ? `<bdi dir="ltr">${fmt(h.lo)}–${fmt(h.hi)}</bdi>` : '—'}</td>${why ? `<td>${mv ? rankMoveAr(mv.rank, mv.prev_rank) : '—'}</td>` : ''}</tr>`;
     }).join('')}</tbody></table></div>
     <div class="sh-fcq" id="shFcQuality"><h4>ما دقة الترتيب؟</h4>
       <div class="sh-fckv"><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% ترتيبًا كانت فعلًا في أعلى 20%</div><div><b>${pct(p.wape)}</b>خطأ العدد (WAPE)</div></div>
@@ -447,7 +449,7 @@ export function centralHtml(db) {
     <p class="sh-dim">المناخ: ${esc(cm.name_ar)}، ${fmt(db.climate.days)} يومًا من ${db.climate.from} إلى ${db.climate.to}. المصدر: <a class="more" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">${esc(cm.publisher)}</a> (${esc(cm.licence)})؛ ${esc(cm.note_ar)}.</p>`;
 }
 
-let dpMuni = 'الهفوف', fcCls = 'road', IMPACT = null;
+let dpMuni = 'الهفوف', fcCls = 'road', IMPACT = null, WHY = null;
 function dp() {
   const box = $('#dp'); if (!box || !O) return;
   const v = O.munis[dpMuni]; if (!v) return;
@@ -482,6 +484,7 @@ function wireDp() {
   });
   addEventListener('twinmap:ready', dp);
   loadJSON(new URL('../../data/real/impact-coverage-940.json', import.meta.url).href).then((d) => { IMPACT = d; dp(); }).catch(() => {});
+  loadJSON(new URL('../../data/real/forecast-why-940.json', import.meta.url).href).then((d) => { WHY = d; dp(); }).catch(() => {});
 }
 
 /**
@@ -829,7 +832,7 @@ export function impactRows(im, fc, ct) {
   const p1 = (x) => `${(x * 100).toFixed(1)}%`;
   const cov = im?.classes?.road?.top20, sc = fc?.scans;      // data/real/impact-coverage-940.json: coverage@20%, four folds
   return [
-    ['التنبؤ', 'نسبة بلاغات الطرق القادمة في أعلى 20% من الأحياء', cov ? `${p1(cov.forecast.mean)} (الربع السابق وحده ${p1(cov.last.mean)})` : 'لا تتوفر بيانات بعد', 'سجل مجمّد كل ربع'],
+    ['التنبؤ', 'نسبة بلاغات الطرق القادمة في أعلى 20% من الأحياء', cov ? `${p1(cov.forecast.mean)} (الربع السابق وحده ${p1(cov.last.mean)})<span class="sh-ev sh-dim"> (بين ${p1(cov.forecast.min)} و${p1(cov.forecast.max)} في الأرباع الأربعة المختبرة)</span>` : 'لا تتوفر بيانات بعد', 'سجل مجمّد كل ربع'],
     ['الكاشف', 'الحفر المقترحة / الإنذار الخاطئ', fc ? `${fmt(fc.pothole_photos_suggested)} من ${fmt(fc.pothole_photos)} / ${fmt(fc.no_pothole_false_alarms)} من ${fmt(fc.no_pothole_photos)} صورة بلا حفر` : 'لا تتوفر بيانات بعد', 'عيّنة ميدانية ثابتة'],
     ['القياس', 'المسوح المقبولة / أرقام خاطئة مقابل المتر', sc ? `${fmt(sc.accepted_with_tape)} من ${fmt(sc.scans_with_tape)} / ${sc.accepted_wrong_over_1cm === 0 ? 'صفر' : fmt(sc.accepted_wrong_over_1cm)}<span class="sh-ev sh-dim"> (${esc(sc.qualifier_ar)})</span>` : 'لا تتوفر بيانات بعد', '30 مسحًا مقابل المتر'],
     ['التقرير', 'أرقام غير صادرة من أداة', 'ممنوعة بالتصميم ومختبرة آليًا', 'مراجعة كل تقرير معتمد'],

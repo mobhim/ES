@@ -23,7 +23,8 @@ test('five steps in order, each with today\'s status and who decides; the superv
 test('impact table: the owner\'s exact values, numbers from the data files', () => {
   const rows = impactRows(IM, FC, CT);
   assert.deepEqual(rows.map((r) => r[0]), ['التنبؤ', 'الكاشف', 'القياس', 'التقرير', 'الإغلاق']);
-  assert.equal(rows[0][2], '58.5% (الربع السابق وحده 58.0%)');
+  assert.equal(rows[0][2].split('<span')[0], '58.5% (الربع السابق وحده 58.0%)');
+  assert.match(rows[0][2], /بين 54\.1% و62\.6% في الأرباع الأربعة المختبرة/, 'per-quarter range beside the 58.5% (Phase 4)');
   assert.equal(rows[1][2], '23 من 23 / 12 من 18 صورة بلا حفر');
   assert.equal(rows[2][2].split('<span')[0], '3 من 7 / صفر');
   assert.match(rows[2][2], /من المسوح التي لها قراءة متر/);
