@@ -1,0 +1,221 @@
+[
+ {
+  "scan": "161200",
+  "accepted": false,
+  "reason": "surface_noisy",
+  "max_depth_cm": null,
+  "checks": [
+   {
+    "check": "ring_sd",
+    "on": "surface",
+    "pass": false,
+    "value_mm": 102.53,
+    "limit_mm": 10
+   }
+  ]
+ },
+ {
+  "scan": "162141",
+  "accepted": false,
+  "reason": "surface_noisy",
+  "max_depth_cm": null,
+  "checks": [
+   {
+    "check": "ring_sd",
+    "on": "surface",
+    "pass": false,
+    "value_mm": 51.05,
+    "limit_mm": 10
+   }
+  ]
+ },
+ {
+  "scan": "165151",
+  "accepted": true,
+  "reason": null,
+  "max_depth_cm": [
+   8.57,
+   9.11,
+   9.66
+  ],
+  "checks": [
+   {
+    "check": "ring_sd",
+    "pass": true,
+    "value_mm": 2.63,
+    "limit_mm": 10
+   },
+   {
+    "check": "rings",
+    "pass": true,
+    "value": 4,
+    "limit": 3,
+    "of": 4
+   },
+   {
+    "check": "depth_spread",
+    "pass": true,
+    "value_mm": 0.3,
+    "limit_mm": 10
+   }
+  ]
+ },
+ {
+  "scan": "3-4 cm",
+  "accepted": true,
+  "reason": null,
+  "max_depth_cm": [
+   3.18,
+   4.3,
+   5.42
+  ],
+  "checks": [
+   {
+    "check": "ring_sd",
+    "pass": true,
+    "value_mm": 5.62,
+    "limit_mm": 10
+   },
+   {
+    "check": "rings",
+    "pass": true,
+    "value": 4,
+    "limit": 3,
+    "of": 4
+   },
+   {
+    "check": "depth_spread",
+    "pass": true,
+    "value_mm": 1.8,
+    "limit_mm": 10
+   }
+  ]
+ },
+ {
+  "scan": "4-5cm",
+  "accepted": true,
+  "reason": null,
+  "max_depth_cm": [
+   3.78,
+   4.18,
+   4.58
+  ],
+  "checks": [
+   {
+    "check": "ring_sd",
+    "pass": true,
+    "value_mm": 6.89,
+    "limit_mm": 10
+   },
+   {
+    "check": "rings",
+    "pass": true,
+    "value": 4,
+    "limit": 3,
+    "of": 4
+   },
+   {
+    "check": "depth_spread",
+    "pass": true,
+    "value_mm": 1.6,
+    "limit_mm": 10
+   }
+  ]
+ },
+ {
+  "scan": "5-7cm",
+  "accepted": false,
+  "reason": "too_few_rings",
+  "max_depth_cm": null,
+  "checks": [
+   {
+    "check": "ring_sd",
+    "pass": true,
+    "value_mm": 9.68,
+    "limit_mm": 10
+   },
+   {
+    "check": "rings",
+    "pass": false,
+    "value": 0,
+    "limit": 3,
+    "of": 4
+   },
+   {
+    "check": "depth_spread",
+    "pass": null,
+    "value_mm": null,
+    "limit_mm": 10
+   }
+  ]
+ },
+ {
+  "scan": "9 cm",
+  "accepted": false,
+  "reason": "ring_noisy",
+  "max_depth_cm": null,
+  "checks": [
+   {
+    "check": "ring_sd",
+    "pass": false,
+    "value_mm": 11.14,
+    "limit_mm": 10
+   },
+   {
+    "check": "rings",
+    "pass": true,
+    "value": 4,
+    "limit": 3,
+    "of": 4
+   },
+   {
+    "check": "depth_spread",
+    "pass": true,
+    "value_mm": 6.8,
+    "limit_mm": 10
+   }
+  ]
+ },
+ {
+  "scan": "Big 4cm _ small 3cm",
+  "accepted": false,
+  "reason": "ring_noisy",
+  "max_depth_cm": null,
+  "checks": [
+   {
+    "check": "ring_sd",
+    "pass": false,
+    "value_mm": 10.29,
+    "limit_mm": 10
+   },
+   {
+    "check": "rings",
+    "pass": true,
+    "value": 4,
+    "limit": 3,
+    "of": 4
+   },
+   {
+    "check": "depth_spread",
+    "pass": true,
+    "value_mm": 2.9,
+    "limit_mm": 10
+   }
+  ]
+ },
+ {
+  "scan": "3cm",
+  "accepted": false,
+  "reason": "surface_noisy",
+  "max_depth_cm": null,
+  "checks": [
+   {
+    "check": "ring_sd",
+    "on": "surface",
+    "pass": false,
+    "value_mm": 16.46,
+    "limit_mm": 10
+   }
+  ]
+ }
+]

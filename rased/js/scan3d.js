@@ -153,6 +153,25 @@ export function smallestEigvec(A) {
 const median = (a) => { const s = Float64Array.from(a).sort(); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
 const quantile = (a, q) => { const s = Float64Array.from(a).sort(); if (!s.length) return 0; const k = (s.length - 1) * q, i = Math.floor(k); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (k - i); };
 
+/**
+ * Before measuring an imported scan (audit A14): every coordinate must be a finite number, and the scan must be in metres.
+ * A phone scan of a pothole and its pavement spans a few metres; a file whose largest side exceeds `input_max_extent_m`
+ * is an export in centimetres or millimetres (a 2 m patch reads 200 or 2,000), which the gate would otherwise reject with
+ * a misleading reason. Nothing is rescaled: the file is refused with its own reason.
+ */
+export function scanInputCheck(P, R = SCAN_RULES) {
+  let bad = 0; const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i++) {
+    const v = P[i];
+    if (!Number.isFinite(v)) { bad++; continue; }
+    const a = i % 3; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v;
+  }
+  if (bad) return { ok: false, reason: 'bad_points', values: { bad_values: bad } };
+  const extent = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  if (extent > (R.input_max_extent_m ?? 30)) return { ok: false, reason: 'not_metres', values: { extent: +extent.toFixed(1), limit_m: R.input_max_extent_m ?? 30 } };
+  return { ok: true, values: { extent_m: +extent.toFixed(2) } };
+}
+
 /** The road plane and each point's depth below it (metres; positive = below the road). */
 export function roadPlane(P, { up = [0, 1, 0], R = SCAN_RULES } = {}) {
   const N = P.length / 3;
@@ -332,7 +351,14 @@ function ringGate(P, g, seg, ringSd, nUp, R) {
   const d = rings.map((x) => x.max_depth_cm), spread = d.length ? (Math.max(...d) - Math.min(...d)) * 10 : null;
   const reason = ringSd > R.gate_ring_sd_m ? 'ring_noisy' : rings.length < R.gate_min_rings ? 'too_few_rings'
     : spread > R.gate_depth_spread_m * 1000 ? 'depth_unstable' : null;
-  return { ok: !reason, reason, ring_sd_mm: +(ringSd * 1000).toFixed(2), depth_spread_mm: spread === null ? null : +spread.toFixed(1), rings,
+  // each check of the gate with its measured value (prompt 4): the same numbers and thresholds as the decision above
+  const checks = [
+    { check: 'ring_sd', pass: ringSd <= R.gate_ring_sd_m, value_mm: +(ringSd * 1000).toFixed(2), limit_mm: R.gate_ring_sd_m * 1000 },
+    { check: 'rings', pass: rings.length >= R.gate_min_rings, value: rings.length, limit: R.gate_min_rings, of: R.gate_rings.length },
+    { check: 'depth_spread', pass: spread === null ? null : spread <= R.gate_depth_spread_m * 1000,   // null: not evaluated (no ring)
+      value_mm: spread === null ? null : +spread.toFixed(1), limit_mm: R.gate_depth_spread_m * 1000 },
+  ];
+  return { ok: !reason, reason, ring_sd_mm: +(ringSd * 1000).toFixed(2), depth_spread_mm: spread === null ? null : +spread.toFixed(1), rings, checks,
     limits: { ring_sd_mm: R.gate_ring_sd_m * 1000, depth_spread_mm: R.gate_depth_spread_m * 1000, min_rings: R.gate_min_rings } };
 }
 
@@ -364,6 +390,11 @@ function planView(g, depth, inPothole, cands, pick, seg, ring, K = 72) {
  * A found pothole carries `picked` (which depression it is); `plan: true` adds the top-down raster `plan`.
  */
 export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, plane = null, local = true, gate = false, plan = false } = {}) {
+  if (gate && !labels && !plane) {
+    const inp = scanInputCheck(P, R);
+    if (!inp.ok) return { method: 'scan3d', rules: R, points: P.length / 3, found: false, rejected: true,
+      quality: { ok: false, reason: inp.reason, ring_sd_mm: null, depth_spread_mm: null, rings: [], checks: [{ check: 'input', pass: false, reason: inp.reason, ...inp.values }] } };
+  }
   const pl = plane ? planeDepths(P, plane) : roadPlane(P, { up, R });
   const g = planeGrid(P, pl, R);
   const N = P.length / 3;
@@ -407,8 +438,10 @@ export function measureScan(P, { up = 'auto', R = SCAN_RULES, labels = null, pla
   let quality = null;
   if (gate && !labels && !plane) {
     // No pothole seen at all on a surface noisier than the limit: the scan cannot tell. A pothole seen: its ring decides.
-    quality = !seen ? (sd > R.gate_ring_sd_m ? { ok: false, reason: 'surface_noisy', surface_sd_mm: +(sd * 1000).toFixed(2), ring_sd_mm: null, depth_spread_mm: null, rings: [] } : null)
-      : ref.reference !== 'local_ring' ? { ok: false, reason: 'no_ring', ring_sd_mm: null, depth_spread_mm: null, rings: [] }
+    quality = !seen ? (sd > R.gate_ring_sd_m ? { ok: false, reason: 'surface_noisy', surface_sd_mm: +(sd * 1000).toFixed(2), ring_sd_mm: null, depth_spread_mm: null, rings: [],
+      checks: [{ check: 'ring_sd', on: 'surface', pass: false, value_mm: +(sd * 1000).toFixed(2), limit_mm: R.gate_ring_sd_m * 1000 }] } : null)
+      : ref.reference !== 'local_ring' ? { ok: false, reason: 'no_ring', ring_sd_mm: null, depth_spread_mm: null, rings: [],
+        checks: [{ check: 'rings', pass: false, value: 0, limit: R.gate_min_rings, of: R.gate_rings.length }] }
         : ringGate(P, g, seen, rms, pl.n, R);
     if (quality && !quality.ok) return { ...base, found: false, rejected: true, quality };
   }

@@ -8,6 +8,9 @@
 // Pure functions over the page state, so the rules are tested without a browser (tests/suggestion.test.mjs).
 
 export const SUGGESTION_AR = 'اقتراح آلي: يؤكده المفتش';
+// Phase 3 (master): the detector's scope beside every suggestion, and what the box is (a place, not a measurement)
+export const DETECTOR_SCOPE_AR = 'يقترح الحفر فقط؛ الأغطية والعيوب الأخرى ليست ضمن نطاقه';
+export const BOX_KIND_AR = 'المربع اقتراح لموضع الحفرة، لا قياس هندسي';
 export const PENDING = 'detector_suggested';
 export const SOURCE_AR = {
   detector_suggested: 'اقتراح آلي لم يؤكده المفتش',
