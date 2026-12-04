@@ -1,0 +1,16 @@
+{
+ "schema": "sahood.field-check/1",
+ "date": "2026-12-03",
+ "detector": "rased-detector (v13)",
+ "threshold": 0.37,
+ "pothole_photos": 23,
+ "pothole_photos_suggested": 23,
+ "no_pothole_photos": 18,
+ "no_pothole_false_alarms": 12,
+ "name_ar": "الاختبار الميداني التشخيصي على هذه الصور",
+ "limit_ar": "صور الفريق في الأحساء، لا صور مفتشي الأمانة؛ عيّنة صغيرة تشخّص نقاط الضعف ولا تقيس دقة نهائية.",
+ "sources": [
+  "docs/field/field_test_2026-12-03_aggregate.json",
+  "docs/field/negatives_check_2026-12-03_aggregate.json"
+ ]
+}

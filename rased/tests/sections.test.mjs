@@ -46,7 +46,7 @@ test('the track message: hero, about, tour, summary, meta description', () => {
   assert.equal(desc, `${MESSAGE}.`);
   assert.equal(MESSAGE, 'صاهود: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل');
   assert.ok(html.includes('<b>صاهود</b>: صيانة طرق أسرع وأذكى بالبيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>'), 'hero');
-  assert.ok(html.includes('<h2>صاهود: صيانة طرق أسرع وأذكى بالبيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل. اليوم'), 'about');
+  assert.ok(html.includes('<h2>صاهود: صيانة طرق أسرع وأذكى بالبيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود'), 'about');
   assert.ok(html.includes(`['overview','#hero','الفكرة','${MESSAGE}.']`), 'tour');
   assert.ok(summary.includes(MESSAGE), 'summary.html');
 });

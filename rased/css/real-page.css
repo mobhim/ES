@@ -185,3 +185,10 @@
 @media (max-width: 720px) { .sh-path { grid-template-columns: 1fr; } }
 .sh-claim { display: inline-block; margin-inline-start: 8px; padding: 0 8px; border-radius: 999px; font: 600 11.5px/1.7 "IBM Plex Sans Arabic", system-ui, sans-serif; letter-spacing: 0; border: 1px solid currentColor; vertical-align: middle; white-space: nowrap; }
 .sh-claim.c-real { color: #1F6B3A; } .sh-claim.c-analysis { color: #0B5C8E; } .sh-claim.c-demo { color: #6B5B3E; border-style: dashed; } .sh-claim.c-planned { color: #7A3E00; border-style: dashed; }
+
+/* Phase 1 simplify: three questions near the top of every view */
+.sh-3q{margin:12px 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r,8px);background:var(--surface,transparent);display:grid;gap:4px}
+.sh-3q p{margin:0;font-size:14.5px;line-height:1.6}
+.sh-3q b{font-weight:600}
+#v-rased .sh-3q{max-width:760px;margin-inline:auto}
+#shTodayMore > .sec, #shDataMore > .sec{margin-top:12px}
