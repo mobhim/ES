@@ -580,6 +580,19 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
 @media print{.am-tour,#tourBtn{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}.brand path,.map .road,.curve path{stroke-dashoffset:0!important}.js .flow:not(.in)>*,.js .pre{opacity:1}}
 @media print{.js .flow:not(.in)>*,.js .pre{opacity:1}.rail,.top .btn,.toast{display:none}.app{display:block}.view{padding:0}.top{position:static}}
+/* Mobile first screen (owner, 2026-12-05; desktop unchanged). The rail's «صاهود / صيانة الطرق بالبيانات» repeats the
+   logo: kept for screen readers, not drawn. Title and buttons in one row, the data date on its own smaller line, the
+   theme button as its icon (its text stays as the accessible name, so it follows dark/light), every button keeps its 48px height (never below 44px).
+   No reveal on phones: the sections are drawn sharp at first paint (no fade, no blur). Reduced motion: line above. */
+@media (max-width:768px){
+  .brand div,#themeBtn span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .top{column-gap:8px;row-gap:2px;padding:10px 16px}
+  .top h1{flex:1 1 auto;min-width:0}
+  .top>span:not(.demo){order:9;flex-basis:100%;font-size:11px!important;line-height:1.5}
+  .top .btn{min-width:var(--sh-btn-height,48px);min-height:var(--sh-btn-height,48px);justify-content:center;padding-inline:10px}
+  .js .pre,.js .flow:not(.in)>*{opacity:1}
+  .play,.play *,.flow.in>*{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -607,7 +620,7 @@ path.am-rc{stroke:var(--ink);fill:var(--ink)}
     <section class="view" id="v-overview">
       <div class="am-hero" id="hero">
         <div>
-          <p class="am-hero-t"><b>صاهود</b>: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>
+          <p class="am-hero-t"><b>صاهود</b>: أولويات صيانة الطرق مبنية على البيانات&nbsp;— من البلاغ إلى الإصلاح الصحيح بخطوات أقل</p>
           <p class="am-hero-d">أولويات من بلاغات 940 الحقيقية، وتوثيق الحالة بالجوال في <b>راصد الحفر</b> باقتراح يؤكده المفتش.</p>
           <ul class="am-hero-n" id="heroN"></ul>
           <p class="am-hero-l"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>

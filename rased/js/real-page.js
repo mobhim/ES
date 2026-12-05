@@ -907,7 +907,7 @@ function about() {
         <li>تقييم المقاولين وأسباب المواد: يحتاج سجلات الصيانة.</li>
       </ul></div>
     </div>
-    <details class="sh-more" id="shTodayMore"><summary>التفاصيل: ما يعمل اليوم، مسار الشراكة، الالتزامات، مسار الحكومة الذكية، أهداف الأمانة، الهدف النهائي</summary>
+    <details class="sh-more" id="shTodayMore"><summary>التفاصيل: ما يعمل اليوم، مسار الشراكة، الالتزامات</summary>
     <div class="cols" style="margin-top:0">
       <div class="sh-now"><h3 class="am-h3" style="margin-top:0">يعمل اليوم</h3><ul class="sh-plain sh-ticks">
         <li>ترتيب أولوية الأحياء كل ربع من بلاغات 940 الحقيقية، مختبَر على أرباع لم يرها.</li>
@@ -946,20 +946,30 @@ function about() {
   // Closure time today (one place on the site): filled when its small JSON arrives; removed if it cannot load.
   // the seven commitments of the submission text against what works today (one section; removed if a file cannot load)
   const promises = mk('shPromises', '<p class="sub">جارٍ تحميل جدول الالتزامات…</p>');
-  todayFold.append(...[flowSec, promises, track, goalsSec, goalSec].filter(Boolean));
+  todayFold.append(...[flowSec, promises].filter(Boolean));
+  // «عن المنظومة» in four groups (owner, 2026-12-05; mapping: ui_judges/about_mapping_B3.md): nothing removed, every
+  // section keeps its H2, id and claim tag. Groups 2 and 3 are titled wrappers that are not .sec (no new tag).
+  const grp = (id, title) => { const g = document.createElement('div'); g.className = 'sh-grp'; g.id = id; g.innerHTML = `<h2 class="sh-grp-h">${title}</h2>`; return g; };
+  // B4: one small legend of the claim tags at the top of this page («تحليل» kept: renaming it would break the overview's word budget)
+  const legend = document.createElement('p'); legend.className = 'sh-legend'; legend.id = 'shLegend';
+  legend.innerHTML = `<span class="sh-claim c-real">${CLAIM_AR.real}</span> <span class="sh-claim c-analysis">${CLAIM_AR.analysis}</span> محسوب من البيانات <span class="sh-claim c-demo">${CLAIM_AR.demo}</span> <span class="sh-claim c-planned">${CLAIM_AR.planned}</span>`;
+  today.before(legend);
   const real = (f) => loadJSON(new URL(`../../data/real/${f}`, import.meta.url).href);
   Promise.all(['central-db.json', 'forecast-940.json', 'causes-940.json', 'alerts-940.json', 'indicators-940.json'].map(real))
     .then(([db, fc, ca, al, ind]) => { promises.innerHTML = promisesHtml(db, fc, ca, al, ind); })
     .catch(() => drop(promises));
   const base = mk('shBaseline', '<p class="sub">جارٍ تحميل زمن الإغلاق…</p>');
-  today.after(base);
+  const evidence = grp('shGrpEvidence', 'الأدلة');
+  today.after(evidence);
+  evidence.append(base);
   Promise.all([loadJSON(new URL('../../data/real/closure-time-940.json', import.meta.url).href),
     loadJSON(new URL('../../data/real/satisfaction-closure.json', import.meta.url).href).catch(() => null)])
     .then(([ct, sat]) => { base.innerHTML = baselineHtml(ct, sat); })
     .catch(() => drop(base));
-  const data = mk('shData', `<h2>البيانات ومصادرها</h2>
-    <p class="sub">بيانات حقيقية فقط: بلاغات 940 وتصاريح الحفريات من المنصة الوطنية للبيانات المفتوحة (أمانة الأحساء)، وشبكة الطرق من OpenStreetMap، والمناخ من ERA5. لكل رقم مصدره، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</p>
-    <details class="sh-more" id="shDataMore"><summary>التفاصيل: الحوكمة، تصنيف كل معلومة، قاعدة البيانات المركزية، جودة البيانات، المصادر</summary></details>`);
+  const data = mk('shData', `<h2>البيانات والحوكمة</h2>
+    <p class="sub">بيانات حقيقية فقط.</p>
+    <details class="sh-more" id="shDataMore"><summary>التفاصيل: مصادر البيانات، الحوكمة، تصنيف كل معلومة، قاعدة البيانات المركزية، جودة البيانات، المصادر</summary>
+    <p class="sub" id="shDataSources">بيانات حقيقية فقط: بلاغات 940 وتصاريح الحفريات من المنصة الوطنية للبيانات المفتوحة (أمانة الأحساء)، وشبكة الطرق من OpenStreetMap، والمناخ من ERA5. لكل رقم مصدره، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</p></details>`);
   const dataFold = data.querySelector('#shDataMore');
   // the central database: one section, filled when its small JSON arrives; removed if it cannot load
   const central = mk('shCentral', '<p class="sub">جارٍ تحميل قاعدة البيانات المركزية…</p>');
@@ -970,8 +980,17 @@ function about() {
   // fairness of the priority (audit F-20): the count beside reports per km of road; removed if its file cannot load
   const fair = mk('shFairness', '<p class="sub">جارٍ تحميل مقارنة الأولوية…</p>');
   base.after(fair);
-  if (pilotSec) fair.after(pilotSec);
-  (pilotSec || fair).after(data);
+  const trial = grp('shGrpTrial', 'التجربة مع الأمانة');
+  evidence.after(trial);
+  if (pilotSec) {
+    trial.append(pilotSec);
+    const pd = pilotSec.querySelector('details');
+    if (pd) {
+      pd.append(...[track, goalsSec, goalSec].filter(Boolean));
+      const sm = pd.querySelector('summary'); if (sm) sm.textContent = 'التفاصيل: ما نحتاجه، مؤشرات النجاح، ما لا تشمله التجربة، تدفق البيانات، الشركاء، الحكومة الذكية، أهداف الأمانة، الهدف النهائي';
+    } else trial.append(...[track, goalsSec, goalSec].filter(Boolean));
+  } else trial.append(...[track, goalsSec, goalSec].filter(Boolean));
+  trial.after(data);
   // links to the sources open the fold they sit in
   v.addEventListener('click', (e) => { if (e.target.closest('a[href="#shSources"]')) dataFold.open = true; });
   loadJSON(new URL('../../data/real/fairness-940.json', import.meta.url).href)
