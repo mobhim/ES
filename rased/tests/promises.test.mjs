@@ -33,5 +33,5 @@ test('seven commitments, each with a state, what works today, and what it waits 
 test('the section: the table, the tally, and every state label', () => {
   const h = promisesHtml(db, fc, ca, al);
   assert.equal((h.match(/<tr data-state=/g) || []).length, 7);
-  for (const s of ['منفَّذ', 'منفَّذ جزئيًا', 'بانتظار البيانات', 'وعدنا، نفّذنا، ننتظر بيانات']) assert.ok(h.includes(s), s);
+  for (const s of ['يعمل الآن', 'يعمل جزئيًا', 'بانتظار البيانات', 'وعدنا، نفّذنا، ننتظر بيانات']) assert.ok(h.includes(s), s);
 });

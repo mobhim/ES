@@ -62,7 +62,7 @@ test('no overclaims in the page, the tour or the summary', () => {
 
 test('home: three cards titled by the track, each a real number; a three-step guide to existing pages', () => {
   const cards = govCards(MODEL.open_data);
-  assert.deepEqual(cards.map((c) => c.title), ['توجيه الموارد بالبيانات', 'تصنيف وتوجيه آلي', 'قرار مبني على الدليل']);
+  assert.deepEqual(cards.map((c) => c.title), ['توجيه الموارد بالبيانات', 'تصنيف آلي، وتوجيه بقرار بشري', 'قرار مبني على الدليل']);
   assert.equal(cards[0].n, '120,947'); assert.match(cards[0].unit, /30,748/);
   assert.equal(cards[1].n, '1'); assert.doesNotMatch(cards[1].t, /دون زيارة فرز|يصنّف راصد نوع الضرر/); assert.match(cards[1].t, /يحدّد المفتّش نوع الضرر/);
   assert.deepEqual(cards.map((c) => c.tag), ['real', 'analysis', 'analysis'], 'one claim tag per card');
@@ -147,8 +147,9 @@ test('claims match report v3: repair verification next phase, no automatic contr
   const { PITCH_AR } = await import('../js/real-page.js');
   assert.equal(GUIDE[2][1], 'اعتماد الحالة؛ التحقق من الإصلاح في المرحلة القادمة.');
   // short forms (owner, 2026-12-04, about-page word budget)
-  assert.match(PITCH_AR, /ويقيس العمق بمسح ثلاثي الأبعاد \(تجريبي\)، مع سجل تدقيق لخطوات راصد\.$/);
-  assert.ok(html.includes('ويقيس العمق بمسح ثلاثي الأبعاد (تجريبي)، مع سجل تدقيق لخطوات راصد.</p>'), 'the static pitch says the same');
+  // status label «تجريبي» → «نسخة أولى» (owner, 2026-12-05)
+  assert.match(PITCH_AR, /ويقيس العمق بمسح ثلاثي الأبعاد \(نسخة أولى\)، مع سجل تدقيق لخطوات راصد\.$/);
+  assert.ok(html.includes('ويقيس العمق بمسح ثلاثي الأبعاد (نسخة أولى)، مع سجل تدقيق لخطوات راصد.</p>'), 'the static pitch says the same');
   assert.ok(html.includes('<b>التحقق من الإصلاح (المرحلة القادمة)</b>'));
   const SHORT = 'ضرر داخل ترقيع سابق يُعلَّم للمراجعة، ولا يحدد النظام مسؤولية المقاول تلقائيًا.';
   assert.ok(html.includes(`<b>${SHORT}</b>`), 'comparison row');

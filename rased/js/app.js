@@ -1147,6 +1147,21 @@ function mountScanBox() {
   box.replaceChildren(...kids);
 }
 
+const NO_3D_AR = 'العرض ثلاثي الأبعاد غير متاح في هذا المتصفح، وبقية الفحص كما هي.';
+/** True when this browser can give a WebGL 2 context (three.js needs it). The test context is released at once. */
+function webgl2Available() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch { return false; }
+}
+/** Show or leave out the 3D view, its view buttons, its legend and the 3D model downloads. */
+function show3d(on) {
+  for (const el of [$('#viewer'), $('.viewer-wrap .viewer-bar'), $('.viewer-wrap .legend'), $('#dlPly'), $('#dlGlb')]) if (el) el.style.display = on ? '' : 'none';
+}
+
 async function renderReview() {
   queueMicrotask(mountReferenceBox);
   queueMicrotask(mountScanBox);
@@ -1154,31 +1169,50 @@ async function renderReview() {
   const r = state.result, m = state.metrics, sev = shownSeverity(state), s = state.scale;
   const scanOn = scanShown(), sm = scanOn ? scanMetrics(state.scanMeasure) : null;
 
-  // 3D.
-  if (!state.viewer) {
-    const { PotholeViewer } = await timed('viewer_init', () => import('./viewer3d.js'));
-    state.viewer = new PotholeViewer($('#viewer'));
-  }
+  // 3D. Needs WebGL 2 (three.js). A browser without it (seen on Firefox with WebGL off or blocked: three.js throws
+  // "Error creating WebGL context") used to end the whole analysis here. Now the 3D view is left out and the review
+  // goes on: the 3D view is a display only, and no value on the review step comes from it.
   const vm = viewModel(r, s);
-  // On screen, on this device only: the photo with any hand-marked blur areas. The overlay and
-  // the 3D texture are redrawn with the fully blurred copy in prepareSend(), before any export.
   const shown = blurredNow();
-  const legend = await timed('mesh_hologram', async () => state.viewer.show(vm, shown));
-  Object.assign(state.timings, prefixed('viewer_', state.viewer.timings));
-  state.viewer.onFallback = () => {
-    syncViewButtons('depth');
-    $('#viewerNote').textContent = 'الجهاز أبطأ من العرض المضيء، فعُرض المجسّم العادي. يمكنك تجربة العرض المضيء من الزر.';
+  let legend = null;
+  if (!state.viewer && !state.no3d && !webgl2Available()) state.no3d = true;
+  if (!state.no3d) {
+    try {
+      if (!state.viewer) {
+        const { PotholeViewer } = await timed('viewer_init', () => import('./viewer3d.js'));
+        state.viewer = new PotholeViewer($('#viewer'));
+      }
+      // On screen, on this device only: the photo with any hand-marked blur areas. The overlay and
+      // the 3D texture are redrawn with the fully blurred copy in prepareSend(), before any export.
+      legend = await timed('mesh_hologram', async () => state.viewer.show(vm, shown));
+    } catch (e) {
+      console.warn('Rased: 3D view unavailable, review continues without it', e);
+      state.viewer = null; state.no3d = true; legend = null;
+    }
+  }
+  show3d(!!legend);
+  if (!legend) {
+    $('#viewerNote').textContent = NO_3D_AR;
     $('#viewerNote').hidden = false;
-  };
-  $('#viewerNote').hidden = true;
-  syncViewButtons(state.viewer.mode);
-  $('#legendMax').textContent = legend.hasScale ? `${fmt(legend.maxDepth)} سم` : 'الأعمق';
-  $('#legendNote').textContent = isVoid() ? 'شكل توضيحي: عمق التجويف مخفي تحت السطح، فلا مقياس'
-    : depthHidden() ? 'شكل توضيحي: لا يُقاس العمق من صورة، فلا مقياس'
-    : state.metrics?.max_depth_cm?.lowerBound ? 'شكل توضيحي: قاع الحفرة غير ظاهر، فلا مقياس للعمق'
-    : r.weakSignal ? 'شكل توضيحي بلا مقياس'
-    : legend.contours ? `خطوط العمق كل 1 سم على القيمة الوسطى · الارتفاع مضخّم ×${legend.exaggeration}`
-      : `الارتفاع مضخّم ×${legend.exaggeration}`;
+  } else {
+    Object.assign(state.timings, prefixed('viewer_', state.viewer.timings));
+    state.viewer.onFallback = () => {
+      syncViewButtons('depth');
+      $('#viewerNote').textContent = 'الجهاز أبطأ من العرض المضيء، فعُرض المجسّم العادي. يمكنك تجربة العرض المضيء من الزر.';
+      $('#viewerNote').hidden = false;
+    };
+    $('#viewerNote').hidden = true;
+    syncViewButtons(state.viewer.mode);
+  }
+  if (legend) {
+    $('#legendMax').textContent = legend.hasScale ? `${fmt(legend.maxDepth)} سم` : 'الأعمق';
+    $('#legendNote').textContent = isVoid() ? 'شكل توضيحي: عمق التجويف مخفي تحت السطح، فلا مقياس'
+      : depthHidden() ? 'شكل توضيحي: لا يُقاس العمق من صورة، فلا مقياس'
+      : state.metrics?.max_depth_cm?.lowerBound ? 'شكل توضيحي: قاع الحفرة غير ظاهر، فلا مقياس للعمق'
+      : r.weakSignal ? 'شكل توضيحي بلا مقياس'
+      : legend.contours ? `خطوط العمق كل 1 سم على القيمة الوسطى · الارتفاع مضخّم ×${legend.exaggeration}`
+        : `الارتفاع مضخّم ×${legend.exaggeration}`;
+  }
 
   const tPanel = now();
   // Panel.
@@ -1510,16 +1544,17 @@ async function showPublicCopy() {
 
 // ---------------------------------------------------------------- send
 async function prepareSend() {
-  if (!state.result || !state.viewer) return;
+  if (!state.result) return;
   setStep('send');
   $('#cardSlot').replaceChildren();
   $('#cardStatus').textContent = 'تجهيز بطاقة التقرير وطمس الوجوه واللوحات…';
   // Everything that can leave the device from here on (card, overlay PNG, PLY/GLB, share)
   // uses the blurred copy: detect faces and plates now, then redraw overlay and 3D texture.
   const pub = await timed('privacy_wait', () => showPublicCopy());
-  const snap = state.viewer.snapshot();
-  const shot = document.createElement('canvas');
-  shot.width = snap.width; shot.height = snap.height; shot.getContext('2d').drawImage(snap, 0, 0);
+  // Without a 3D view (no WebGL) the card keeps the photo half only (renderCard draws the 3D half only when given one).
+  const snap = state.viewer?.snapshot();
+  const shot = snap ? document.createElement('canvas') : null;
+  if (shot) { shot.width = snap.width; shot.height = snap.height; shot.getContext('2d').drawImage(snap, 0, 0); }
   const card = await renderCard({ ...reportState(), photo: pub }, shot);
   state.cardBlob = await new Promise((r) => card.toBlob(r, 'image/png'));
   if (state.cardUrl) URL.revokeObjectURL(state.cardUrl);

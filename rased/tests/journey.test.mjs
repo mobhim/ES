@@ -9,11 +9,11 @@ const ES = new URL('../../', import.meta.url);
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, ES), 'utf8'));
 const IM = read('data/real/impact-coverage-940.json'), FC = read('rased/data/field-check.json'), CT = read('data/real/closure-time-940.json');
 
-test('five steps in order, each with today\'s status and who decides; the supervisor is never «منفّذ»', () => {
+test('five steps in order, each with today\'s status and who decides; the supervisor is never «يعمل الآن»', () => {
   assert.deepEqual(JOURNEY.map((j) => j.t), ['التنبؤ', 'المفتش', 'راصد', 'التقرير', 'المشرف']);
   assert.deepEqual(JOURNEY.map((j) => j.st), [['done'], ['manual'], ['done', 'trial'], ['done'], ['manual', 'next']]);
-  assert.deepEqual(Object.values(JOURNEY_STATE).map((x) => x[1]), ['منفّذ', 'يدوي اليوم', 'تجريبي', 'المرحلة القادمة']);
-  assert.ok(!JOURNEY[4].st.includes('done'), 'no supervisor screen exists (Phase 0 audit): never «منفّذ»');
+  assert.deepEqual(Object.values(JOURNEY_STATE).map((x) => x[1]), ['يعمل الآن', 'بقرار بشري', 'نسخة أولى', 'المرحلة القادمة']);
+  assert.ok(!JOURNEY[4].st.includes('done'), 'no supervisor screen exists (Phase 0 audit): never «يعمل الآن»');
   assert.match(JOURNEY[2].d, /مسح ثلاثي الأبعاد من الجوال/);
   assert.match(JOURNEY[3].d, /من أدوات القياس فقط، ويعتمدها المفتش/);
   for (const j of JOURNEY) assert.match(j.who, /آلي|بشري/, 'automatic suggestion and human decision are told apart');
