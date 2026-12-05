@@ -832,7 +832,12 @@ export const SOURCES = [
   ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];
 
-export const PITCH_AR = 'من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (نسخة أولى)، مع سجل تدقيق لخطوات راصد.';
+/** Licence line for the Rased example photos (CC BY 4.0 attribution; owner, 2026-12-05). */
+export const VPP_SOURCE_HTML = 'صور الأمثلة في راصد من مجموعة VPP (AlElaiwi وآخرون، جامعة الملك فيصل)، '
+  + '<a class="more" href="https://doi.org/10.17632/bb7b8vtwry.5" target="_blank" rel="noopener">doi:10.17632/bb7b8vtwry.5</a>، رخصة '
+  + '<a class="more" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
+
+export const PITCH_AR ='من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود أولويات الصيانة من بلاغات 940 المتكررة، ويوثّق راصد الحفرة بصورة الجوال مع اقتراح آلي يؤكده المفتش، ويقيس العمق بمسح ثلاثي الأبعاد (نسخة أولى)، مع سجل تدقيق لخطوات راصد.';
 /**
  * «من التنبؤ إلى صيانة مبنية على الأدلة» (prompt 3): five steps, each with what it does today, its status chip (existing
  * chip styles) and who decides: an automatic suggestion is never shown as a human decision. Status as verified in the
@@ -934,6 +939,7 @@ function about() {
     <div class="tw"><table><thead><tr><th>النوع</th><th>الجهة</th><th>الوضع</th></tr></thead><tbody>${q.missing.map(([a, b, c]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>`);
   const sources = mk('shSources', `<h2>المصادر</h2><p class="sub">كل مصدر في المنصة، والجهة، والفترة، وأين يظهر.</p>
     <div class="tw"><table><thead><tr><th>البيانات</th><th>الجهة والمصدر</th><th>الفترة</th><th>أين تظهر</th></tr></thead><tbody>${SOURCES.map(([a, b, c, d]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div>
+    <p class="am-cite" id="shVppSource">${VPP_SOURCE_HTML}</p>
     <p class="am-cite"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>`);
   // the partnership path replaces the older «كيف تعمل المنظومة» diagram
   if (flowSec) { flowSec.id = 'shPartnership'; flowSec.classList.add('sh-about'); flowSec.innerHTML = partnershipHtml(); }

@@ -9,7 +9,7 @@ import { measurePothole, scaleFromReference, DEFAULT_FOCAL_FRACTION } from './ge
 import { classifyRange, SEVERITY_AR, TREATMENT } from './rules.js';
 import { loadCosts, estimateCost } from './cost.js';
 import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } from './scale.js';
-import { DEMOS, loadVppDemos, VPP_CREDIT, demoSource } from './demo.js';
+import { DEMOS, loadVppDemos, VPP_CREDIT, EXAMPLE_CAPTION_AR, demoSource } from './demo.js';
 import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor, reportTexts } from './report.js';
 import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
@@ -143,7 +143,9 @@ async function takePhoto(file, demo = null, sensor = null) {
         detail_ar: demo ? `صورة مثال منشورة · ${demoSource(demo).ar}` : 'صورة أُدخلت على هذا الجهاز' }],
     });
     $('#demoFlag').hidden = !demo;
-    if (demo) $('#demoFlagText').textContent = `عرض تجريبي · ${demoSource(demo).ar}`;
+    // Caption: «نموذج أولي» only (owner, 2026-12-05); the VPP credit is in «المصادر» (specs and «عن المنظومة»),
+    // on each tile's accessible name, on the report card and in the report JSON.
+    if (demo) $('#demoFlagText').textContent = demo.kind === 'vpp' ? EXAMPLE_CAPTION_AR : `عرض تجريبي · ${demoSource(demo).ar}`;
     renderQuality();
     state.reached = 'analyze';
     setTool('box');
@@ -1755,25 +1757,25 @@ function init() {
   for (const id of ['#camInput', '#fileInput']) {
     $(id).addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) takePhoto(f); });
   }
-  const demoButton = (d, text, w, h) => {
+  const demoButton = (d, text, w, h, credit = '') => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'demo';
     // Tiles show a 360 px thumbnail; the full photo is fetched only when the tile is opened.
     const img = document.createElement('img'); img.src = d.thumb || d.src; img.alt = ''; img.loading = 'lazy'; img.width = w; img.height = h;
     const span = document.createElement('span'); span.textContent = text;
     b.append(img, span);
-    b.setAttribute('aria-label', `افتح الصورة التجريبية: ${text}`);
+    b.setAttribute('aria-label', `افتح الصورة التجريبية: ${text}${credit ? ` ${credit}` : ''}`);
+    if (credit) img.alt = `${text} ${credit}`;
     b.addEventListener('click', () => takeDemo(d));
     return b;
   };
   // The only examples: VPP (Balady photos, KFU, CC BY 4.0). Tiles appear once the small manifest has
-  // loaded; thumbnails load lazily and each tile carries its credit link (next to the button, never inside it).
+  // loaded; thumbnails load lazily. No visible credit label under a tile (owner, 2026-12-05): the box's line
+  // above the tiles links the dataset, each tile's accessible name and alt text name VPP, and «المصادر» has the full line.
   loadVppDemos().then((list) => {
     if (!list.length) return;
     $('#vppDemos').replaceChildren(...list.map((d) => {
       const item = document.createElement('div'); item.className = 'demo-item';
-      const a = document.createElement('a'); a.className = 'credit'; a.href = VPP_CREDIT.doi; a.rel = 'noopener noreferrer';
-      a.textContent = VPP_CREDIT.short;
-      item.append(demoButton(d, d.title, d.thumbSize?.w || d.size.w, d.thumbSize?.h || d.size.h), a);
+      item.append(demoButton(d, d.title, d.thumbSize?.w || d.size.w, d.thumbSize?.h || d.size.h, VPP_CREDIT.aria));
       return item;
     }));
     $('#vppDemoBox').hidden = false;
