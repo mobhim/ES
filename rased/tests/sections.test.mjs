@@ -62,7 +62,7 @@ test('no overclaims in the page, the tour or the summary', () => {
 
 test('home: three cards titled by the track, each a real number; a three-step guide to existing pages', () => {
   const cards = govCards(MODEL.open_data);
-  assert.deepEqual(cards.map((c) => c.title), ['توجيه الموارد بالبيانات', 'تصنيف وتوجيه آلي', 'قرار مبني على الدليل']);
+  assert.deepEqual(cards.map((c) => c.title), ['توجيه الموارد بالبيانات', 'تصنيف آلي، وتوجيه بقرار بشري', 'قرار مبني على الدليل']);
   assert.equal(cards[0].n, '120,947'); assert.match(cards[0].unit, /30,748/);
   assert.equal(cards[1].n, '1'); assert.doesNotMatch(cards[1].t, /دون زيارة فرز|يصنّف راصد نوع الضرر/); assert.match(cards[1].t, /يحدّد المفتّش نوع الضرر/);
   assert.deepEqual(cards.map((c) => c.tag), ['real', 'analysis', 'analysis'], 'one claim tag per card');

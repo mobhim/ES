@@ -79,7 +79,7 @@ export function govCards(o) {
   return [
     { k: 'resources', tag: 'real', title: 'توجيه الموارد بالبيانات', n: fmt(all), unit: `بلاغ (${fmt(road)} طرق)`,
       t: 'أولويات الصيانة حيًا حيًا من بلاغات 940 الحقيقية، لتذهب الفرق حيث يتكرر الضرر.' },
-    { k: 'triage', tag: 'analysis', title: 'تصنيف وتوجيه آلي', n: '1', unit: 'صورة جوال لكل حالة',
+    { k: 'triage', tag: 'analysis', title: 'تصنيف آلي، وتوجيه بقرار بشري', n: '1', unit: 'صورة جوال لكل حالة',
       t: 'صورة الجوال توثّق الحالة ويقترح الكاشف موضع الحفرة، ويحدّد المفتّش نوع الضرر والخطورة المعتمدة؛ العمق من مسح ثلاثي الأبعاد فقط.' },
     { k: 'evidence', tag: 'analysis', title: 'قرار مبني على الدليل', n: fmt(exc), unit: 'بلاغ حفريات مباشر في 2026',
       t: 'التوصية: لا يُغلق تصريح الحفر إلا بعد فحص سطح الطريق بعد الردم، مع سجل تدقيق لكل حالة.' },
@@ -748,7 +748,7 @@ export function fairnessHtml(f) {
  * published data files; what waits for data names the data and the party that holds it. Contractor evaluation waits
  * for the Amanah's maintenance records: no contractor name or figure is ever filled in before they arrive.
  */
-export const PROMISE_STATE_AR = { done: 'يعمل الآن', partial: 'منفَّذ جزئيًا', waiting: 'بانتظار البيانات' };
+export const PROMISE_STATE_AR = { done: 'يعمل الآن', partial: 'يعمل جزئيًا', waiting: 'بانتظار البيانات' };
 export function promisesRows(db, fc, ca, al, ind = null) {
   const pc = (x) => `${Math.round(x * 100)}%`;
   const lt = fc.classes.lighting, sw = fc.classes.sidewalk, rb = al.rule_backtest;
@@ -785,7 +785,7 @@ export function promisesHtml(db, fc, ca, al, ind = null) {
   const rows = promisesRows(db, fc, ca, al, ind);
   const n = (s) => rows.filter((r) => r.state === s).length;
   return `<h2>وعدنا، نفّذنا، ننتظر بيانات</h2>
-    <p class="sub">كل التزام في نص المشاركة مقابل ما يعمل اليوم: ${n('done')} يعمل الآن، و${n('partial')} منفَّذ جزئيًا، و${n('waiting')} بانتظار البيانات. ما ينتظر بيانات مكتوب معه نوعها والجهة التي تملكها.</p>
+    <p class="sub">كل التزام في نص المشاركة مقابل ما يعمل اليوم: ${n('done')} يعمل الآن، و${n('partial')} يعمل جزئيًا، و${n('waiting')} بانتظار البيانات. ما ينتظر بيانات مكتوب معه نوعها والجهة التي تملكها.</p>
     <div class="tw"><table id="shPromiseTable"><thead><tr><th>الالتزام في نص المشاركة</th><th>الحالة</th><th>ما يعمل اليوم</th><th>ما ينتظره ومن أين</th></tr></thead><tbody>${rows.map((r) =>
       `<tr data-state="${r.state}"><td><b style="font-weight:500">${esc(r.promise)}</b></td><td><span class="sh-st s-${r.state}">${PROMISE_STATE_AR[r.state]}</span></td><td>${esc(r.today)}</td><td>${esc(r.waits)}</td></tr>`).join('')}</tbody></table></div>`;
 }

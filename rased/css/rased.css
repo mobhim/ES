@@ -314,6 +314,16 @@
 #v-rased .toplinks{display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: flex-end;}
 @media (max-width: 520px){#v-rased .top{flex-wrap: wrap;}
 #v-rased .toplinks{flex-basis: 100%; justify-content: flex-start; gap: var(--s3);}}
+/* Rased sub-tabs (owner, 2026-12-05): one row that scrolls sideways instead of wrapping, 44px tap targets, and the
+   current tab drawn in the inverted pair of the palette (dark on light in the light theme). Order, labels and links
+   unchanged. Above 520px the first tab's auto margin keeps the row at the inline end, and unlike justify-content it
+   never pushes tabs out of reach when the row is wider than the screen. */
+#v-rased nav.rsub{flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: var(--s1); padding-block: 2px; scrollbar-width: thin; overscroll-behavior-x: contain;}
+#v-rased nav.rsub .toplink{display: inline-flex; align-items: center; flex: 0 0 auto; min-height: 44px; padding: 0 var(--s2); border-radius: var(--r); text-decoration: none;}
+#v-rased nav.rsub .toplink:hover{color: var(--text);}
+#v-rased nav.rsub .toplink:focus-visible{outline: 2px solid var(--text); outline-offset: -2px;}
+#v-rased nav.rsub .toplink[aria-current="page"]{background: var(--sh-text); color: var(--sh-bg); font-weight: 600;}
+@media (min-width: 521px){#v-rased nav.rsub{justify-content: flex-start;} #v-rased nav.rsub .toplink:first-child{margin-inline-start: auto;}}
 #v-rased .rview{max-width: 1120px; margin: 0 auto; padding: var(--s4) var(--s2) var(--s5);}
 #v-rased .rview:focus-within .h2{outline: none;}
 #v-rased .demo-note{display: inline-block; font-size: 13px; color: var(--bg); background: var(--beige); padding: 2px var(--s1); border-radius: var(--r);}
