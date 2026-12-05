@@ -23,8 +23,12 @@ export const DEMOS = [
  * set without drawing. No phone tilt was recorded, so the scale uses the marker-free assumptions
  * and the ranges are wider. demo/vpp/manifest.json carries the SHA-256 of every file.
  */
+/** The caption above an example photo (owner, 2026-12-05). */
+export const EXAMPLE_CAPTION_AR = 'نموذج أولي';
+
 export const VPP_CREDIT = {
-  short: 'VPP · CC BY 4.0',
+  // the tile's accessible name (screen readers); the tiles carry no visible credit label (owner, 2026-12-05)
+  aria: 'من مجموعة VPP (AlElaiwi وآخرون، جامعة الملك فيصل)، رخصة CC BY 4.0',
   text: 'المصدر: مجموعة بيانات التلوث البصري في الطرق العامة السعودية (AlElaiwi وآخرون، جامعة الملك فيصل)، Mendeley Data، رخصة CC BY 4.0',
   doi: 'https://doi.org/10.17632/bb7b8vtwry.5',
 };

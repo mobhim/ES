@@ -28,7 +28,7 @@ test('no X post, hashtag credit or removed photo is referenced by the site', () 
   assert.ok(!('ALAHSA_DEMOS' in demo) && !('ALAHSA_CREDIT' in demo) && !('loadLocalDemos' in demo));
 });
 
-test('credits kept: VPP on every tile and in «المواصفات»; CPRID with DNIT provenance', () => {
+test('credits kept: VPP on every tile (accessible name) and in «المواصفات»; CPRID with DNIT provenance', () => {
   assert.match(demo.VPP_CREDIT.doi, /10\.17632\/bb7b8vtwry\.5/);
   assert.match(demo.DEMO_ATTRIBUTION.licence, /CC BY 4\.0/);
   assert.match(demo.DEMO_ATTRIBUTION.source, /DNIT/);
@@ -37,4 +37,18 @@ test('credits kept: VPP on every tile and in «المواصفات»; CPRID with 
   assert.match(view, /doi:10\.17632\/t576ydh9v8\.4[\s\S]*DNIT/);
   assert.equal(demo.demoSource({ kind: 'vpp' }).id, 'vpp_v5_cc_by_4.0');
   assert.match(demo.demoSource({ kind: 'cprid' }).ar, /DNIT/);
+});
+test("example caption is «نموذج أولي»; no visible VPP label on a tile; the licence line in both «المصادر» (owner, 2026-12-05)", async () => {
+  assert.equal(demo.EXAMPLE_CAPTION_AR, "نموذج أولي");
+  assert.ok(!("short" in demo.VPP_CREDIT), "no tile label text");
+  assert.match(demo.VPP_CREDIT.aria, /VPP[\s\S]*CC BY 4\.0/);
+  const app = readFileSync(new URL("rased/js/app.js", ES), "utf8");
+  assert.doesNotMatch(app, /className = .credit./, "no credit link built under a tile");
+  assert.match(app, /EXAMPLE_CAPTION_AR/);
+  const view = readFileSync(new URL("rased/view.html", ES), "utf8");
+  assert.match(view, /<li>صور الأمثلة في راصد من [^<]*AlElaiwi[\s\S]*?doi:10\.17632\/bb7b8vtwry\.5[\s\S]*?CC BY 4\.0/);
+  const { VPP_SOURCE_HTML } = await import("../js/real-page.js");
+  const plain = VPP_SOURCE_HTML.replace(/<[^>]+>/g, "");
+  assert.equal(plain, "صور الأمثلة في راصد من مجموعة VPP (AlElaiwi وآخرون، جامعة الملك فيصل)، doi:10.17632/bb7b8vtwry.5، رخصة CC BY 4.0");
+  assert.match(VPP_SOURCE_HTML, /href="https:\/\/doi\.org\/10\.17632\/bb7b8vtwry\.5"/);
 });
