@@ -466,3 +466,14 @@
 .rv-privacy { margin: 10px 0 14px; border: 1px solid var(--line, #CDBB9B); border-radius: 8px; padding: 8px 12px; font-size: 14px; line-height: 1.7; }
 .rv-privacy summary { cursor: pointer; font-weight: 600; min-block-size: 32px; display: flex; align-items: center; }
 .rv-privacy ul { margin: 6px 0; padding-inline-start: 18px; }
+
+/* reader path (owner, 2026-12-05): the two capture-step folds (heading inside the summary, clear open/closed mark, no animation) and the story-path link */
+#v-rased .rv-fold{margin: var(--s5) 0 0;}
+#v-rased .rv-fold > summary{cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; min-block-size: 44px;}
+#v-rased .rv-fold > summary::-webkit-details-marker{display: none;}
+#v-rased .rv-fold > summary::before{content: ""; flex: 0 0 auto; width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid currentColor;}
+#v-rased .rv-fold[open] > summary::before{border-top: 7px solid currentColor; border-bottom: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;}
+#v-rased .rv-fold > summary > .h3{margin: 0;}
+#v-rased .rv-fold > summary:focus-visible, #v-rased .rv-next a:focus-visible{outline: 2px solid var(--beige); outline-offset: 2px;}
+#v-rased .rv-fold > :not(summary):first-of-type{margin-top: var(--s1);}
+#v-rased .rv-next{max-width: 760px; margin: var(--s4) auto 0; padding: 0 var(--s2);}

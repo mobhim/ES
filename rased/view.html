@@ -75,19 +75,22 @@
   </div>
   <p class="error" id="capErr" role="alert" hidden></p>
 
-  <h2 class="h3">قبل التصوير</h2>
+  <!-- reader path (owner, 2026-12-05): «قبل التصوير» folded (closed); the example gallery folded but open -->
+  <details class="rv-fold" id="beforeFold"><summary><h2 class="h3">قبل التصوير</h2></summary>
   <ul class="guide">
     <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg><span>صوّر من الأعلى قدر ما تستطيع، والحفرة في وسط الصورة.</span></li>
     <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a2 2 0 1 0 0 .1M9 21l1-7-2-3 4-3 4 3-2 3 1 7"/></svg><span>قف عند حافة الحفرة ووجّه الجوال للأسفل نحو 45°؛ القياس بالمسح ثلاثي الأبعاد.</span></li>
     <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 3-6.500 6-11z"/></svg><span>تجنّب الظل القوي والماء داخل الحفرة.</span></li>
   </ul>
+  </details>
 
-  <h2 class="h3">جرّب بلا تصوير</h2>
+  <details class="rv-fold" id="demoFold" open><summary><h2 class="h3">جرّب بلا تصوير</h2></summary>
   <div id="vppDemoBox" hidden>
     <p class="muted">من بلاغات تطبيق بلدي في المملكة: <a class="credit" href="https://doi.org/10.17632/bb7b8vtwry.5" rel="noopener noreferrer">مجموعة VPP المفتوحة (CC BY 4.0)</a>؛ مربع الحفرة من وسوم المجموعة.</p>
     <div class="demos local" id="vppDemos"></div>
   </div>
   <div class="demos" id="demos" hidden></div>
+  </details>
 </section>
 
 <section class="step" id="s-analyze" aria-labelledby="h-analyze" hidden>
@@ -515,6 +518,8 @@
   </div>
   </details>
 </section>
+
+<p class="rv-next"><a class="btn primary sh-nextpage" href="#causes">التالي: لماذا تتكرر؟</a></p>
 
 <footer class="foot">
   <p>راصد الحفر وحدة من منصة صاهود. نموذج أولي لهاكاثون أحسائي ثون، ببيانات حقيقية فقط؛ صور الأمثلة منشورة وموسومة بمصدرها.</p>
