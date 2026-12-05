@@ -202,3 +202,52 @@
 .sh-distinct { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line, #E4DAC6); border-radius: 10px; }
 .sh-distinct p { margin: 0 0 4px; font-weight: 600; }
 @media (max-width: 900px) { .sh-jsteps { grid-template-columns: 1fr; } }
+
+/* ---------- Phase B for the judges (owner, 2026-12-05): refine, no redesign, nothing removed ---------- */
+/* B3: «عن المنظومة» in four groups; groups 2 and 3 are titled wrappers (their sections keep their own titles and tags) */
+.sh-grp { margin-top: 28px; }
+.sh-grp-h { font-size: var(--sh-h2-size, 22px); font-weight: 600; line-height: var(--sh-h2-lh, 1.4); margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line, #E4DAC6); }
+.sh-grp > .sec + .sec { margin-top: 16px; }
+#shData { margin-top: 28px; }
+/* B4: one small legend of the claim tags at the top of «عن المنظومة» */
+.sh-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 14px; font-size: 12.5px; color: var(--ink-2, #5B5141); }
+.sh-legend .sh-claim { margin-inline-start: 0; }
+/* B5: neighbourhood links inside tables: a larger invisible tap area (about 40px tall, WCAG 2.2 target >= 24px), same layout */
+td :is(a[data-pc-hood], button.sh-link[data-hood]) { position: relative; }
+td :is(a[data-pc-hood], button.sh-link[data-hood])::after { content: ""; position: absolute; inset: -10px -6px; }
+/* B6: a table wider than its box shows a soft shadow at the side that can still scroll (backgrounds only, no layout change) */
+.tw {
+  background:
+    linear-gradient(to right, var(--surface, #F1E8D7) 30%, transparent) left center / 36px 100% no-repeat,
+    linear-gradient(to left, var(--surface, #F1E8D7) 30%, transparent) right center / 36px 100% no-repeat,
+    radial-gradient(farthest-side at 0 50%, rgba(42, 31, 23, .22), transparent) left center / 12px 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, rgba(42, 31, 23, .22), transparent) right center / 12px 100% no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+[data-theme=dark] .tw {
+  background:
+    linear-gradient(to right, var(--surface, #35281E) 30%, transparent) left center / 36px 100% no-repeat,
+    linear-gradient(to left, var(--surface, #35281E) 30%, transparent) right center / 36px 100% no-repeat,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, .55), transparent) left center / 12px 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, .55), transparent) right center / 12px 100% no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+/* B2: early alerts on phones: each row of the five shown (and of the folded ones once opened) is drawn as a card with
+   every field in full: neighbourhood · municipality · level, «لماذا», «السبب المحتمل» with its confidence, the action
+   and «أرسل مفتشًا براصد» (44px). Same rows, same order, no clamp, no hidden text; the desktop keeps the table. */
+@media (max-width: 768px) {
+  #shAlerts .tw:has(> #shAlertTable), #shAlerts .tw:has(> #shAlertRest) { overflow-x: visible; margin-inline: 0; padding-inline: 0; background: none; }
+  #shAlerts :is(#shAlertTable, #shAlertRest), #shAlerts :is(#shAlertTable, #shAlertRest) > tbody { display: block; width: 100%; min-width: 0; }
+  #shAlerts #shAlertTable > thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; margin: 0 0 12px; padding: 14px; border: 1px solid var(--line, #E4DAC6); border-radius: 12px; background: var(--surface, #F1E8D7); }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td { display: block; height: auto; min-width: 0; padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td:nth-child(1) { grid-column: 2; grid-row: 1; align-self: start; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td:nth-child(2) { grid-column: 1; grid-row: 1; font-weight: 600; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td:nth-child(n+3) { grid-column: 1 / -1; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td:nth-child(2) a[data-pc-hood] { display: inline-flex; align-items: center; min-height: 44px; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td:nth-child(2) a[data-pc-hood]::after { content: none; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td:nth-child(4)::before { content: "السبب المحتمل: "; font-weight: 600; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td ul.sh-why { font-size: 13.5px; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) td:nth-child(5) .sh-ev { margin-top: 10px; }
+  #shAlerts :is(#shAlertTable, #shAlertRest) a[data-dispatch] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--sh-text, #2A1F17); color: var(--sh-bg, #E4D5BA); font-size: 14px; font-weight: 600; text-decoration: none; }
+}

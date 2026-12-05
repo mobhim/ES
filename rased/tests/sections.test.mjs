@@ -46,7 +46,8 @@ test('the track message: hero, about, tour, summary, meta description', () => {
   assert.equal(desc, `${MESSAGE}.`);
   // one identical tagline everywhere (owner, 2026-12-04)
   assert.equal(MESSAGE, 'صاهود: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل');
-  assert.ok(html.includes(`<b>صاهود</b>: ${MESSAGE.slice('صاهود: '.length)}</p>`), 'hero');
+  // the hero holds the same words; a no-break space keeps «—» off the start of a line (owner, 2026-12-05, B7)
+  assert.ok(html.includes(`<b>صاهود</b>: ${MESSAGE.slice('صاهود: '.length).replace(' — ', '&nbsp;— ')}</p>`), 'hero');
   assert.ok(html.includes('<h2>صاهود: أولويات صيانة الطرق مبنية على البيانات</h2>') && html.includes('<p>من البلاغ إلى الإصلاح الصحيح بخطوات أقل: يرتّب صاهود'), 'about');
   assert.ok(html.includes(`['overview','#hero','الفكرة','${MESSAGE}.']`), 'tour');
   assert.ok(summary.includes(MESSAGE), 'summary.html');
