@@ -59,6 +59,86 @@ function css() {
   });
 }
 
+// ---------------------------------------------------------------- reader path (owner, 2026-12-05)
+// Each page answers one question: the core stays visible, supporting detail folds under a native <details> (closed
+// unless `open`) with a specific summary. Folding never removes anything: the nodes are moved inside, unchanged.
+/** Fold `nodes` under one <details>, put where the first node was. `summary`: text, or a heading element moved in. */
+function fold(nodes, summary, { id = '', open = false } = {}) {
+  const list = nodes.filter(Boolean); if (!list.length) return null;
+  const d = document.createElement('details'); d.className = 'sh-more sh-fold'; if (id) d.id = id; d.open = open;
+  const s = document.createElement('summary');
+  if (typeof summary === 'string') s.textContent = summary; else s.append(summary);
+  list[0].before(d); d.append(s, ...list);
+  return d;
+}
+/** «في هذه الصفحة»: compact links to each page's main sections, under its «المشكلة» box. */
+export const STRIPS = {
+  overview: [['shGov', 'أبرز الأرقام'], ['shAlerts', 'التنبيهات المبكرة'], ['shDashboard', 'لوحة المسؤول'], ['shQSec', 'حسب الربع']],
+  causes: [['shTypes', 'أنواع البلاغات'], ['excSec', 'الحفريات'], ['shPatterns', 'الأنماط المتكررة'], ['shClimate', 'المناخ'], ['shCauseTable', 'السبب المحتمل']],
+  about: [['shToday', 'ماذا يعمل اليوم'], ['shDistinct', 'ما يميّز صاهود'], ['shGrpEvidence', 'الأدلة'], ['shGrpTrial', 'التجربة'], ['shData', 'البيانات والحوكمة']],
+};
+export function stripHtml(view) {
+  return `<span class="sh-strip-h">في هذه الصفحة</span>${STRIPS[view].map(([id, ar]) => `<a href="#${view}" data-sh-sec="${id}">${ar}</a>`).join('')}`;
+}
+/** The story path: one «التالي» link at the end of each page (Rased has its own, in rased/view.html). */
+export const NEXT = { overview: ['#map', 'التالي: خريطة المخاطر'], map: ['#rased', 'التالي: راصد الحفر'], causes: ['#about', 'التالي: عن المنظومة'], about: ['#overview', 'العودة إلى النظرة العامة'] };
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** Go to a section: switch tab through the router if needed, wait until the section is rendered, then scroll to it and
+ *  move the focus to its title. Returns false when the section never appeared. */
+export async function goSection(view, id, timeout = 15000) {
+  if (location.hash.slice(1) !== view) location.hash = view;
+  const t0 = Date.now();
+  for (;;) {
+    const v = document.getElementById(`v-${view}`), el = document.getElementById(id);
+    if (v?.classList.contains('on') && el && v.contains(el) && el.getClientRects().length && !/جارٍ تحميل/.test(el.textContent)) {
+      await pause(60);
+      const top = document.querySelector('.top'), stick = top && /sticky|fixed/.test(getComputedStyle(top).position) ? top.getBoundingClientRect().height : 0;
+      scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - stick - 8), behavior: reducedMotion() ? 'auto' : 'smooth' });
+      const f = el.matches('h1, h2, h3') ? el : el.querySelector('h2, h3') || el;
+      if (!f.hasAttribute('tabindex')) f.setAttribute('tabindex', '-1');
+      f.focus({ preventScroll: true });
+      return true;
+    }
+    if (Date.now() - t0 > timeout) return false;
+    await pause(80);
+  }
+}
+function readerPath() {
+  for (const view of Object.keys(STRIPS)) {
+    const v = $(`#v-${view}`); if (!v || v.querySelector(':scope > .sh-strip')) continue;
+    const nav = document.createElement('nav'); nav.className = 'sh-strip'; nav.setAttribute('aria-label', 'في هذه الصفحة'); nav.innerHTML = stripHtml(view);
+    const box = v.querySelector(':scope > .sh-3q'); if (box) box.after(nav); else v.prepend(nav);
+  }
+  for (const [view, [href, ar]] of Object.entries(NEXT)) {
+    const v = $(`#v-${view}`); if (!v || v.querySelector(':scope > .sh-nextpage-row')) continue;
+    const p = document.createElement('p'); p.className = 'sh-nextpage-row';
+    p.innerHTML = `<a class="btn pri sh-nextpage" href="${href}">${ar}</a>`;
+    v.append(p);
+  }
+  if (window.__shReaderPath) return;
+  window.__shReaderPath = true;
+  const go = (a) => {
+    if (a.dataset.shSec) { goSection(a.getAttribute('href').slice(1), a.dataset.shSec); return true; }
+    // «التالي»: the router switches the tab and scrolls to the top; the focus goes to the new page's title
+    const to = a.getAttribute('href');
+    const t = $('#title');
+    if (t) { if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); setTimeout(() => t.focus({ preventScroll: true }), 400); }
+    if (location.hash === to) scrollTo(0, 0);
+    return false;
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-sh-sec], a.sh-nextpage'); if (!a) return;
+    if (go(a)) e.preventDefault();
+  });
+  // Space activates the strip and «التالي» links too (Enter already does)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || e.defaultPrevented) return;
+    const a = e.target.closest?.('a[data-sh-sec], a.sh-nextpage'); if (!a) return;
+    e.preventDefault(); a.click();
+  });
+}
+
 /** One small source line per page, at its foot. */
 function srcline(view, html) {
   const v = $(`#v-${view}`); if (!v) return;
@@ -134,11 +214,11 @@ function home() {
   const box = document.createElement('div');
   box.className = 'sh-home';
   box.innerHTML = `
-    <section class="sh-gov" aria-label="الحوكمة في ثلاثة أرقام">${govCards(O).map((c) => `
+    <section class="sh-gov" id="shGov" aria-label="الحوكمة في ثلاثة أرقام">${govCards(O).map((c) => `
       <div class="sh-card" data-k="${c.k}" data-claim-kind="${c.tag}"><h2>${c.title}</h2><p class="sh-num"><b>${c.n}</b><span>${c.unit}</span></p><p>${c.t}</p></div>`).join('')}</section>
-    <section class="sec sh-guide" aria-labelledby="shGuideH"><h2 id="shGuideH">كيف تستخدمه</h2>
+    <section class="sec sh-guide" aria-labelledby="shGuideH"><details class="sh-more sh-fold" id="shGuideFold"><summary><h2 id="shGuideH">كيف تستخدمه</h2></summary>
       <ol class="sh-stepper">${GUIDE.map(([t, s, href, label, sub], i) => `
-        <li><span class="sh-i">${i + 1}</span><b>${t}</b><span>${s}</span><a class="more" href="${href}"${sub ? ` data-sh-sub="${sub}"` : ''}>${label}</a></li>`).join('')}</ol></section>`;
+        <li><span class="sh-i">${i + 1}</span><b>${t}</b><span>${s}</span><a class="more" href="${href}"${sub ? ` data-sh-sub="${sub}"` : ''}>${label}</a></li>`).join('')}</ol></details></section>`;
   hero.after(box);
   box.addEventListener('click', (e) => {
     const a = e.target.closest('[data-sh-sub]');
@@ -229,10 +309,14 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
   const c = ind.classes[cls], light = fc.classes.lighting;
   const high = (al.counts.road?.high || 0) + (al.counts.lighting?.high || 0);
   const chips = Object.entries(ind.classes).map(([k, x]) => `<button type="button" class="chip" aria-pressed="${k === cls}" data-ind-class="${k}">${esc(x.class_ar)}</button>`).join('');
+  // reader path (owner, 2026-12-05): visible = the title and the existing ranking-accuracy line; everything else is in
+  // one fold «لوحة المسؤول: التوصيات وجولات الفحص والمؤشرات», unchanged (its own nested fold included)
   return `<h2>لوحة المسؤول</h2>
-    <p class="sub">أي الأحياء أولى في ${esc(fc.target_ar)}، وأين تذهب الفرق أولًا. التوصيات اقتراح يعتمده المسؤول.</p>
     <div class="sh-tally" id="shDashKpi">
-      <div><b>${pct(fc.backtest.published.precision_at_k)}</b>من الأحياء التي رتّبها صاهود ضمن أعلى 20% كانت فعلًا الأعلى بلاغات<span class="sh-dim">الطرق، في الاختبار؛ تطابق الترتيب ${fc.backtest.published.spearman.toFixed(2)}، بين ${fmt(fc.hoods)} حيًا</span></div>
+      <div><b>${pct(fc.backtest.published.precision_at_k)}</b>من الأحياء التي رتّبها صاهود ضمن أعلى 20% كانت فعلًا الأعلى بلاغات<span class="sh-dim">الطرق، في الاختبار؛ تطابق الترتيب ${fc.backtest.published.spearman.toFixed(2)}، بين ${fmt(fc.hoods)} حيًا</span></div></div>
+    <details class="sh-more sh-fold" id="shDashFold"><summary>لوحة المسؤول: التوصيات وجولات الفحص والمؤشرات</summary>
+    <p class="sub">أي الأحياء أولى في ${esc(fc.target_ar)}، وأين تذهب الفرق أولًا. التوصيات اقتراح يعتمده المسؤول.</p>
+    <div class="sh-tally" id="shDashKpiMore">
       <div><b>${pct(light.backtest.published.precision_at_k)}</b>دقة ترتيب أولوية الإنارة<span class="sh-dim">تطابق الترتيب ${light.backtest.published.spearman.toFixed(2)}، بين ${fmt(light.hoods)} حيًا. يرتّب الأحياء، ولا يتوقع عدد البلاغات بدقة (خطأ العدد نحو ${pct(fc.backtest.published.wape)} للطرق و${pct(light.backtest.published.wape)} للإنارة)</span></div>
       <div><b>${fmt(high)}</b>تنبيهًا بمستوى «عالٍ»<span class="sh-dim">من ${fmt(al.total)} تنبيهًا مبكرًا</span></div>
       <div><b>${v(ind.classes.roads.closure.median_days)}</b>أيام وسيط إغلاق بلاغ الطرق اليوم<span class="sh-dim">و${v(ind.classes.lighting.closure.median_days)} لبلاغ الإنارة (خط الأساس)</span></div></div>
@@ -266,7 +350,7 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
         <li>بعد نشر الربع التالي تُعاد المؤشرات نفسها بالسكربت نفسه للمجموعتين: مدة الإغلاق، التكرار بعد الإغلاق، أيام العودة، وعدد البلاغات مقابل نطاق التوقع المنشور مسبقًا.</li>
         <li>الحكم بفرق الفروق: (التجربة بعد − قبل) − (المقارنة بعد − قبل)، لأن المطر والنمو العام يحركان المجموعتين معًا.</li>
         <li>ربع واحد في حي واحد عيّنة صغيرة: تُنشر الأرقام بأعدادها، ولا تُعمَّم وفورات منها.</li>
-      </ol></details></details>`;
+      </ol></details></details></details>`;
 }
 
 /** «مؤشر تكرار البلاغ بعد الإغلاق» against each neighbourhood's own base rate (indicators-940.json); never repair verification. */
@@ -306,23 +390,40 @@ function overview() {
   done(arc);
   const leg = arc.parentElement.querySelector('.legend');
   if (leg) leg.innerHTML = `<span><i class="sh-k"></i>ربع منشور</span><span><i class="sh-k on"></i>آخر ربع منشور</span>${O.partial ? '<span><i class="sh-k partial"></i>منشور ناقصًا</span>' : ''}`;
-  // early alerts: one section on the overview, filled when its JSON arrives; removed if it cannot load
+  // reader path (owner, 2026-12-05): the quarterly chart folds under its own title, at the end of the page
+  const chartSec = arc.closest('.sec');
+  if (chartSec && !chartSec.querySelector(':scope > .sh-fold')) {
+    chartSec.id = 'shQSec';
+    fold([...chartSec.children], chartSec.querySelector('.head-row h2') || 'بلاغات الطرق والأرصفة حسب الربع', { id: 'shQChart' });
+  }
+  // early alerts: one section on the overview, filled when its JSON arrives; removed if it cannot load.
+  // Order (owner, 2026-12-05): hero → «المشكلة» → the three cards → alerts → manager's board → quarterly chart
   const v = $('#v-overview');
   if (v && !$('#shAlerts')) {
     const sec = document.createElement('div'); sec.className = 'sec sh-about'; sec.id = 'shAlerts';
     sec.innerHTML = '<p class="sub">جارٍ تحميل التنبيهات…</p>';
-    (arc.closest('.sec') || v.lastElementChild).after(sec);
+    ($('.sh-home') || chartSec || v.lastElementChild).after(sec);
     let doc = null, cls = 'all';
     const paint = () => { sec.innerHTML = alertsHtml(doc, cls, (a) => a.k); };
-    // the manager's dashboard above the alerts: needs the alerts, the indicators and the forecast; removed if any cannot load
+    // the manager's dashboard below the alerts: needs the alerts, the indicators and the forecast; removed if any cannot load
     const dash = document.createElement('div'); dash.className = 'sec sh-about'; dash.id = 'shDashboard';
     dash.innerHTML = '<p class="sub">جارٍ تحميل لوحة المسؤول…</p>';
-    sec.before(dash);
+    sec.after(dash);
+    if (chartSec) dash.after(chartSec);
     let ind = null, fcd = null, icls = 'roads';
-    const paintDash = () => { if (doc && ind && fcd) dash.innerHTML = dashboardHtml(doc, ind, fcd, icls); };
+    const paintDash = () => {
+      if (!(doc && ind && fcd)) return;
+      // a class switch repaints the board: its open folds stay open and the focus stays on the chosen chip
+      const opened = [...dash.querySelectorAll('details[id]')].filter((d) => d.open).map((d) => d.id);
+      dash.innerHTML = dashboardHtml(doc, ind, fcd, icls);
+      for (const id of opened) { const d = dash.querySelector(`#${id}`); if (d) d.open = true; }
+    };
     Promise.all([loadJSON(new URL('../../data/real/indicators-940.json', import.meta.url).href), loadJSON(new URL('../../data/real/forecast-940.json', import.meta.url).href)])
       .then(([a, b]) => { ind = a; fcd = b; paintDash(); }).catch(() => drop(dash));
-    dash.addEventListener('click', (e) => { const c = e.target.closest('[data-ind-class]'); if (c) { icls = c.dataset.indClass; paintDash(); } });
+    dash.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-ind-class]'); if (!c) return;
+      icls = c.dataset.indClass; paintDash(); dash.querySelector(`[data-ind-class="${icls}"]`)?.focus();
+    });
     loadJSON(new URL('../../data/real/alerts-940.json', import.meta.url).href).then((d) => { doc = d; paint(); paintDash(); }).catch(() => { drop(sec); drop(dash); });
     sec.addEventListener('click', (e) => {
       const c = e.target.closest('[data-alert-class]'); if (c) { cls = c.dataset.alertClass; paint(); return; }
@@ -533,13 +634,14 @@ export function patternsHtml(doc, linkOf = () => null, notValidatedAr = '') {
   return `<h2>الأنماط المتكررة</h2>
     <p class="sub">هل يتكرر ظهور الحي بين الأعلى بلاغات ربعًا بعد ربع؟ من يناير 2025 إلى يونيو 2026.</p>
     ${tally(['road'], false)}
+    <details class="sh-more sh-fold" id="shPatternFold"><summary>جدول الأحياء المزمنة وتفاصيل النمط</summary>
     <h3 class="am-h3">الأحياء المزمنة في بلاغات الطرق</h3>${table('road', P.road.top.slice(0, 10))}
     <details class="sh-more" id="shPatternMore"><summary>التفاصيل: بقية الأحياء، الاتجاهات، القاعدة، ونمط الإنارة</summary>
     ${tally(['road', 'lighting'], true)}
     ${P.road.top.length > 10 ? table('road', P.road.top.slice(10)) : ''}
     <p class="sh-dim">${esc(P.rule_ar)}</p>
     <p class="sh-dim">التكرار هنا تكرار بلاغات في الحي نفسه، لا إثبات أن الضرر نفسه عاد: البلاغات بلا إحداثيات. الأرصفة غير مشمولة لأن بياناتها ستة أشهر فقط.</p>
-    <details class="sh-more" id="shLightPattern"><summary>نمط متكرر في بلاغات الإنارة (وصفي، غير مثبت إشارةً)</summary>${notValidatedAr ? `<p class="sh-dim">${esc(notValidatedAr)}</p>` : ''}${table('lighting')}</details></details>`;
+    <details class="sh-more" id="shLightPattern"><summary>نمط متكرر في بلاغات الإنارة (وصفي، غير مثبت إشارةً)</summary>${notValidatedAr ? `<p class="sh-dim">${esc(notValidatedAr)}</p>` : ''}${table('lighting')}</details></details></details>`;
 }
 
 /** Climate against the reports, as measured: the findings in words (including where there is no relation), then the months. */
@@ -547,7 +649,7 @@ export function climateHtml(doc) {
   const c = doc.climate;
   return `<h2>المناخ والبلاغات</h2>
     <p class="sub" id="shClimateLead">${esc(c.findings_ar[0] || '')}</p>
-    <details class="sh-more"><summary>بقية النتائج والأرقام شهرًا شهرًا</summary>
+    <details class="sh-more sh-fold" id="shClimateMore"><summary>بقية النتائج والأرقام شهرًا شهرًا</summary>
       <p class="sh-dim">${esc(c.source_ar)}. ${esc(c.wet_rule_ar)}؛ الأشهر الماطرة في الفترة: ${c.wet_months.map(monthAr).join('، ')}.</p>
       <ul class="sh-plain" id="shClimateFindings">${c.findings_ar.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="tw"><table><thead><tr><th>الشهر</th><th>المطر (ملم)</th><th>أيام 43° فأكثر</th><th>بلاغات الطرق</th><th>بلاغات الإنارة</th><th>بلاغات تجمع المياه والسيول</th></tr></thead><tbody>${c.months.map((m) =>
@@ -562,6 +664,7 @@ export function causesHtml(doc, linkOf = () => null) {
   return `<h2>السبب المحتمل حسب الحي</h2>
     <p class="sub">سبب محتمل لكل حي بقواعد معلنة. ${esc(doc.disclaimer_ar)}</p>
     <div class="sh-tally">${keys.map((k) => `<div><b>${fmt(n(k))}</b>${esc(doc.cause_ar[k])}${med(k) ? `<span class="sh-dim">منها ${fmt(med(k))} بثقة متوسطة</span>` : ''}</div>`).join('')}</div>
+    <details class="sh-more sh-fold" id="shCauseFold"><summary>جدول الأحياء وسببها المحتمل ودليله</summary>
     <details class="sh-more" id="shCauseNotes"><summary>كيف تُقرأ الأرقام</summary><p class="sh-dim">عدد الأحياء حسب سببها المحتمل الأول، من ${fmt(doc.hoods)} حيًا فيها بلاغات طرق في النصف الأول من 2026. «غير معروف» يعني أن البيانات المفتوحة لا تكفي للترجيح. لا ثقة «عالية» من البيانات المفتوحة وحدها. ${esc(doc.rules.climate.note_ar)}</p></details>
     <div class="tw"><table><thead><tr><th>الحي</th><th>بلاغات الطرق</th><th>السبب المحتمل</th><th>الثقة</th><th>يلزم للتأكيد</th></tr></thead><tbody>${rows.map((h) => {
       const c = h.causes[0], k = linkOf(h);
@@ -571,7 +674,7 @@ export function causesHtml(doc, linkOf = () => null) {
     <details class="sh-more" id="shNeedsMore"><summary>أسباب لا تُقيَّم بعد: المواد وأداء المقاول</summary>
     <div class="tw"><table id="shNeedsRecords"><thead><tr><th>السبب</th><th>الوضع</th><th>الأداة وما تحتاجه</th></tr></thead><tbody>${doc.needs_records.map((x) =>
       `<tr><td><b style="font-weight:500">${esc(x.ar)}</b></td><td><span class="pc-conf c-wait">${esc(x.status_ar)}</span></td><td>${esc(x.tool_ar)}<span class="sh-ev">يلزم: ${x.needs.map(esc).join('، ')}.</span></td></tr>`).join('')}</tbody></table></div>
-    <p class="sh-dim">البطاقة الكاملة لكل حي (كل الأسباب المحتملة وأدلتها، للطرق والإنارة) في بطاقته على <a class="more" href="#map">خريطة المخاطر</a>. حدود القواعد إعداد سياسة يعتمده المهندس.</p></details>`;
+    <p class="sh-dim">البطاقة الكاملة لكل حي (كل الأسباب المحتملة وأدلتها، للطرق والإنارة) في بطاقته على <a class="more" href="#map">خريطة المخاطر</a>. حدود القواعد إعداد سياسة يعتمده المهندس.</p></details></details>`;
 }
 
 // ---------------------------------------------------------------- لماذا تتكرر؟ (root causes)
@@ -586,7 +689,9 @@ function causes() {
   const rows = rest ? [...top, ['أنواع أخرى', rest]] : top, mx = Math.max(...rows.map(([, n]) => n));
   $('#cBars').innerHTML = rows.map(([k, n]) => `<div class="fb sh-fb" style="--w:${(n / mx) * 100}%;--c:var(--sh-data-actual, var(--rail))"><span>${esc(k)}</span><i></i><b>${fmt(n)}</b></div>`).join('');
   done($('#cBars'));
-  const cols = $('#cBars')?.closest('.cols'); if (cols) cols.classList.add('sh-one');
+  const cols = $('#cBars')?.closest('.cols'); if (cols) { cols.classList.add('sh-one'); cols.id = 'shTypes'; }
+  // reader path (owner, 2026-12-05): heading + summary stay, the bars fold
+  if (!$('#shTypesFold')) fold([$('#cBars')], 'أعداد البلاغات حسب النوع', { id: 'shTypesFold' });
   const ex = $('#excSec');
   if (ex) {
     drop(ex.querySelector('.am-pick')); // the recommendation is the «الامتثال» card on the home screen
@@ -596,6 +701,8 @@ function causes() {
       const d = document.createElement('details'); d.className = 'sh-more'; d.id = 'shExcWhy';
       d.innerHTML = '<summary>ارتباط لا سببية: لماذا</summary>'; c.before(d); d.append(c);
     }
+    // reader path (owner, 2026-12-05): heading + summary stay, the tables (and the note above) fold
+    if (!$('#shExcFold')) fold([...ex.children].filter((x) => !x.matches('h2, p.sub')), 'مؤشرات الارتباط وأكثر الأحياء حفرًا', { id: 'shExcFold' });
   }
   // probable cause per neighbourhood: one section on this page, filled when its JSON arrives; removed if it cannot load
   const v = $('#v-causes');
@@ -606,7 +713,8 @@ function causes() {
     // the alerts file says why the lighting pattern is not a validated signal; the section still fills without it
     const nv = loadJSON(new URL('../../data/real/alerts-940.json', import.meta.url).href).then((al) => al.not_validated?.lighting?.chronic?.ar || '').catch(() => '');
     Promise.all([loadJSON(new URL('../../data/real/causes-940.json', import.meta.url).href), nv])
-      .then(([doc, nvAr]) => { sec.innerHTML = `<div id="shPatterns">${patternsHtml(doc, (h) => h.k, nvAr)}</div><div id="shClimate" class="sh-block">${climateHtml(doc)}</div><div id="shCauseTable" class="sh-block">${causesHtml(doc, (h) => h.k)}</div>`; })
+      // reader path (owner, 2026-12-05): the three parts as cards (name, one-line summary, key figure; detail folded)
+      .then(([doc, nvAr]) => { sec.innerHTML = `<div id="shPatterns" class="sh-pcard">${patternsHtml(doc, (h) => h.k, nvAr)}</div><div id="shClimate" class="sh-block sh-pcard">${climateHtml(doc)}</div><div id="shCauseTable" class="sh-block sh-pcard">${causesHtml(doc, (h) => h.k)}</div>`; })
       .catch(() => drop(sec));
     sec.addEventListener('click', (e) => {
       const a = e.target.closest('[data-pc-hood]'); if (!a) return;
@@ -733,13 +841,15 @@ export function fairnessHtml(f) {
         <div><b style="font-weight:500">الأعلى لكل كم</b><ol class="sh-plain">${top(o, 'top_by_per_km', (x) => `${x.per_km} بلاغ/كم على ${x['km_' + b]} كم`)}</ol></div></div></div>`;
   };
   const a = f.all;
+  // reader path (owner, 2026-12-05): the H2 stays; the body folds under the section's own key-finding line, moved into
+  // the summary unchanged (same id)
   return `<h2>العدالة في الأولوية: العدد ولكل كيلومتر</h2>
+    <details class="sh-more sh-fold" id="shFairFold"><summary id="shFairLead">لكل كيلومتر من كل الطرق العامة: تطابق الترتيبين (سبيرمان) ${a.spearman_count_vs_per_km}، وبقي ${fmt(a.top20_kept)} من ${fmt(a.k)} أحياء في الأعلى 20% بالطريقتين.</summary>
     <p class="sub">${esc(f.why_ar)}</p>
-    <p id="shFairLead">لكل كيلومتر من كل الطرق العامة: تطابق الترتيبين (سبيرمان) ${a.spearman_count_vs_per_km}، وبقي ${fmt(a.top20_kept)} من ${fmt(a.k)} أحياء في الأعلى 20% بالطريقتين.</p>
     <details class="sh-more" id="shFairMore"><summary>التفاصيل: الأحياء التي تدخل وتخرج، والطرق الرئيسية، والقاعدة</summary>
     <p class="sh-dim">المقياس: ${esc(f.measure_ar)} لـ${esc(f.target_ar)}.</p>
     ${block('all')}${block('main')}
-    <p class="sh-dim">${esc(f.policy_ar)} المصدر: ${esc(f.source_ar)}</p></details>`;
+    <p class="sh-dim">${esc(f.policy_ar)} المصدر: ${esc(f.source_ar)}</p></details></details>`;
 }
 
 /**
@@ -805,13 +915,17 @@ export function baselineHtml(ct, sat = null) {
   const satAr = sat?.headline_ar ? `<p class="sh-dim" id="shSatClosure">${esc(sat.headline_ar)} (${esc(sat.source_short_ar || '')})</p>` : '';
   const swapQ = Object.entries(b.excluded_quarters).filter(([, why]) => why === 'swap').map(([q]) => qAr(q));
   const incQ = Object.entries(b.excluded_quarters).filter(([, why]) => why === 'incomplete').map(([q]) => qAr(q));
-  return `<h2>زمن إغلاق بلاغ الطرق اليوم: الوسيط ${fmt(n)} ${daysAr(n)}</h2>
+  // reader path (owner, 2026-12-05): the H2 stays; the body folds. No shorter line states the finding, so the summary is
+  // the H2 wording + «— التفاصيل والأرقام» (the owner's rule)
+  const title = `زمن إغلاق بلاغ الطرق اليوم: الوسيط ${fmt(n)} ${daysAr(n)}`;
+  return `<h2>${title}</h2>
+    <details class="sh-more sh-fold" id="shBaseFold"><summary>${title} — التفاصيل والأرقام</summary>
     <p class="sub">خط الأساس لمسار الحكومة الذكية: من إنشاء البلاغ إلى إغلاقه في النظام، لبلاغات 940 «${esc(ct.category)}» المغلقة في ${b.quarters.map(qAr).join(' و')} (${fmt(b.n)} بلاغًا).</p>
     <div class="kv"><div><b>${fmt(b.median)}</b>الوسيط (يوم)</div><div><b>${fmt(b.p75)}</b>يُغلق 75% خلالها (يوم)</div><div><b>${fmt(b.p90)}</b>يُغلق 90% خلالها (يوم)</div></div>
     <div class="tw"><table><thead><tr><th>البلدية</th><th>بلاغات</th><th>الوسيط</th><th>75%</th><th>90%</th></tr></thead><tbody>${Object.entries(b.by_municipality).map(([m, v]) =>
       `<tr><td>${esc(m)}</td><td class="sh-n">${fmt(v.n)}</td><td class="sh-n">${fmt(v.median)}</td><td class="sh-n">${fmt(v.p75)}</td><td class="sh-n">${fmt(v.p90)}</td></tr>`).join('')}</tbody></table></div>
     ${satAr}
-    <details class="sh-more" id="shBaseMore"><summary>ما استُبعد ولماذا</summary><p class="am-cite">استُبعدت ${swapQ.join(' و')}: في ملفاتها الأصلية ${fmt(b.swapped_closures_in_excluded)} تاريخ إغلاق قبل تاريخ الإنشاء، وكلها يصح بتبديل اليوم والشهر، فلا يُوثق بتواريخ إغلاقها. واستُبعد ${incQ.join(' و')} لأن ملفه ناقص. البلاغات التي لم تُغلق عند النشر (${fmt(b.open_at_publication_excluded)}) ليست في الحساب، فقد يكون الزمن الحقيقي أطول قليلًا. إغلاق البلاغ في النظام لا يعني بالضرورة إتمام الإصلاح، ولا أرقام لوقت موفَّر قبل قياسه. ${esc(ct.source_ar)}.</p></details>`;
+    <details class="sh-more" id="shBaseMore"><summary>ما استُبعد ولماذا</summary><p class="am-cite">استُبعدت ${swapQ.join(' و')}: في ملفاتها الأصلية ${fmt(b.swapped_closures_in_excluded)} تاريخ إغلاق قبل تاريخ الإنشاء، وكلها يصح بتبديل اليوم والشهر، فلا يُوثق بتواريخ إغلاقها. واستُبعد ${incQ.join(' و')} لأن ملفه ناقص. البلاغات التي لم تُغلق عند النشر (${fmt(b.open_at_publication_excluded)}) ليست في الحساب، فقد يكون الزمن الحقيقي أطول قليلًا. إغلاق البلاغ في النظام لا يعني بالضرورة إتمام الإصلاح، ولا أرقام لوقت موفَّر قبل قياسه. ${esc(ct.source_ar)}.</p></details></details>`;
 }
 
 /** SAHOOD against the smart-government track's four categories: what works today, and what comes next. */
@@ -876,8 +990,9 @@ export function journeyHtml(im, fc, ct) {
     <ol class="sh-path sh-jsteps" id="shJourneySteps">${JOURNEY.map((j, i) => `<li data-step="${i + 1}"><span class="sh-i">${i + 1}</span><b>${j.href ? `<a class="more" href="${j.href}">${j.t}</a>` : j.t}</b><span>${j.d}.</span>${j.st.map((k, n) => chip(k, j.stAr?.[n])).join('')}<span class="sh-dim sh-who">${j.who}</span></li>`).join('')}</ol>
     <p class="sh-dim" id="shJourneyCase">معرّف الحالة يربط خطواتها في راصد بسجل التدقيق.</p>
     <div class="sh-distinct" id="shDistinct"><h3 class="am-h3">ما الذي يميّز صاهود؟</h3><p>${DISTINCT_LEAD_AR}</p><ul class="sh-plain">${DISTINCT_AR.map((t) => `<li>${t}</li>`).join('')}</ul></div>
+    <details class="sh-more sh-fold" id="shImpactFold"><summary>مؤشر لكل ميزة — التفاصيل والأرقام</summary>
     <div class="tw"><table id="shImpactTable"><caption class="sh-dim">مؤشر لكل ميزة</caption><thead><tr><th>الميزة</th><th>المؤشر</th><th>اليوم</th><th>في التجربة</th></tr></thead><tbody>${impactRows(im, fc, ct).map(([a, b, c, d]) =>
-      `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div>`;
+      `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
 
 function about() {
@@ -888,6 +1003,10 @@ function about() {
   if (pitch && pitch.textContent.trim() !== PITCH_AR) {
     pitch.textContent = PITCH_AR;
   }
+  // reader path (owner, 2026-12-05): the before/after comparison under the pitch folds; it has no H2, so its summary
+  // is its existing label «التحول المستهدف» + «— التفاصيل والأرقام» (the owner's rule for these folds)
+  const shift = $('#v-about .pitch .shift');
+  if (shift && !$('#shShiftFold')) fold([shift], `${shift.getAttribute('aria-label') || 'التحول المستهدف'} — التفاصيل والأرقام`, { id: 'shShiftFold' });
   const ph = $('#pilotHood');
   if (ph) ph.innerHTML = 'تُختار البلدية الفرعية مع فريق الأمانة من أعلى البلديات في بلاغات الطرق على <a class="more" href="#map">خريطة المخاطر</a>.';
   // one trial method across the product (IMPACT_MEASUREMENT.md, the dashboard): difference in differences
@@ -906,11 +1025,11 @@ function about() {
   const today = mk('shToday', `<h2>ماذا يعمل اليوم وماذا بعد</h2>
     <div id="shJourney" class="sh-journey"><p class="sub">جارٍ تحميل المسار…</p></div>
     <div class="sh-nextbox">
-      <div class="sh-next"><h3 class="am-h3" style="margin-top:0">ماذا بعد</h3><ul class="sh-plain">
+      <div class="sh-next"><details class="sh-more sh-fold" id="shNextFold"><summary><h3 class="am-h3" style="margin-top:0">ماذا بعد</h3></summary><ul class="sh-plain">
         <li>التنبؤ مقطعًا مقطعًا: يحتاج بلاغات بإحداثياتها.</li>
         <li>حسابات فردية وأدوار للمفتش والمشرف؛ المشرف يعتمد يدويًا اليوم.</li>
         <li>تقييم المقاولين وأسباب المواد: يحتاج سجلات الصيانة.</li>
-      </ul></div>
+      </ul></details></div>
     </div>
     <details class="sh-more" id="shTodayMore"><summary>التفاصيل: ما يعمل اليوم، مسار الشراكة، الالتزامات</summary>
     <div class="cols" style="margin-top:0">
@@ -1010,7 +1129,7 @@ function about() {
 // ---------------------------------------------------------------- run
 export async function run() {
   await css();
-  const steps = [home, overview, purgeMap, dp, wireDp, causes, about, threeQ];
+  const steps = [home, overview, purgeMap, dp, wireDp, causes, about, threeQ, readerPath];
   for (const f of steps) { try { f(); } catch (e) { console.warn('real-page', f.name, e); } }
   for (const s of ['#cPat', '#cChips', '#mapChips']) done($(s));
   document.querySelectorAll('.view > .srcline:not(.sh-srcline)').forEach((x) => x.remove());

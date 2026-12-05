@@ -251,3 +251,27 @@ td :is(a[data-pc-hood], button.sh-link[data-hood])::after { content: ""; positio
   #shAlerts :is(#shAlertTable, #shAlertRest) td:nth-child(5) .sh-ev { margin-top: 10px; }
   #shAlerts :is(#shAlertTable, #shAlertRest) a[data-dispatch] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--sh-text, #2A1F17); color: var(--sh-bg, #E4D5BA); font-size: 14px; font-weight: 600; text-decoration: none; }
 }
+
+/* ---- reader path (owner, 2026-12-05): «في هذه الصفحة» strip, folds with a clear open/closed mark, causes cards, «التالي» ---- */
+.sh-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 16px; font-size: 14px; }
+.sh-strip .sh-strip-h { color: var(--ink-2, #5B5141); margin-inline-end: 2px; }
+.sh-strip a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--line, #E4DAC6); border-radius: 999px; background: var(--surface, transparent); color: inherit; text-decoration: none; white-space: nowrap; }
+.sh-strip a:hover { border-color: var(--rail); }
+.sh-strip a:focus-visible, .sh-nextpage:focus-visible, .sh-fold > summary:focus-visible { outline: 2px solid var(--rail); outline-offset: 2px; }
+@media (max-width: 768px) {
+  .sh-strip { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; scrollbar-width: thin; }
+  .sh-strip > * { flex: 0 0 auto; }
+  .sh-strip a { min-height: 44px; }
+}
+/* the mark: points to the reading direction when closed, down when open; no animation */
+.sh-fold > summary { min-height: 44px; gap: 10px; list-style: none; }
+.sh-fold > summary::-webkit-details-marker { display: none; }
+.sh-fold > summary::before { content: ""; flex: 0 0 auto; width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid currentColor; }
+.sh-fold[open] > summary::before { border-top: 7px solid currentColor; border-bottom: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
+.sh-fold > summary > :is(h2, h3) { margin: 0; }
+.pitch .sh-fold > summary { color: inherit; }
+#shCauses .sh-pcard { border: 1px solid var(--line, #E4DAC6); border-radius: 10px; padding: 14px 16px; background: var(--surface, transparent); }
+#shCauses .sh-pcard.sh-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line, #E4DAC6); }
+#shCauses .sh-pcard > h2:first-child, #shCauses .sh-pcard > :first-child { margin-top: 0; }
+.sh-nextpage-row { margin: 28px 0 8px; display: flex; }
+.sh-nextpage { min-height: 48px; }
