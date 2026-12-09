@@ -16,6 +16,7 @@ export function taskLink(t = currentTask()) {
 }
 
 export function taskTextAr(t) {
+  if (t.source === 'timing') return `مهمة فحص من «توقيت الصيانة» (المستوى: حي): حي ${t.h}، ${t.m}. الإجراء: ${t.action_ar}`;
   return `مهمة فحص من التنبيه ⁦${t.id}⁩ (${t.level_ar}): حي ${t.h}، ${t.m} — ${t.class_ar}. السبب المحتمل: ${t.cause_ar}. الإجراء المقترح: ${t.action_ar}`;
 }
 

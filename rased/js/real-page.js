@@ -353,6 +353,24 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
       </ol></details></details></details>`;
 }
 
+/** «توقيت الصيانة الوقائية» inside «لوحة المسؤول»: one closed fold; its module and data load only when opened
+    (rased/js/timing-view.js: the preventive list or its disabled state, the agreement rate, the cost calculator). */
+let TIMING_FOLD = null;
+export function timingFold() {
+  if (TIMING_FOLD) return TIMING_FOLD;
+  const d = document.createElement('details');
+  d.className = 'sh-more sh-fold'; d.id = 'shTimingFold';
+  d.innerHTML = '<summary>توقيت الصيانة الوقائية: متى تُصلَح الطريق قبل عودة الضرر</summary><div id="shTimingHost"><p class="sh-dim">جارٍ التحميل…</p></div>';
+  d.addEventListener('toggle', () => {
+    if (!d.open || d.dataset.loaded) return;
+    d.dataset.loaded = '1';
+    import('./timing-view.js').then(async (TV) => { await TV.load(); d.querySelector('#shTimingHost').replaceChildren(TV.adminBlock()); })
+      .catch(() => { d.querySelector('#shTimingHost').innerHTML = '<p class="sh-dim">لا تتوفر بيانات بعد: تعذّر تحميل ملف التوقيت.</p>'; delete d.dataset.loaded; });
+  });
+  TIMING_FOLD = d;
+  return d;
+}
+
 /** «مؤشر تكرار البلاغ بعد الإغلاق» against each neighbourhood's own base rate (indicators-940.json); never repair verification. */
 export function recurHtml(rc) {
   if (!rc) return '';
@@ -417,6 +435,7 @@ function overview() {
       const opened = [...dash.querySelectorAll('details[id]')].filter((d) => d.open).map((d) => d.id);
       dash.innerHTML = dashboardHtml(doc, ind, fcd, icls);
       for (const id of opened) { const d = dash.querySelector(`#${id}`); if (d) d.open = true; }
+      dash.append(timingFold());   // the same node across repaints: its inputs and open state are kept
     };
     Promise.all([loadJSON(new URL('../../data/real/indicators-940.json', import.meta.url).href), loadJSON(new URL('../../data/real/forecast-940.json', import.meta.url).href)])
       .then(([a, b]) => { ind = a; fcd = b; paintDash(); }).catch(() => drop(dash));

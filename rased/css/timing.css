@@ -1,0 +1,27 @@
+/* «توقيت الصيانة»: card section, admin block, calculator (loaded lazily by rased/js/timing-view.js). SAHOOD palette. */
+.tm-level { display: inline-block; margin: 0 0 .4rem; padding: .1rem .55rem; border-radius: 999px; background: #F3EBDD; color: #6F4E33; font-size: .82rem; font-weight: 600; }
+.tm-label { margin: .2rem 0 .6rem; padding: .45rem .7rem; border-inline-start: 4px solid #B5651D; background: #FFF4E5; color: #5A3410; font-size: .9rem; font-weight: 600; }
+.tm-state { margin: .3rem 0; font-size: .95rem; overflow-wrap: anywhere; }
+.tm-state.s-open_now b { color: #A61B35; }
+.tm-state.s-insufficient b { color: #6B655C; font-weight: 500; }
+.tm-facts, .tm-res { margin: .3rem 0; padding-inline-start: 1.1rem; }
+.tm-facts li, .tm-res li { margin: .15rem 0; overflow-wrap: anywhere; }
+.tm-src { color: #7A7268; font-size: .78rem; }
+.tm-caveat { color: #7A4A12; }
+.tm-conflict { color: #A61B35; font-weight: 600; }
+.tm-defs { margin-top: .5rem; }
+.tm-defs summary { cursor: pointer; font-weight: 600; }
+.tm-disabled { padding: .6rem .8rem; border: 1px dashed #B5651D; border-radius: 8px; background: #FFFaf2; }
+.tm-calc { margin-top: 1rem; padding: .8rem; border: 1px solid #E4DACB; border-radius: 10px; background: #FFFDF8; }
+.tm-pol { border: 0; margin: 0 0 .6rem; padding: 0; }
+.tm-pol legend { font-weight: 600; margin-bottom: .3rem; }
+.tm-radio { display: block; margin: .25rem 0; }
+.tm-radio input { margin-inline-end: .35rem; }
+.tm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .5rem .8rem; }
+.tm-in { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; min-width: 0; }
+.tm-in input, .tm-in select { inline-size: 100%; min-width: 0; box-sizing: border-box; padding: .35rem .45rem; border: 1px solid #CBBFAE; border-radius: 6px; font: inherit; }
+.tm-out { margin-top: .7rem; }
+.tm-warn { color: #A61B35; }
+.tm-counts { color: #4A433B; }
+.tm-sens { margin-top: .5rem; }
+.tm-admin .tw, .tm-sec .tw { max-inline-size: 100%; overflow-x: auto; }

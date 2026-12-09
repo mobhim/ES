@@ -54,6 +54,16 @@ export const MODES = {
       { key: 'low', ar: 'منخفض: النصف الأدنى', color: RAMP[0] },
     ],
   },
+  timing: {
+    ar: 'توقيت الصيانة',
+    note_ar: 'المستوى: حي. حالة نافذة الصيانة الوقائية بعد آخر إغلاق بلاغ حفر (إغلاق بلاغ بديل عن الإصلاح)، حتى آخر بيانات منشورة. إشارة توقيت، لا قرار.',
+    classes: [
+      { key: 'soon', ar: 'مفتوحة الآن أو خلال 4 أسابيع', color: RAMP[3] },
+      { key: 'later', ar: 'تبدأ لاحقًا', color: RAMP[1] },
+      { key: 'none', ar: 'لا نافذة خلال الأفق', color: '#7FB069' },
+      { key: 'insufficient', ar: 'بيانات غير كافية (رمادي فاتح متقطع)', color: '#C9C2B6' },
+    ],
+  },
   priority: {
     ar: 'أولوية الصيانة',
     note_ar: 'من بلاغات راصد بموقع حقيقي وأهمية الطريق؛ ما لا بلاغ عليه رمادي.',
@@ -90,6 +100,11 @@ export function classFor(mode, info) {
   if (mode === 'priority') return m.classes.find((c) => c.key === info.priority) || NONE;
   if (mode === 'flags') return m.classes.find((c) => (info.flags || []).includes(c.key)) || NONE;
   return NONE;
+}
+
+/** Class of a neighbourhood's timing state ('soon' | 'later' | 'none' | 'insufficient'); no pothole reports → NONE. */
+export function timingClass(key) {
+  return MODES.timing.classes.find((c) => c.key === key) || NONE;
 }
 
 /** Class of a neighbourhood's forecast tier ('high' | 'medium' | 'low'); anything else has no forecast. */
