@@ -73,3 +73,15 @@ test('view: no DOM append receives a possible null (DOM append prints «null»)'
   }
   assert.match(src, /const add = \(\.\.\.xs\) => sec\.append\(\.\.\.xs\.filter/);
 });
+
+test('card explains: every qualifying neighbourhood open at this level; the category mixes speed bumps', () => {
+  const d = DOC.definitions_ar, enough = Object.values(DOC.hoods).filter((h) => h.enough.enough);
+  assert.match(d.category, /المطبات/);
+  assert.ok(DOC.caveats_ar.includes(d.category));
+  if (enough.length && enough.every((h) => h.state_default === 'open_now')) {
+    assert.match(d.all_open, /النافذة مفتوحة الآن/); assert.match(d.all_open, /إحداثيات من الأمانة/);
+    assert.ok(d.all_open.includes(String(enough.length)) && DOC.caveats_ar.includes(d.all_open));
+  } else assert.equal(d.all_open, null);
+  const src = readFileSync(new URL('../js/timing-view.js', import.meta.url), 'utf8');
+  assert.match(src, /d\.all_open/); assert.match(src, /d\.category/);
+});

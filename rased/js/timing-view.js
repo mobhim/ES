@@ -63,7 +63,7 @@ function exploratory() {
 function definitions() {
   const d = DOC.definitions_ar;
   return el('details', { class: 'tm-defs' }, el('summary', { text: 'التعريفات والتحفظات' }),
-    el('ul', { class: 'small' }, [d.level, `الإصلاح هنا = ${d.proxy}`, d.overcount, d.closure_reason, d.enough, d.pothole_level, d.decision,
+    el('ul', { class: 'small' }, [d.level, d.all_open, `الإصلاح هنا = ${d.proxy}`, d.overcount, d.category, d.closure_reason, d.enough, d.pothole_level, d.decision,
       DOC.model.spec.ph_disclosure_ar, `أوامر عمل الأمانة: ${d.work_orders}`].filter(Boolean).map((t) => el('li', { text: t }))));
 }
 
