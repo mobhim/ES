@@ -1,6 +1,5 @@
 // Engineering tier: depth, area and volume of a pothole from a 3D scan (Scaniverse PLY / OBJ export, metres), on the device.
-// The math was fixed before validation and is checked on RSRD LiDAR patches (ES-rased scripts/bench/rsrd_validate.mjs,
-// docs/bench/rsrd.json); nothing is fitted on that dataset. Pure functions: the page and the tests call the same code.
+// Pure functions: the page and the tests call the same code.
 //   plane     least squares on every point, refitted 6 times without points beyond 2.5 robust SD (the pothole drops out);
 //             normal turned «up» (gravity +Y in Scaniverse/ARKit exports) or toward the sensor (point clouds in sensor frame);
 //   pothole   points deeper than max(10 mm, 3 SD of the road) below the plane, gridded on the plane at 1.5 x the point
@@ -29,7 +28,7 @@
 //             scan, and each larger one that was passed over with the reason. `plan: true` (the page) adds a small
 //             top-down raster of the scan with the measured depression, the others and the ring marked.
 //   up        `up: 'auto'` (the page): the vertical axis is the one the road's normal lies along, +Y for Scaniverse /
-//             ARKit exports (metres, gravity up), +Z for Z-up exports. A cloud in a sensor's frame (RSRD: the road's
+//             ARKit exports (metres, gravity up), +Z for Z-up exports. A cloud in a sensor's frame (the road's
 //             normal along Z, pointing at the sensor) gives its own direction, as before.
 
 export const SCAN_RULES = { trims: 6, k_mad: 2.5, min_tau_m: 0.010, k_tau: 3, cell_factor: 1.5, min_cell_m: 0.005, min_area_m2: 0.01, p_max: 0.99,

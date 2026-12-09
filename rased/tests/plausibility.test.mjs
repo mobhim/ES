@@ -16,7 +16,7 @@ test('a photo never shows depth, length, width, area or volume, at any confidenc
     assert.equal(g.depth.shown, false); assert.equal(g.lateral.shown, false);
   }
   assert.equal(gateMetrics(M, 0.9).depth.reason, 'photo_only');
-  assert.match(REASON_AR.photo_only, /PothRGBD/);
+  assert.match(REASON_AR.photo_only, /ليست قياسًا/); assert.doesNotMatch(REASON_AR.photo_only, /PothRGBD/);
   assert.match(BOTH_HIDDEN_AR, /يحتاج مسح ثلاثي الأبعاد للقياس/); assert.match(DEPTH_HIDDEN_AR, /يحتاج مسح ثلاثي الأبعاد للقياس/);
   assert.doesNotMatch(BOTH_HIDDEN_AR + DEPTH_HIDDEN_AR, /قراءة الميل/);
   assert.equal(gateMetrics(null, 0.9).metrics, null);

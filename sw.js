@@ -24,7 +24,7 @@ const SHELL_FILES = [
     'depth-worker', 'detector', 'device-store', 'fast-depth', 'geometry', 'golden', 'hologram', 'map', 'mapview',
     'outbox', 'privacy', 'report', 'rules', 'scale', 'timeline', 'viewer3d', 'closeout', 'closeout-view',
     'model-files', 'model-loader', 'surface', 'recalc', 'rectify', 'twin', 'twin-engine', 'twin-map', 'twin-map-core', 'real-page',
-    'audit', 'report-pdf', 'causes', 'case-record', 'verify', 'verify-view', 'dispatch', 'reference-scale', 'reference-view', 'segment-history', 'detector-eval-view', 'device-privacy', 'scan3d', 'bench-view', 'specs-summary', 'timing-core', 'timing-view', 'suggestion'].map((m) => R(`js/${m}.js`)),
+    'audit', 'report-pdf', 'causes', 'case-record', 'verify', 'verify-view', 'dispatch', 'reference-scale', 'reference-view', 'segment-history', 'detector-eval-view', 'device-privacy', 'scan3d', 'specs-summary', 'timing-core', 'timing-view', 'suggestion'].map((m) => R(`js/${m}.js`)),
   R('css/twin.css'), R('css/twin-map.css'), R('css/real-page.css'), R('css/timing.css'), R('twin/v1/index.json'), R('twin/v1/config.json'),
   R('img/home-map.jpg'), R('img/home-holo.jpg'), 'data/real/forecast-940.json', 'data/real/causes-940.json', 'data/real/central-db.json', 'data/real/alerts-940.json', 'data/real/forecast-why-940.json', 'data/real/indicators-940.json', R('data/detector-eval.json'), R('data/field-check.json'), R('data/bench.json'),
   // The VPP examples' manifest; their thumbnails and photos are cached when first opened.

@@ -1,11 +1,9 @@
 // Engineering tier (js/scan3d.js): depth, area and volume from a 3D scan. The scans here are generated inside the test
-// (a tilted road with a bowl of known size); they are test inputs only, never product data. The method's accuracy on
-// real LiDAR point clouds is in docs/bench (RSRD), not here.
+// (a tilted road with a bowl of known size); they are test inputs only, never product data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { parseScan, measureScan, smallestEigvec, detectUpAxis, SCAN_RULES } from '../js/scan3d.js';
-import { benchHtml } from '../js/bench-view.js';
 
 // a 1.2 m x 1.2 m road patch, Y up, tilted 3°, 4 mm points, mm noise, with a spherical-cap pothole (radius 0.15 m, 50 mm deep)
 function scan({ depth = 0.05, r = 0.15, step = 0.004, noise = 0.001, seed = 7 } = {}) {
@@ -61,13 +59,12 @@ test('eigenvector helper: the normal of a plane', () => {
   assert.ok(Math.abs(Math.abs(v[1]) - 1) < 1e-9);
 });
 
-test('benchmark table on the Rased page: references named plainly, never a tape measure', () => {
-  const B = JSON.parse(readFileSync(new URL('../data/bench.json', import.meta.url), 'utf8'));
-  const h = benchHtml(B);
-  for (const s of ['كاميرا عمق RealSense', 'سحابة نقاط ستيريو', 'PothRGBD', 'Rui Fan', 'IoU']) assert.ok(h.includes(s), s);
-  assert.doesNotMatch(h, /شريط|tape/i);
-  if (B.scan_validation) assert.match(h, /سحابة نقاط LiDAR/);
-  assert.equal((h.match(/<tr data-set=/g) || []).length, Object.keys(B.sets).length);
+test('licence fix (owner, 2026-12-09): no benchmark table, no RSRD figure and no PothRGBD / Rui Fan figure ships to ES', () => {
+  // RSRD is CC BY-NC (B-07); the photo-depth bench measured the removed depth model and stays in ES-rased only (D4).
+  for (const f of ['../js/bench-view.js', '../data/bench.json']) assert.equal(existsSync(new URL(f, import.meta.url)), false, f);
+  const shipped = ['../view.html', '../js/app.js', '../js/scan3d.js', '../js/real-page.js', '../js/plausibility.js', '../../index.html']
+    .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+  assert.doesNotMatch(shipped, /RSRD|PothRGBD|Rui Fan|29\/29|1\.7 ?mm|1\.7 ?مم/);
 });
 
 // ---- imported scans: the local ring of pavement, the up axis, and the quality gate (owner, 2026-12-02) ----

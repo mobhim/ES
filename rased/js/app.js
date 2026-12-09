@@ -26,7 +26,6 @@ import { localPhases, agentPhases, normalizeAgent, renderTimeline } from './time
 import { blurRegions, jpegCopy, publicCopy, cropCanvas } from './privacy.js';
 import * as agentApi from './agent-client.js';
 import { mountDetectorEval } from './detector-eval-view.js';
-import { mountBench } from './bench-view.js';
 import { mountSpecsSummary } from './specs-summary.js';
 import { purgeOld, deleteAll, noticeHtml, RETENTION_DAYS } from './device-privacy.js';
 
@@ -1053,7 +1052,7 @@ function mountReferenceBox() {
 
 /** Engineering tier: a 3D scan of the same pothole (Scaniverse PLY / OBJ, metres; the up axis is detected) measured on
  *  the device by js/scan3d.js: the depth against the ring of pavement around the pothole, not the whole scan (roads are
- *  cambered and a scan's edges are noisy). The math is validated on LiDAR point clouds (docs/bench). */
+ *  cambered and a scan's edges are noisy). */
 /** Which depression of the scan was measured: the sentence (a warning when it is not the largest), and a top-down view of
  *  the scan with the measured depression in red, the other depressions that were looked at in blue, and the ring. */
 function scanPickedNodes(s, p) {
@@ -1750,7 +1749,6 @@ function init() {
   mountPrivacy();
   mountSpecsSummary($('#specsKey'));
   mountDetectorEval($('#specsMore') || $('#specs'));
-  mountBench($('#specsMore') || $('#specs'));
   stage.canvas = $('#stageCanvas');
   stage.ctx = stage.canvas.getContext('2d', { willReadFrequently: true });
   renderStages();
