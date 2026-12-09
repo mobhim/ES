@@ -518,7 +518,7 @@ function drawMap(box, a, st) {
   if (typeof L === 'undefined') { box.replaceChildren(empty('الخريطة غير محمّلة في هذه الصفحة.')); return; }
   const line = a.geom || window.SEGS?.rows?.[a.i]?.[0] || [a.mid];
   const map = L.map(box, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap contributors</a>، رخصة ODbL' }).addTo(map);
   const pl = L.polyline(line, { color: '#7A4B1F', weight: 6, opacity: 0.9 }).addTo(map);
   for (const r of st.reports) L.circleMarker([r.lat, r.lon], { radius: 6, color: '#F1E8D7', weight: 2, fillColor: '#C8600F', fillOpacity: 1 }).addTo(map).bindTooltip(r.created_at.slice(0, 10));
   map.fitBounds(pl.getBounds(), { padding: [24, 24], maxZoom: 17 });

@@ -135,7 +135,7 @@ Pinned and unmodified; SHA-256 in `vendor/CHECKSUMS.txt`.
 |---|---|---|
 | `vendor/three/` | three 0.187.0 | MIT |
 | `vendor/transformers/` | @huggingface/transformers 4.3.2 | Apache-2.0 |
-| `vendor/ort/` | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (CPU build, and the `asyncify` build for WebGPU) | MIT |
+| `vendor/ort/` | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (CPU build, and the `asyncify` build for WebGPU) | MIT; third-party notices in `ThirdPartyNotices.txt` (microsoft/onnxruntime @ `8d85527a0`, SHA-256 in `CHECKSUMS.txt`) |
 | `models/depth-anything-v2-small/` | onnx-community/depth-anything-v2-small @ `4472b73` (q8 and q4f16) | Apache-2.0, see `NOTICE.md` |
 | `models/yunet-face/` | opencv/face_detection_yunet @ `3cc26e7` (2023mar, fp32, 0.23 MB) | MIT, see `NOTICE.md` |
 | `models/lpd-yunet/` | opencv/license_plate_detection_yunet @ `962e8d8` (2023mar, fp32, 4.1 MB) | Apache-2.0, see `NOTICE.md` |

@@ -963,6 +963,24 @@ export const SOURCES = [
   ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];
 
+/** «الإسناد والتراخيص» on «عن» (licence fix, owner, 2026-12-09): facts from the licence audit's inventory only; no licence
+ *  is named where the audit could not read one (the 940 open data). Folded, so the about page's word budget holds. */
+export const CREDITS = {
+  data: [
+    'خريطة الأساس وشبكة الطرق وحدود الأحياء: © <a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">مساهمو OpenStreetMap</a>، رخصة <a class="more" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.',
+    'بلاغات 940 وتصاريح الحفريات: أمانة الأحساء، <a class="more" href="' + ODURL + '" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>.',
+    'المناخ اليومي: <a class="more" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 (CC BY 4.0). الارتفاعات: Copernicus DEM GLO-90 عبر Open-Meteo (CC BY 4.0).',
+    'صور الأمثلة وتدريب الكاشف: VPP v5 (<a class="more" href="https://doi.org/10.17632/bb7b8vtwry.5" target="_blank" rel="noopener">doi:10.17632/bb7b8vtwry.5</a>)، وصورة الوضع الآمن: CPRID v4 (<a class="more" href="https://doi.org/10.17632/t576ydh9v8.4" target="_blank" rel="noopener">doi:10.17632/t576ydh9v8.4</a>)، رخصة CC BY 4.0.',
+  ],
+  code: [
+    'RF-DETR (Roboflow) وTransformers.js وLPD-YuNet وPP-OCRv3 (OpenCV Zoo): Apache-2.0.',
+    'YuNet وthree.js وonnxruntime-web: MIT، مع <a class="more" href="rased/vendor/ort/ThirdPartyNotices.txt" target="_blank" rel="noopener">إشعارات الطرف الثالث</a> لـonnxruntime-web.',
+    'Leaflet: BSD-2-Clause.',
+    'خطوط IBM Plex Sans Arabic وIBM Plex Mono وInter وNoto Naskh Arabic: OFL-1.1.',
+    'نصوص التراخيص مع الملفات نفسها في مجلدات vendor/ وmodels/.',
+  ],
+};
+
 /** Licence line for the Rased example photos (CC BY 4.0 attribution; owner, 2026-12-05). */
 export const VPP_SOURCE_HTML = 'صور الأمثلة في راصد من مجموعة VPP (AlElaiwi وآخرون، جامعة الملك فيصل)، '
   + '<a class="more" href="https://doi.org/10.17632/bb7b8vtwry.5" target="_blank" rel="noopener">doi:10.17632/bb7b8vtwry.5</a>، رخصة '
@@ -1076,6 +1094,9 @@ function about() {
   const sources = mk('shSources', `<h2>المصادر</h2><p class="sub">كل مصدر في المنصة، والجهة، والفترة، وأين يظهر.</p>
     <div class="tw"><table><thead><tr><th>البيانات</th><th>الجهة والمصدر</th><th>الفترة</th><th>أين تظهر</th></tr></thead><tbody>${SOURCES.map(([a, b, c, d]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div>
     <p class="am-cite" id="shVppSource">${VPP_SOURCE_HTML}</p>
+    <details class="sh-more" id="shCredits"><summary>الإسناد والتراخيص</summary>
+      <p class="am-cite"><b style="font-weight:500">البيانات</b></p><ul class="am-cite">${CREDITS.data.map((t) => `<li>${t}</li>`).join('')}</ul>
+      <p class="am-cite"><b style="font-weight:500">المكتبات والنماذج</b></p><ul class="am-cite">${CREDITS.code.map((t) => `<li>${t}</li>`).join('')}</ul></details>
     <p class="am-cite"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>`);
   // the partnership path replaces the older «كيف تعمل المنظومة» diagram
   if (flowSec) { flowSec.id = 'shPartnership'; flowSec.classList.add('sh-about'); flowSec.innerHTML = partnershipHtml(); }
