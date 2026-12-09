@@ -76,9 +76,10 @@ export function hoodSection(ref, onDispatch) {
     sec.append(el('p', { class: 'muted', text: 'لا بلاغات حفر مسجّلة لهذا الحي في 2026 (ملفات 940 التي تتضمن التصنيف التخصصي).' }), definitions());
     return sec;
   }
+  const add = (...xs) => sec.append(...xs.filter((x) => x != null));   // DOM append would print «null»
   const h = DOC.hoods[key], st = stateOf(key), S940 = 'بلاغات 940 (المنصة الوطنية للبيانات المفتوحة)', MODEL = 'نموذج البقاء (docs/timing/model_report.json)';
   const e = h.enough;
-  sec.append(
+  add(
     el('p', { class: `tm-state s-${st.state}`, 'data-state': st.state }, el('b', { text: st.text_ar }), st.days_since_ar ? ` · ${st.days_since_ar}` : ''),
     st.cap_ar ? el('p', { class: 'muted small', text: `${st.cap_ar}. ${TC.DECISION_AR}.` }) : null,
     el('ul', { class: 'tm-facts small' },
@@ -93,17 +94,17 @@ export function hoodSection(ref, onDispatch) {
       const [r, lo, hi] = TC.riskAt(w, t);
       return el('li', {}, `S(${t}) = ${pc(1 - r)} [${pc(1 - hi)}–${pc(1 - lo)}]`, src(MODEL));
     });
-    sec.append(el('p', { class: 'twm-fc-sub', text: 'نسبة الإغلاقات التي لم يعد بعدها بلاغ حفر (S)' }), el('ul', { class: 'small' }, pts),
+    add(el('p', { class: 'twm-fc-sub', text: 'نسبة الإغلاقات التي لم يعد بعدها بلاغ حفر (S)' }), el('ul', { class: 'small' }, pts),
       w.isotonic_applied ? el('p', { class: 'muted small', text: DOC.model.isotonic_ar }) : null,
       el('p', { class: 'twm-fc-sub', text: 'أهم عاملين لهذا الحي' }),
       el('ul', { class: 'small' }, w.drivers.map((d) => el('li', { text: `${d.ar}: ${fmt(d.value)} (${d.direction === 'up' ? 'يرفع' : 'يخفض'} احتمال العودة)` }))),
       el('p', { class: 'small' }, `تصاريح حفر سارية خلال 28 يومًا قبل آخر إغلاق: ${fmt(h.permits_28)}`, src('تصاريح الحفر (البيانات المفتوحة؛ حتى 2026-06-30)')),
       w.reported_after_last_closure ? el('p', { class: 'small', text: `سُجّل بلاغ حفر جديد في ${w.next_report_day} بعد آخر إغلاق.` }) : null);
   } else {
-    sec.append(el('p', { class: 'muted small', text: h.message_ar }));
+    add(el('p', { class: 'muted small', text: h.message_ar }));
   }
   const sg = h.signals;
-  sec.append(el('p', { class: 'twm-fc-sub', text: 'التنبيه يقول أين، والتوقيت يقول متى' }),
+  add(el('p', { class: 'twm-fc-sub', text: 'التنبيه يقول أين، والتوقيت يقول متى' }),
     el('ul', { class: 'small' },
       el('li', { text: sg.alert ? `تنبيه مبكر للطرق: ${sg.alert.level_ar}` : 'لا تنبيه مبكر للطرق' }),
       el('li', { text: sg.rank ? `ترتيب الربع: ${fmt(sg.rank.rank)} من ${fmt(sg.rank.of)}${sg.rank.top20 ? ' (ضمن أعلى 20%)' : ''}` : 'لا ترتيب ربعي' }),
@@ -180,7 +181,7 @@ function calculator() {
     const key = hood.value;
     if (!key) { out.append(el('p', { class: 'muted', text: 'اختر حيًا لعرض احتمال العودة؛ بلا سياسة وكل الأسعار تُعرض الأعداد فقط، بلا ريال.' })); return; }
     const h = DOC.hoods[key], w = h.window, st = TC.windowState(w, DOC.as_of, thr, H, h.enough);
-    out.append(exploratory(), el('p', { class: 'small' }, `${h.h}: ${st.text_ar} · ${st.days_since_ar}`));
+    out.append(...[exploratory()].filter(Boolean), el('p', { class: 'small' }, `${h.h}: ${st.text_ar} · ${st.days_since_ar}`));
     if (H > w.cap_days) { out.append(el('p', { class: 'tm-warn', text: `لا يُحسب P عند H = ${H}: ${st.cap_ar}. اختر H ≤ ${w.cap_days}.` })); return; }
     const [r, lo, hi] = TC.riskAt(w, H);
     out.append(el('p', { class: 'small' }, `P = 1 − S(${H}) = ${pc(r)} [${pc(lo)}–${pc(hi)}]، و S(${H}) = ${pc(1 - r)} [${pc(1 - hi)}–${pc(1 - lo)}]`, src('نموذج البقاء، فاصل تمهيد على مستوى الحي (1,000 إعادة)')));

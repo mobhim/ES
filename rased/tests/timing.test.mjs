@@ -61,3 +61,15 @@ test('sensitivity names each parameter and never prices without inputs', () => {
   assert.ok(full.filter((r) => r.param === 'E').every((r) => r.label_ar.includes(TC.SENS_E_AR)));
   assert.ok(full.find((r) => r.param === 'H' && r.value === 180).cap_ar);
 });
+
+test('view: no DOM append receives a possible null (DOM append prints «null»)', () => {
+  const src = readFileSync(new URL('../js/timing-view.js', import.meta.url), 'utf8');
+  // a direct .append( call (not the el() helper, which drops nulls) must not carry a «? … : null» branch or exploratory()
+  const calls = [...src.matchAll(/\b(?:sec|out|box)\.append\(([\s\S]*?)\);\r?\n/g)].map((m) => m[1]);
+  assert.ok(calls.length >= 5);
+  for (const c of calls) {
+    assert.ok(!/^\s*exploratory\(\)/.test(c) && !/,\s*exploratory\(\)/.test(c), 'exploratory() can be null: ' + c.slice(0, 80));
+    assert.ok(!/:\s*null\s*[,)]?\s*$/.test(c.split('\n')[0]) || /el\(/.test(c.split('\n')[0]), 'conditional null in append: ' + c.slice(0, 80));
+  }
+  assert.match(src, /const add = \(\.\.\.xs\) => sec\.append\(\.\.\.xs\.filter/);
+});
