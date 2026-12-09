@@ -381,7 +381,8 @@ function setOn(on) {
   else { for (const g of [groups.casing, groups.lines, hi]) M.removeLayer(g); M.attributionControl.removeAttribution(LY_ATTR); closeDrawer(); }
   onZoom();
 }
-const LY_ATTR = 'التوأم الرقمي وحدود الأحياء: © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">مساهمو OpenStreetMap</a>، رخصة ODbL';
+// the base tile layer carries «© OpenStreetMap contributors, ODbL 1.0» (index.html); this names what the twin layer draws from it
+const LY_ATTR = 'التوأم الرقمي وحدود الأحياء: <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a>';
 
 function setMode(m) {
   if (!C.MODES[m]) return;

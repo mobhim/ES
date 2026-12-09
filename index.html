@@ -7,7 +7,7 @@
      WebAssembly and a module worker for the on-device models, and the Rased agent on Azure.
      The hashes are the inline scripts below, the onclick="print()" handler and the Rased import map
      (rased/nav-link.js); change one and its hash must change here too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-lfy8DaHqlEKbgB79gI/phvf0EKYAatYOggQ3rFObm9Q=' 'sha256-zYANMF89Yi7ikJ1U/4lwrTXbfgrZXX7MhWv7YxaPmkk=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-t+ExoUNZ2OOwsBzLsLzqr1oiosASOabGw3F8Gyy5zKk=' 'sha256-EZxyJwAq0qFPrex+nf8SrCPWMZGb5Z5xJ4wkSCYbC94=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!-- Rased (راصد الحفر) section: installable from the home screen, opens on #rased. -->
 <link rel="manifest" href="rased/manifest.webmanifest">
 <!-- Real data only: rased/js/real-page.js fills these from real open data (or «لا تتوفر بيانات بعد»);
@@ -967,7 +967,7 @@ function leaf(){
   if(!LM){
     el.innerHTML=''; el.classList.add('geo'); $('#mapNote').textContent=window.SEGS?'خطوط الطرق حقيقية من OpenStreetMap. مستوى الخطورة ناتج النموذج على بيانات محاكاة، وهو ترتيب نسبي داخل الشبكة.':'مواقع المناطق تقريبية، ومواقع التنبيهات توضيحية.';
     LM=L.map(el,{zoomControl:true}).setView([25.45,49.65],11); LM.attributionControl.setPrefix(false);
-    LT=L.tileLayer(tileUrl(),{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(LM);
+    LT=L.tileLayer(tileUrl(),{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>'}).addTo(LM);
     if(window.SEGS){
       const cv=L.canvas({padding:.4}), hi=L.layerGroup(); LLow=L.layerGroup();
       const pop=r=>`<b>${SEGS.names[r[4]]}</b>${SEGS.areas?SEGS.areas[r[6]]+'<br>':''}مستوى الخطورة: ${SEGN[r[1]]}<br>احتمالية العطل خلال 90 يوماً ${r[2]}%<br>حالة الرصف PCI ${r[3]} من 100 · الطول ${r[5]} م${r[7]!=null?'<br>الارتفاع '+r[7]+' م':''}`;
@@ -1071,8 +1071,8 @@ const amDL=JSON.stringify([{id:4,source:{type:'mapLayer',mapLayerId:4},drawingIn
     symbol:{type:'esriTS',color:[42,31,23,255],haloSize:1.5,haloColor:[255,255,255,220],font:{family:'Arial',size:10,weight:'bold'}}}]}}]);
 const amBase=map=>{
   if(map._amBase) return; map._amBase=true;
-  /* attribution (licence fix, owner, 2026-12-09): the OSM data licence and the 940 source, on every view of the risk map */
-  map.attributionControl&&map.attributionControl.addAttribution('بيانات OpenStreetMap: رخصة <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> · بلاغات 940: أمانة الأحساء، <a href="https://open.data.gov.sa/" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>');
+  /* attribution (licence fix, owner, 2026-12-09): the 940 source on every view of the risk map; the OSM credit and its ODbL 1.0 licence are on the base tile layer */
+  map.attributionControl&&map.attributionControl.addAttribution('بلاغات 940: أمانة الأحساء، <a href="https://open.data.gov.sa/" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>');
   new AmTile(AMS+'Administrative/MapServer/export?bboxSR=3857&imageSR=3857&format=png32&transparent=true&f=image&dynamicLayers='+encodeURIComponent(amDL),{tileSize:512,maxZoom:19,attribution:'الحدود والشوارع: <a href="'+GIS+'" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي، أمانة الأحساء</a>'}).addTo(map);
   new AmTile(amExp('Roads_and_Streets','1'),{tileSize:512,minZoom:13,maxZoom:19}).addTo(map);
   if($('#mapNote')) $('#mapNote').textContent='خريطة الأساس وخطوط الطرق وحدود الأحياء من OpenStreetMap (© مساهمو OpenStreetMap، ODbL). الحدود والشوارع من مستكشف الأحساء الجغرافي لأمانة الأحساء.';
