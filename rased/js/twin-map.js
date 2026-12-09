@@ -21,8 +21,8 @@ import * as CA from './causes.js';
 
 const ROOT = new URL('../', import.meta.url); // …/rased/
 const BASE_KEY = 'sahood.twin.basemap.v2'; // v2: satellite is the default (a remembered choice is kept)
-let M = null, D = null, LY = null, HL = null, FC = null, FCALL = null, ALERTS = null, WHY = null;
-const hoody = () => S.mode === 'hoods' || S.mode === 'forecast';
+let M = null, D = null, LY = null, HL = null, FC = null, FCALL = null, ALERTS = null, WHY = null, TV = null;
+const hoody = () => S.mode === 'hoods' || S.mode === 'forecast' || S.mode === 'timing';
 const S = { on: true, labels: true, mode: C.DEFAULT_MODE, quarter: 5, base: 'imagery', fill: true, circles: true,
   pois: { school: true, hospital: true, market: true, mosque: true } };
 const lines = [], casings = [], swLines = new Map(), info = [];
@@ -153,6 +153,7 @@ function buildHoods() {
     over the imagery otherwise (it must not hide the satellite view). */
 function styleHoods() {
   const q = S.quarter, strong = hoody(), fc = S.mode === 'forecast' && FC;
+  if (S.mode === 'timing' && TV) return styleTiming();
   for (const h of HL.hoods) {
     const f = fc ? FC.byK.get(h.k) : null;
     const n = fc ? (f ? f.pred : null) : h.road[q], c = fc ? C.forecastClass(f?.tier) : C.hoodClass(n);
@@ -164,6 +165,25 @@ function styleHoods() {
     const html = `${esc(h.name)} <b class="num">${fc && !f ? '—' : fmt(n)}</b>`;
     if (span) span.innerHTML = html; else h.label.setIcon(L.divIcon({ className: 'twm-label twm-hoodn', html: `<span>${html}</span>`, iconSize: null }));
   }
+}
+
+/** «توقيت الصيانة»: neighbourhoods by window state (lazy data, rased/js/timing-view.js); insufficient data = grey, dashed. */
+function styleTiming() {
+  for (const h of HL.hoods) {
+    const key = TV.classOfHL(h.k), c = C.timingClass(key), ins = key === 'insufficient', none = !key;
+    h.layer.setStyle({ fillColor: none ? '#FFFFFF' : c.color, fillOpacity: none ? 0.05 : ins ? 0.25 : h.kind === 'polygon' ? 0.62 : 0.9,
+      color: C.CASING, weight: 1.2, opacity: 0.85, dashArray: ins || none ? '4 4' : null });
+    const span = h.label.getElement()?.querySelector('span');
+    const html = esc(h.name);
+    if (span) span.innerHTML = html; else h.label.setIcon(L.divIcon({ className: 'twm-label twm-hoodn', html: `<span>${html}</span>`, iconSize: null }));
+  }
+}
+async function loadTiming() {
+  if (TV) return TV;
+  const m = await import('./timing-view.js');
+  await m.load();
+  TV = m;
+  return TV;
 }
 
 // ---------------------------------------------------------------- report circles (real 940 road reports)
@@ -368,6 +388,10 @@ const LY_ATTR = 'التوأم الرقمي وحدود الأحياء: © <a href
 
 function setMode(m) {
   if (!C.MODES[m]) return;
+  if (m === 'timing' && !TV) {   // lazy: the timing file loads only when this colouring is chosen
+    loadTiming().then(() => setMode('timing')).catch(() => { if (ui) ui.sync(); });
+    return;
+  }
   S.mode = m;
   if (m !== 'hoods' && drawer && !drawer.hidden && drawer.dataset.kind === 'hood') closeDrawer();
   restyle(); onZoom();
@@ -419,7 +443,7 @@ function control() {
       toggle.innerHTML = `${icon('layers')}<span>التوأم الرقمي</span>`;
       const panel = el('div', { class: 'twm-panel', id: 'twmPanel', hidden: true });
       const chk = (label, checked, on) => { const i = el('input', { type: 'checkbox' }); i.checked = checked; i.addEventListener('change', () => on(i.checked)); return el('label', { class: 'twm-chk' }, i, el('span', { text: label })); };
-      const sel = el('select', { id: 'twmMode', 'aria-label': 'تلوين الخريطة حسب' }, ['importance', 'hoods', ...(FC ? ['forecast'] : []), 'priority', 'flags'].map((k) => el('option', { value: k, text: C.MODES[k].ar })));
+      const sel = el('select', { id: 'twmMode', 'aria-label': 'تلوين الخريطة حسب' }, ['importance', 'hoods', ...(FC ? ['forecast'] : []), 'timing', 'priority', 'flags'].map((k) => el('option', { value: k, text: C.MODES[k].ar })));
       sel.addEventListener('change', () => setMode(sel.value));
       const qsel = el('select', { id: 'twmQuarter', 'aria-label': 'الربع' }, HL.quarters_ar.map((t, i) => el('option', { value: String(i), text: t })));
       qsel.addEventListener('change', () => setQuarter(Number(qsel.value)));
@@ -427,12 +451,15 @@ function control() {
       const bsel = el('select', { id: 'twmBase', 'aria-label': 'خريطة الأساس' }, el('option', { value: 'light', text: 'خريطة شوارع فاتحة' }), el('option', { value: 'imagery', text: 'صور فضائية وخريطة الأمانة' }));
       bsel.addEventListener('change', () => setBase(bsel.value));
       const leg = el('ul', { class: 'twm-legend', 'aria-label': 'مفتاح الألوان' });
+      const thr = el('input', { id: 'twmThr', type: 'number', min: '5', max: '95', step: '5', value: '50', 'aria-label': 'عتبة النافذة %' });
+      thr.addEventListener('change', () => { if (TV) { TV.setSettings({ threshold: Math.min(95, Math.max(5, Number(thr.value) || 50)) / 100 }); restyle(); } });
+      const thrField = el('label', { class: 'twm-field', id: 'twmThrField', hidden: true }, el('span', { text: 'عتبة النافذة % (سياسة)' }), thr);
       const note = el('p', { class: 'twm-note' });
       const src = el('p', { class: 'twm-note twm-src' });
       const cleg = el('div', { class: 'twm-cleg' });
       panel.append(
         chk('طبقة التوأم', S.on, setOn),
-        el('label', { class: 'twm-field' }, el('span', { text: 'تلوين الطرق حسب' }), sel), leg, note,
+        el('label', { class: 'twm-field' }, el('span', { text: 'تلوين الطرق حسب' }), sel), thrField, leg, note,
         el('fieldset', { class: 'twm-fs' }, el('legend', { text: 'بلاغات 940 الحقيقية' }), qField,
           chk('دوائر البلاغات', S.circles, (v) => { S.circles = v; onZoom(); }),
           chk('تعبئة خفيفة للأحياء', S.fill, (v) => { S.fill = v; restyle(); onZoom(); }), cleg, src),
@@ -448,13 +475,15 @@ function control() {
       L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
       this.sync = () => {
         sel.value = S.mode; qsel.value = String(S.quarter); bsel.value = S.base;
-        const hoodMode = hoody(), fcMode = S.mode === 'forecast';
-        qField.hidden = fcMode;
+        const hoodMode = hoody(), fcMode = S.mode === 'forecast', tmMode = S.mode === 'timing';
+        qField.hidden = fcMode || tmMode;
+        thrField.hidden = !tmMode;
         cleg.replaceChildren(el('p', { class: 'twm-note', text: `الرقم في الدائرة = بلاغات الطرق الحقيقية في ${HL.quarters_ar[S.quarter]}؛ حجمها ولونها حسب العدد. ليس مؤشر خطورة. الأحياء بلا حدود في OpenStreetMap مجموعة في دائرة عند مركز بلديتها.${(HL.muni_no_centre || []).length ? ` بلا موقع معروف (لا دائرة): ${HL.muni_no_centre.map((x) => `${x.muni} ${fmt(x.road[S.quarter])}`).join('، ')}.` : ''}` }),
           el('ul', { class: 'twm-legend' }, C.MODES.hoods.classes.slice(1).map((c) => el('li', {}, el('span', { class: 'twm-dot', style: `--c:${c.color}` }), el('span', { text: `${c.ar} (حي)` })))));
         leg.replaceChildren(...C.legend(S.mode).filter((c) => !(hoodMode && c === C.NONE)).map((c) => el('li', {},
           el('span', { class: `twm-sw${c === C.NONE ? ' none' : ''}${c.key === 'h0' ? ' zero' : ''}`, style: `--c:${c.color}` }), el('span', { text: c.ar }))));
         note.textContent = fcMode ? `${FC.class === 'road' ? C.MODES.forecast.note_ar : `ترتيب الأحياء حسب بلاغات ${FC.class_ar} المتوقعة في الربع التالي، من بيانات 940 الحقيقية. البلاغ ليس عطلًا مؤكدًا.`} الفئة: ${FC.class_ar}. المتوقَّع: ${FC.target_ar}، ${FC.origin_ar}. الطريقة: ${FC.method_ar}.`
+          : tmMode && TV ? `${C.MODES.timing.note_ar} حتى ${TV.doc().as_of}.${TV.doc().model.rule.fired ? ` ${TV.doc().model.rule.label_ar}.` : ''}`
           : C.MODES[S.mode].note_ar + (hoodMode && HL.quarters[S.quarter] === HL.partial ? ' هذا الربع منشور ناقصًا.' : '');
         // One source line on the map; the match rate is stated once, in «جودة البيانات» on «عن المنظومة».
         src.textContent = `${HL.source_ar}. نسبة مطابقة الأحياء في «جودة البيانات» على صفحة «عن المنظومة».`;
@@ -709,8 +738,10 @@ export function openHood(k) {
   const top = h.kind === 'polygon'
     ? LY.segments.map((s, i) => i).filter((i) => { const r = window.SEGS.rows[i][0]; const m = r[Math.floor(r.length / 2)]; return C.inRings(m[0], m[1], h.rings); }).sort((a, b) => LY.segments[b][0] - LY.segments[a][0])
     : [];
-  const d = openDrawer(`حي · بلدية ${h.muni}`, h.name,
+  const tm = S.mode === 'timing' && TV ? TV.hoodSection(h.k, (key, th) => TV.dispatchTask(key, th)) : null;
+  const d = openDrawer(`${tm ? 'المستوى: حي' : 'حي'} · بلدية ${h.muni}`, h.name,
     el('p', { class: 'twm-scope', role: 'note', text: HL.no_xy_ar }),
+    tm,
     el('p', { class: 'tw-summary', text: `في ${HL.quarters_ar[q]} ${fmt(n)} ${n === 1 ? 'بلاغ' : n === 2 ? 'بلاغان' : n >= 3 && n <= 10 ? 'بلاغات' : 'بلاغًا'} طرق وأرصفة في هذا الحي${cmp ? `، ${cmp}` : ''}. ومنذ 2025 صدر فيه ${fmt(excTot)} تصريح حفريات بطول ${excKm.toFixed(1)} كم.` }),
     forecastSection(h),
     causeSection(h),
