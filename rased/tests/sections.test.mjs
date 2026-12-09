@@ -109,7 +109,9 @@ test('deleted data files and templates; the reports template stays, header only'
 });
 
 test('hero previews are real files in the site', () => {
-  for (const f of ['rased/img/home-map.jpg', 'rased/img/home-holo.jpg']) assert.ok(existsSync(new URL(f, ES)), f);
+  assert.ok(existsSync(new URL('rased/img/home-map.jpg', ES)));
+  // licence fix (owner, 2026-12-09, D3): the hologram was rendered from the removed depth model
+  assert.ok(!existsSync(new URL('rased/img/home-holo.jpg', ES)), 'home-holo.jpg removed');
 });
 
 test('«عن المنظومة» maps SAHOOD to the four track categories, with no time-saved numbers', () => {

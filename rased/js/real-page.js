@@ -201,9 +201,8 @@ function home() {
   const media = document.createElement('div');
   media.className = 'sh-hero-media';
   media.innerHTML = `
-    <a class="sh-thumb" href="#map"><img src="${img('../img/home-map.jpg')}" width="640" height="400" alt="لقطة من خريطة المخاطر: الأحياء ببلاغات الطرق فوق صورة فضائية للأحساء" loading="eager"><span>خريطة المخاطر</span></a>
-    <a class="sh-thumb" href="#rased"><img src="${img('../img/home-holo.jpg')}" width="640" height="400" alt="مجسّم حفرة من راصد الحفر" loading="eager"><span>مجسّم راصد</span></a>
-    <p class="sh-cap">لقطتان حقيقيتان: الخريطة ببلاغات 940 للربع الثاني 2026 فوق صور Esri، والمجسّم من صورة حفرة منشورة (مجموعة VPP، جامعة الملك فيصل، CC BY 4.0).</p>`;
+    <a class="sh-thumb" href="#map"><img src="${img('../img/home-map.jpg')}" width="640" height="400" alt="لقطة من خريطة المخاطر: بلاغات الطرق لكل بلدية فوق خريطة OpenStreetMap للأحساء" loading="eager"><span>خريطة المخاطر</span></a>
+    <p class="sh-cap">لقطة حقيقية: الخريطة ببلاغات 940 للربع الثاني 2026 فوق خريطة OpenStreetMap (© مساهمو OpenStreetMap، ODbL).</p>`;
   const cta = document.createElement('div');
   cta.className = 'sh-cta';
   cta.innerHTML = '<a class="btn pri" href="#map">افتح الخريطة</a><a class="btn" href="#rased">جرّب راصد</a>';
@@ -960,7 +959,6 @@ export const SOURCES = [
   ['المناخ اليومي (الحرارة العظمى والهطول)', '<a class="more" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 لإعادة التحليل (CC BY 4.0)، نقطة الهفوف 25.38° ش، 49.59° ق', 'يناير 2023 إلى أكتوبر 2026، يوميًا', 'قاعدة البيانات المركزية في هذه الصفحة'],
   ['حدود البلديات والأحياء ومحاور الشوارع', `أمانة الأحساء، <a class="more" href="${GISURL}" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>`, 'تحديث آني', 'خلفية خريطة المخاطر'],
   ['شبكة الطرق وحدود الأحياء', '<a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)', `${fmt(MD.network?.segments)} مقطعًا`, 'خريطة المخاطر'],
-  ['الصور الفضائية', 'Esri World Imagery', 'خلفية الخريطة', 'خريطة المخاطر'],
   ['أهداف الأمانة', 'التقارير السنوية لأمانة الأحساء (الإدارة العامة للشراكات والمسؤولية المجتمعية)', '2022 إلى 2025', 'هذه الصفحة'],
   ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];

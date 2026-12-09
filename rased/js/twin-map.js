@@ -10,7 +10,7 @@
 //    neighbourhood boundaries they were matched to, per quarter;
 //  - Arabic OSM labels by zoom (cities and neighbourhoods, main streets, schools, hospitals, markets,
 //    mosques), with a halo and collision culling;
-//  - a layer control (colour-by, quarter, basemap, labels, POI types) with an Arabic legend, and the
+//  - a layer control (colour-by, quarter, labels, POI types) with an Arabic legend, and the
 //    OSM (ODbL) attribution;
 //  - a drawer (bottom sheet on a phone) for a segment, sidewalk, neighbourhood or POI.
 // Lines use a canvas renderer with Leaflet's per-zoom simplification; taps are hit-tested.
@@ -20,14 +20,13 @@ import * as audit from './audit.js';
 import * as CA from './causes.js';
 
 const ROOT = new URL('../', import.meta.url); // …/rased/
-const BASE_KEY = 'sahood.twin.basemap.v2'; // v2: satellite is the default (a remembered choice is kept)
 let M = null, D = null, LY = null, HL = null, FC = null, FCALL = null, ALERTS = null, WHY = null, TV = null;
 const hoody = () => S.mode === 'hoods' || S.mode === 'forecast' || S.mode === 'timing';
-const S = { on: true, labels: true, mode: C.DEFAULT_MODE, quarter: 5, base: 'imagery', fill: true, circles: true,
+const S = { on: true, labels: true, mode: C.DEFAULT_MODE, quarter: 5, base: 'osm', fill: true, circles: true,
   pois: { school: true, hospital: true, market: true, mosque: true } };
 const lines = [], casings = [], swLines = new Map(), info = [];
 const groups = {};
-let grid = null, drawer = null, hi = null, zoomBucket = null, ui = null, lightBase = null, declutterT = 0;
+let grid = null, drawer = null, hi = null, zoomBucket = null, ui = null, declutterT = 0;
 
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -54,7 +53,6 @@ const css = (href, key, tries = RETRIES) => {
 const NF = new Intl.NumberFormat('en-US');
 const fmt = (v) => (v == null ? '—' : NF.format(Math.round(v)));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 // ---------------------------------------------------------------- icons (drawn, one stroke style)
 const SVG = {
@@ -91,7 +89,6 @@ export async function mount(LM) {
   FCALL = FC;
   for (const d of FCALL ? [FCALL, ...Object.values(FCALL.classes || {})] : []) d.byK = new Map(d.hoods_list.filter((x) => x.k != null).map((x) => [x.k, x]));
   S.quarter = HL.quarters.indexOf(HL.partial) > 0 ? HL.quarters.indexOf(HL.partial) - 1 : HL.quarters.length - 1;
-  S.base = store.get(BASE_KEY) === 'light' ? 'light' : 'imagery';
 
   for (const [name, z] of [['twinHoods', 393], ['twinLines', 395], ['twinLabels', 396]]) {
     if (!M.getPane(name)) { const p = M.createPane(name); p.style.zIndex = z; p.style.pointerEvents = 'none'; }
@@ -406,30 +403,21 @@ function setForecastClass(cls) {
 }
 function setQuarter(q) { S.quarter = Math.max(0, Math.min(HL.quarters.length - 1, q)); restyle(); clearTimeout(declutterT); declutterT = setTimeout(declutter, 60); }
 
-/** Basemap: a light street map (Esri World Light Gray Canvas) or the platform's satellite imagery with
-    the Amanah's boundaries and street centrelines (the platform adds those; they are kept, not rebuilt). */
-function setBase(b) {
-  S.base = b === 'imagery' ? 'imagery' : 'light';
-  store.set(BASE_KEY, S.base);
+/** Basemap (licence fix, owner, 2026-12-09): OpenStreetMap standard tiles only, the one basemap whose licence the audit
+    records (keyless Esri tiles removed, B-06). The Amanah's boundaries and street centrelines stay on top (owner D1). */
+function setBase() {
+  S.base = 'osm';
   const platform = [];
-  M.eachLayer((l) => { if (l instanceof L.TileLayer && l !== lightBase && /World_Imagery|alhasa\.gov\.sa/.test(l._url || '')) platform.push(l); });
+  M.eachLayer((l) => { if (l instanceof L.TileLayer && /alhasa\.gov\.sa/.test(l._url || '')) platform.push(l); });
   groups.platformBase = groups.platformBase || platform;
   // The Amanah's district layer keeps its boundaries; its raster names are switched off, so every name
   // on the map is drawn here (with a halo and collision culling) and none overlap.
   for (const l of groups.platformBase) {
     if (/Administrative/.test(l._url || '') && /%22showLabels%22%3Atrue/.test(l._url)) l.setUrl(l._url.replace(/%22showLabels%22%3Atrue/g, '%22showLabels%22%3Afalse'));
+    if (!M.hasLayer(l)) l.addTo(M);
   }
-  if (S.base === 'light') {
-    if (!lightBase) lightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, maxNativeZoom: 16, attribution: 'خريطة الأساس: Esri، HERE، Garmin، © مساهمو OpenStreetMap' });
-    lightBase.addTo(M); lightBase.bringToBack();
-    for (const l of groups.platformBase) M.removeLayer(l);
-  } else {
-    if (lightBase) M.removeLayer(lightBase);
-    for (const l of groups.platformBase) if (!M.hasLayer(l)) l.addTo(M);
-  }
-  M.getContainer().classList.toggle('twm-light', S.base === 'light');
-  M.getContainer().classList.toggle('twm-sat', S.base === 'imagery');
+  M.getContainer().classList.add('twm-light');
+  M.getContainer().classList.remove('twm-sat');
   if (ui) ui.sync();
 }
 
@@ -448,8 +436,6 @@ function control() {
       const qsel = el('select', { id: 'twmQuarter', 'aria-label': 'الربع' }, HL.quarters_ar.map((t, i) => el('option', { value: String(i), text: t })));
       qsel.addEventListener('change', () => setQuarter(Number(qsel.value)));
       const qField = el('label', { class: 'twm-field', id: 'twmQField' }, el('span', { text: 'الربع' }), qsel);
-      const bsel = el('select', { id: 'twmBase', 'aria-label': 'خريطة الأساس' }, el('option', { value: 'light', text: 'خريطة شوارع فاتحة' }), el('option', { value: 'imagery', text: 'صور فضائية وخريطة الأمانة' }));
-      bsel.addEventListener('change', () => setBase(bsel.value));
       const leg = el('ul', { class: 'twm-legend', 'aria-label': 'مفتاح الألوان' });
       const thr = el('input', { id: 'twmThr', type: 'number', min: '5', max: '95', step: '5', value: '50', 'aria-label': 'عتبة النافذة %' });
       thr.addEventListener('change', () => { if (TV) { TV.setSettings({ threshold: Math.min(95, Math.max(5, Number(thr.value) || 50)) / 100 }); restyle(); } });
@@ -463,7 +449,6 @@ function control() {
         el('fieldset', { class: 'twm-fs' }, el('legend', { text: 'بلاغات 940 الحقيقية' }), qField,
           chk('دوائر البلاغات', S.circles, (v) => { S.circles = v; onZoom(); }),
           chk('تعبئة خفيفة للأحياء', S.fill, (v) => { S.fill = v; restyle(); onZoom(); }), cleg, src),
-        el('label', { class: 'twm-field' }, el('span', { text: 'خريطة الأساس' }), bsel),
         el('fieldset', { class: 'twm-fs' }, el('legend', { text: 'الأسماء والمعالم' }),
           chk('الأسماء', S.labels, (v) => { S.labels = v; onZoom(); }),
           Object.entries(C.POI_AR).map(([k, ar]) => { const c = chk(ar, S.pois[k], (v) => { S.pois[k] = v; onZoom(); }); c.insertAdjacentHTML('afterbegin', `<span class="twm-poi k-${k} sm">${icon(k)}</span>`); return c; })),
@@ -474,7 +459,7 @@ function control() {
       box.append(toggle, panel);
       L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
       this.sync = () => {
-        sel.value = S.mode; qsel.value = String(S.quarter); bsel.value = S.base;
+        sel.value = S.mode; qsel.value = String(S.quarter);
         const hoodMode = hoody(), fcMode = S.mode === 'forecast', tmMode = S.mode === 'timing';
         qField.hidden = fcMode || tmMode;
         thrField.hidden = !tmMode;

@@ -26,7 +26,7 @@ const SHELL_FILES = [
     'model-files', 'model-loader', 'surface', 'recalc', 'rectify', 'twin', 'twin-engine', 'twin-map', 'twin-map-core', 'real-page',
     'audit', 'report-pdf', 'causes', 'case-record', 'verify', 'verify-view', 'dispatch', 'reference-scale', 'reference-view', 'segment-history', 'detector-eval-view', 'device-privacy', 'scan3d', 'specs-summary', 'timing-core', 'timing-view', 'suggestion'].map((m) => R(`js/${m}.js`)),
   R('css/twin.css'), R('css/twin-map.css'), R('css/real-page.css'), R('css/timing.css'), R('twin/v1/index.json'), R('twin/v1/config.json'),
-  R('img/home-map.jpg'), R('img/home-holo.jpg'), 'data/real/forecast-940.json', 'data/real/causes-940.json', 'data/real/central-db.json', 'data/real/alerts-940.json', 'data/real/forecast-why-940.json', 'data/real/indicators-940.json', R('data/detector-eval.json'), R('data/field-check.json'), R('data/bench.json'),
+  R('img/home-map.jpg'), 'data/real/forecast-940.json', 'data/real/causes-940.json', 'data/real/central-db.json', 'data/real/alerts-940.json', 'data/real/forecast-why-940.json', 'data/real/indicators-940.json', R('data/detector-eval.json'), R('data/field-check.json'), R('data/bench.json'),
   // The VPP examples' manifest; their thumbnails and photos are cached when first opened.
   R('demo/vpp/manifest.json'), R('demo/cprid-2.jpg'), R('demo/golden/cprid-2.json'), R('demo/golden/cprid-2.bin'),
   'brand/assets/logo-secondary-dark.png', 'brand/assets/favicon-192.png', 'brand/assets/favicon-512.png',
