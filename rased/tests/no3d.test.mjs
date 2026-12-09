@@ -15,7 +15,7 @@ test('the review step checks for WebGL 2 before building the 3D view, and a fail
   assert.match(r, /if \(!state\.viewer && !state\.no3d && !webgl2Available\(\)\) state\.no3d = true;/);
   assert.match(r, /try \{[\s\S]*new PotholeViewer\(\$\('#viewer'\)\)[\s\S]*state\.viewer\.show\(vm, shown\)[\s\S]*\} catch \(e\) \{[\s\S]*state\.viewer = null; state\.no3d = true;/);
   assert.match(r, /show3d\(!!legend\);/);
-  assert.match(r, /\$\('#viewerNote'\)\.textContent = NO_3D_AR;/);
+  assert.match(r, /\$\('#viewerNote'\)\.textContent = r\.noDepth \? NO_PHOTO_3D_AR : NO_3D_AR;/);
   // the 2D cross-section still has its view model when there is no 3D view
   assert.ok(r.indexOf('const vm = viewModel(r, s);') < r.indexOf('try {'));
   assert.match(app, /const NO_3D_AR = 'العرض ثلاثي الأبعاد غير متاح في هذا المتصفح، وبقية الفحص كما هي\.';/);

@@ -10,11 +10,15 @@ const pct1 = (x) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`);
 export const DETECTOR_CREDIT_AR = 'الكاشف RF-DETR (Roboflow، ترخيص Apache-2.0) مدرَّب على مجموعة «Saudi Arabia Public Roads Visual Pollution Dataset» (VPP v5، Mendeley Data، '
   + 'doi 10.17632/bb7b8vtwry.5، ترخيص CC BY 4.0؛ AlElaiwi وآخرون، Mathematics 2023، doi 10.3390/math11010186).';
 
+// Split-integrity disclosure (licence audit 2026-12-09, split_integrity.md C4-C5): a proven bound, no figure changed.
+export const DETECTOR_DUP_NOTE_AR = 'في عينة الاختبار 13 صورة شبه مكرّرة لصور في التدريب أو التحقق؛ رقما مستوى الصورة يتغيّران بها 0.61 نقطة مئوية على الأكثر.';
+
 /** v13 and later: the image-level result (the claim allowed), the box result (not a claim), and «suggestion only». */
 function suggestionHtml(d) {
   const dec = d.decision, im = dec.image || {}, bx = dec.box || {};
   return `<p id="detectorImageLevel"><b>هل في الصورة حفرة؟</b> يكتشف الكاشف وجود حفرة في الصورة بدقة ${pct1(im.precision)} واسترجاع ${pct1(im.recall)} على ${n(im.images)} صورة اختبار محجوزة من VPP
-      (عتبة ${dec.threshold} اختيرت على عينة التحقق).${d.eval_note_ar ? ` <b id="detectorEvalNote">${esc(d.eval_note_ar)}</b>.` : ''}</p>
+      (عتبة ${dec.threshold} اختيرت على عينة التحقق).${d.eval_note_ar ? ` <b id="detectorEvalNote">${esc(d.eval_note_ar)}</b>.` : ''}
+      <span class="muted small" id="detectorDupNote">${DETECTOR_DUP_NOTE_AR}</span></p>
     <p id="detectorBoxLevel">أما مكان الحفرة (المربع) فلم يجتز قاعدته المكتوبة قبل النتيجة: دقة المربعات ${pct1(bx.precision)} واسترجاعها ${pct1(bx.recall)} عند العتبة نفسها،
       والحد ${pct(d.wire_rule.pothole_precision)}. لذلك يظهر المربع في راصد <b>«اقتراح آلي: يؤكده المفتش»</b> فقط: يحرّكه المفتش أو يرسم غيره أو يحذفه،
       ولا يُحلَّل ولا يُسجَّل حتى يؤكده، وإن لم يجد الكاشف حفرة فوق العتبة يرسم المفتش المربع كما كان.</p>`;

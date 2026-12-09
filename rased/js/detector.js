@@ -164,7 +164,7 @@ async function run(canvas, decode) {
   try {
     if (!(await hasDetector())) return [];
     const m = await manifest();
-    const { runRawModel } = await import('./fast-depth.js');
+    const { runRawModel } = await import('./model-runtime.js');
     const [h, w] = m.input;
     const r = await runRawModel(CONFIG.DETECTOR_MODEL_DIR, { [m.input_name]: { data: inputPlanes(canvas, m), dims: [1, 3, h, w] } });
     const b = r.outputs[m.output_boxes], l = r.outputs[m.output_logits];

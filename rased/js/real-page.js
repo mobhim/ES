@@ -201,9 +201,8 @@ function home() {
   const media = document.createElement('div');
   media.className = 'sh-hero-media';
   media.innerHTML = `
-    <a class="sh-thumb" href="#map"><img src="${img('../img/home-map.jpg')}" width="640" height="400" alt="لقطة من خريطة المخاطر: الأحياء ببلاغات الطرق فوق صورة فضائية للأحساء" loading="eager"><span>خريطة المخاطر</span></a>
-    <a class="sh-thumb" href="#rased"><img src="${img('../img/home-holo.jpg')}" width="640" height="400" alt="مجسّم حفرة من راصد الحفر" loading="eager"><span>مجسّم راصد</span></a>
-    <p class="sh-cap">لقطتان حقيقيتان: الخريطة ببلاغات 940 للربع الثاني 2026 فوق صور Esri، والمجسّم من صورة حفرة منشورة (مجموعة VPP، جامعة الملك فيصل، CC BY 4.0).</p>`;
+    <a class="sh-thumb" href="#map"><img src="${img('../img/home-map.jpg')}" width="640" height="400" alt="لقطة من خريطة المخاطر: بلاغات الطرق لكل بلدية فوق خريطة OpenStreetMap للأحساء" loading="eager"><span>خريطة المخاطر</span></a>
+    <p class="sh-cap">لقطة حقيقية: الخريطة ببلاغات 940 للربع الثاني 2026 فوق خريطة OpenStreetMap (© مساهمو OpenStreetMap، ODbL).</p>`;
   const cta = document.createElement('div');
   cta.className = 'sh-cta';
   cta.innerHTML = '<a class="btn pri" href="#map">افتح الخريطة</a><a class="btn" href="#rased">جرّب راصد</a>';
@@ -950,7 +949,7 @@ export function baselineHtml(ct, sat = null) {
 /** SAHOOD against the smart-government track's four categories: what works today, and what comes next. */
 export const TRACK = [
   ['أتمتة الإجراءات', 'تقرير الحالة آليًا: البطاقة وملف PDF من صورة الجوال، والقياس من مسح ثلاثي الأبعاد، وسجل تدقيق يُختم لكل خطوة.', 'تصدير الحالات المعتمدة إلى نظام أوامر العمل في الأمانة.'],
-  ['التصنيف والتوجيه الآلي للطلبات', 'يعطي راصد تقديرًا أوليًا لخطورة الحفرة من صورة واحدة يؤكده المفتش، ويحدّد المفتّش نوع الضرر والخطورة المعتمدة، ويدمج البلاغات المكررة ضمن 8 م في حالة واحدة بأولوية محسوبة على الخريطة.', 'توجيه الحالة إلى فريق البلدية المختص حسب نوعها وموقعها.'],
+  ['التصنيف والتوجيه الآلي للطلبات', 'يقترح كاشف راصد موضع الحفرة في الصورة ويؤكده المفتش، ولا يقدّر الخطورة من صورة؛ يحدّد المفتّش نوع الضرر والخطورة المعتمدة، ويدمج البلاغات المكررة ضمن 8 م في حالة واحدة بأولوية محسوبة على الخريطة.', 'توجيه الحالة إلى فريق البلدية المختص حسب نوعها وموقعها.'],
   ['النماذج التنبؤية لتوزيع الموارد', 'توقع بلاغات الطرق لكل حي في الربع التالي بنطاق وفئة ودرجة أولوية، مختبَر على أرباع لم يرها؛ أرقام الاختبار على خريطة المخاطر. اختُبرت نماذج تعلّم آلة متعددة على أرباع لم تدخل التدريب، ونُشر الأدق، وهو المتوسط التاريخي.', 'التنبؤ مقطعًا مقطعًا حين تصل البلاغات بإحداثياتها.'],
   ['دعم القرار المبني على البيانات', 'خريطة المخاطر ببلاغات 940، وعلاقة الحفريات بالبلاغات، وجودة البيانات معلنة، ومصدر لكل رقم.', 'ربط سجلات الصيانة والعقود لقياس أثر كل قرار.'],
 ];
@@ -960,10 +959,27 @@ export const SOURCES = [
   ['المناخ اليومي (الحرارة العظمى والهطول)', '<a class="more" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 لإعادة التحليل (CC BY 4.0)، نقطة الهفوف 25.38° ش، 49.59° ق', 'يناير 2023 إلى أكتوبر 2026، يوميًا', 'قاعدة البيانات المركزية في هذه الصفحة'],
   ['حدود البلديات والأحياء ومحاور الشوارع', `أمانة الأحساء، <a class="more" href="${GISURL}" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>`, 'تحديث آني', 'خلفية خريطة المخاطر'],
   ['شبكة الطرق وحدود الأحياء', '<a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)', `${fmt(MD.network?.segments)} مقطعًا`, 'خريطة المخاطر'],
-  ['الصور الفضائية', 'Esri World Imagery', 'خلفية الخريطة', 'خريطة المخاطر'],
   ['أهداف الأمانة', 'التقارير السنوية لأمانة الأحساء (الإدارة العامة للشراكات والمسؤولية المجتمعية)', '2022 إلى 2025', 'هذه الصفحة'],
   ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];
+
+/** «الإسناد والتراخيص» on «عن» (licence fix, owner, 2026-12-09): facts from the licence audit's inventory only; no licence
+ *  is named where the audit could not read one (the 940 open data). Folded, so the about page's word budget holds. */
+export const CREDITS = {
+  data: [
+    'خريطة الأساس وشبكة الطرق وحدود الأحياء: © <a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">مساهمو OpenStreetMap</a>، رخصة <a class="more" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.',
+    'بلاغات 940 وتصاريح الحفريات: أمانة الأحساء، <a class="more" href="' + ODURL + '" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>.',
+    'المناخ اليومي: <a class="more" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 (CC BY 4.0). الارتفاعات: Copernicus DEM GLO-90 عبر Open-Meteo (CC BY 4.0).',
+    'صور الأمثلة وتدريب الكاشف: VPP v5 (<a class="more" href="https://doi.org/10.17632/bb7b8vtwry.5" target="_blank" rel="noopener">doi:10.17632/bb7b8vtwry.5</a>)، وصورة الوضع الآمن: CPRID v4 (<a class="more" href="https://doi.org/10.17632/t576ydh9v8.4" target="_blank" rel="noopener">doi:10.17632/t576ydh9v8.4</a>)، رخصة CC BY 4.0.',
+  ],
+  code: [
+    'RF-DETR (Roboflow) وTransformers.js وLPD-YuNet وPP-OCRv3 (OpenCV Zoo): Apache-2.0.',
+    'YuNet وthree.js وonnxruntime-web: MIT، مع <a class="more" href="rased/vendor/ort/ThirdPartyNotices.txt" target="_blank" rel="noopener">إشعارات الطرف الثالث</a> لـonnxruntime-web.',
+    'Leaflet: BSD-2-Clause.',
+    'خطوط IBM Plex Sans Arabic وIBM Plex Mono وInter وNoto Naskh Arabic: OFL-1.1.',
+    'نصوص التراخيص مع الملفات نفسها في مجلدات vendor/ وmodels/.',
+  ],
+};
 
 /** Licence line for the Rased example photos (CC BY 4.0 attribution; owner, 2026-12-05). */
 export const VPP_SOURCE_HTML = 'صور الأمثلة في راصد من مجموعة VPP (AlElaiwi وآخرون، جامعة الملك فيصل)، '
@@ -1031,7 +1047,7 @@ function about() {
   // one trial method across the product (IMPACT_MEASUREMENT.md, the dashboard): difference in differences
   for (const li of ph?.closest('.sec')?.querySelectorAll('li') || []) {
     // photo-only evidence gives no measurement (owner, 2026-12-02): the pilot documents cases by photo, measures by 3D scan
-    if (/قياس حالات الحي بالجوال/.test(li.textContent)) li.textContent = 'توثيق حالات الحي بالجوال في راصد: صورة للكشف وتقدير أولي للخطورة يؤكده المفتش، ومسح ثلاثي الأبعاد لقياس العمق والمساحة؛ طلاب الكلية التقنية ومتطوعو الأمانة. اعتماد كل حالة وإغلاق إصلاحها، مع سجل تدقيق لكل خطوة.';
+    if (/قياس حالات الحي بالجوال/.test(li.textContent)) li.textContent = 'توثيق حالات الحي بالجوال في راصد: صورة للكشف يؤكدها المفتش، ومسح ثلاثي الأبعاد لقياس العمق والمساحة؛ طلاب الكلية التقنية ومتطوعو الأمانة. اعتماد كل حالة وإغلاق إصلاحها، مع سجل تدقيق لكل خطوة.';
     if (/الربع نفسه من العام السابق/.test(li.textContent)) li.textContent = 'مقارنة الحي بثلاثة إلى خمسة أحياء مقارنة تُحدَّد قبل البدء، بفرق الفروق: (الحي بعد − قبل) − (المقارنة بعد − قبل)، مع عدد الإصلاحات المغلقة بقياسها.';
   }
   const secs = [...v.querySelectorAll(':scope > .sec')];
@@ -1067,7 +1083,7 @@ function about() {
       <tr><td><b style="font-weight:500">الإنسان يقرر</b></td><td>المنصة ترتّب وتقيس، والمفتّش وحده يعتمد الحالة ويغلقها، باسمه.</td></tr>
       <tr><td><b style="font-weight:500">سجل تدقيق لا يُعدَّل بصمت</b></td><td>كل خطوة في حالة راصد (الالتقاط، التعديلات، القياس، الاعتماد، الإغلاق) مختومة بـ SHA-256 مع بصمة الخطوة السابقة، فأي تغيير يكسر السلسلة ويظهر.</td></tr>
       <tr><td><b style="font-weight:500">الصدق في البيانات</b></td><td>بيانات حقيقية فقط، وكل رقم مرة واحدة مع مصدره، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</td></tr>
-      <tr><td><b style="font-weight:500">صدق القياس</b></td><td>الصورة لا تعطي قياسًا: منها تقدير أولي للخطورة يؤكده المفتش. العمق من مسح ثلاثي الأبعاد، ولا يظهر إلا إذا اجتاز المسح بوابة الجودة.</td></tr>
+      <tr><td><b style="font-weight:500">صدق القياس</b></td><td>الصورة لا تعطي قياسًا ولا تقديرًا للخطورة: لا يقدّر راصد العمق من صورة. العمق من مسح ثلاثي الأبعاد، ولا يظهر إلا إذا اجتاز المسح بوابة الجودة.</td></tr>
       <tr><td><b style="font-weight:500">الخصوصية</b></td><td>تُطمس الوجوه واللوحات والنصوص تلقائيًا قدر الإمكان قبل أن تغادر الصورة الجهاز، ثم يراجع المفتّش الصورة ويطمس يدويًا ما فات. كاشف اللوحات مدرَّب على لوحات غير سعودية، واسترجاعه على اللوحات السعودية لم يُقَس بعد.</td></tr>
     </tbody></table></div>`);
   const q = qualityRows(O);
@@ -1078,6 +1094,9 @@ function about() {
   const sources = mk('shSources', `<h2>المصادر</h2><p class="sub">كل مصدر في المنصة، والجهة، والفترة، وأين يظهر.</p>
     <div class="tw"><table><thead><tr><th>البيانات</th><th>الجهة والمصدر</th><th>الفترة</th><th>أين تظهر</th></tr></thead><tbody>${SOURCES.map(([a, b, c, d]) => `<tr><td><b style="font-weight:500">${a}</b></td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody></table></div>
     <p class="am-cite" id="shVppSource">${VPP_SOURCE_HTML}</p>
+    <details class="sh-more" id="shCredits"><summary>الإسناد والتراخيص</summary>
+      <p class="am-cite"><b style="font-weight:500">البيانات</b></p><ul class="am-cite">${CREDITS.data.map((t) => `<li>${t}</li>`).join('')}</ul>
+      <p class="am-cite"><b style="font-weight:500">المكتبات والنماذج</b></p><ul class="am-cite">${CREDITS.code.map((t) => `<li>${t}</li>`).join('')}</ul></details>
     <p class="am-cite"><a class="more" href="summary.html">ملخص المشروع في صفحة واحدة للطباعة</a></p>`);
   // the partnership path replaces the older «كيف تعمل المنظومة» diagram
   if (flowSec) { flowSec.id = 'shPartnership'; flowSec.classList.add('sh-about'); flowSec.innerHTML = partnershipHtml(); }

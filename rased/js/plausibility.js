@@ -1,7 +1,7 @@
 // Measurement gate (Python port: ES-rased backend/rased/plausibility.py; parity-tested).
 //
 // Photo-only evidence never shows a number (owner, 2026-12-02): depth, length, width, area and volume from a photo are
-// not a measurement (PothRGBD benchmark, docs/bench: median depth error larger than the median pothole). Every one of
+// not a measurement. Every one of
 // those fields is removed from `metrics`, so it can never be displayed, saved or quoted; the message is «يحتاج مسح ثلاثي
 // الأبعاد للقياس». Depth and area come only from a 3D scan (js/scan3d.js, labelled «من مسح ثلاثي الأبعاد»).
 // The two checks below are kept INTERNALLY (`plausible`): when the size seen in the photo passes them, a severity band is
@@ -180,7 +180,7 @@ export const countedSeverityAr = (sev) => (CHOICE_AR[sev] ? `${CHOICE_AR[sev]} (
 export const REASON_AR = {
   low_confidence: 'الثقة في المقياس منخفضة',
   implausible: 'النطاق يتجاوز الحد المعقول فيزيائيًا',
-  photo_only: 'صورة فقط: العمق والأبعاد من الصورة ليست قياسًا (اختبار PothRGBD)',
+  photo_only: 'صورة فقط: العمق والأبعاد من الصورة ليست قياسًا',
 };
 
 /** Upper end of the depth range (a lower bound counts by its value). */

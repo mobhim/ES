@@ -4,8 +4,9 @@ A module of SAHOOD. Served at `/ES/rased/`. Everything here runs in the visitor'
 the photo is analysed on the device and never uploaded. The page's Content-Security-Policy
 (`connect-src 'self'`) blocks requests to any other host; only fonts load from Google Fonts.
 
-All numbers are estimates («تقديري»): single photo, relative depth model, no hand-measured
-evaluation yet. Severity thresholds are provisional (PAVER manual, pending the Saudi Highway Code).
+Rased does not estimate depth from a photo: the depth model (Depth Anything V2 Small) was removed
+in the licence fix (2026-12-09), and every depth, size, severity or cost step on a photo reads «غير متاح».
+Numbers come only from an imported 3D scan or the field. Severity thresholds are provisional (PAVER manual, pending the Saudi Highway Code).
 
 ## Run locally
 
@@ -23,15 +24,11 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
 
 ## How the analysis runs
 
-- The depth model runs in a module worker, so the page stays responsive. On WebGPU it uses the
-  q4f16 weights (19 MB); otherwise it runs on WASM with the q8 weights (27 MB), using several
-  threads when the page is cross-origin isolated. The model starts loading as soon as a photo
-  is chosen.
-- The worker starts from a `blob:` URL that only imports `js/depth-worker.js`, so it inherits
-  the page's Content-Security-Policy: `connect-src 'self'` binds it too.
-- No reference object is needed. The scale comes from `js/scale.js`: camera-height prior,
-  view angle (phone tilt from the in-page camera, or the road plane), and a metric model when
-  one is installed. Every value is a range with a confidence; severity is a provisional band.
+- The models that still run on the device (the pothole detector and the privacy detectors) run
+  through `js/model-runtime.js` in a module worker (`js/model-worker.js`, `js/runtime-core.js`).
+  The worker starts from a `blob:` URL, so it inherits the page's Content-Security-Policy.
+- `js/scale.js` still estimates the camera distance and view angle (camera-height prior, phone tilt)
+  for the bundle; no depth, size or severity is derived from it on a photo.
 
 ## Agent, map, close-out, offline (day 3 afternoon)
 
@@ -58,13 +55,7 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
   depth, area, volume or cost is shown, and the action is an urgent field check. «ضرر داخل ترقيع
   سابق — مؤشر على معالجة غير سليمة»: the inspector's tick; adds the note and a `failed_repair`
   flag counted in the contractor scorecard (close-out view). The server applies the same rules.
-- **Recalculation** (`js/recalc.js`, ES-rased PLAN.md 19). Before asking for a closer shot the
-  page recomputes: a zoomed pass from the full-resolution photo when it holds ≥ 1.25× more pixels,
-  curved and flat road fits, the most consistent candidate for depth (outline from the curved
-  fit), and a lower bound «لا يقل عن X سم» when the near rim geometrically hides the floor. The
-  timeline shows «إعادة الحساب: تكبير ← تصحيح المنظور ← مقارنة».
-- **Model download** (`js/model-loader.js`). The depth model starts downloading when the page
-  opens (after Data Saver / 2G it waits for the first photo), with progress in MB. Each model
+- **Model download** (`js/model-loader.js`). The detector weights download with progress in MB. Each model
   file is downloaded once, resumed with a byte range after a dropped connection, checked against
   its SHA-256 (`js/model-files.js` = `vendor/CHECKSUMS.txt`, kept equal by a test) and stored in
   Cache Storage (`rased-models-v1`). A load that fails on the network is retried in a fresh worker
@@ -77,29 +68,24 @@ py -3.11 scripts/serve.py --api http://127.0.0.1:8787   # + the agent backend on
 - **PWA.** `manifest.webmanifest` and `sw.js`: installable; the page, styles, scripts and the
   pinned `vendor/` runtimes are cached; model files stay in the loader's verified cache. Saved
   reports queue in IndexedDB (`js/outbox.js`) and go out when the device and server are back.
-- **Demo-safe mode** (`?demo=1`): one photo with a recorded depth map and agent run
-  (`demo/golden/cprid-2.*`), no model download, no server, no network. Labelled «عرض تجريبي».
+- **Demo-safe mode** (`?demo=1`): one photo with its recorded box (`demo/golden/cprid-2.json`),
+  no model download, no server, no network; the depth steps read «غير متاح» and there is no agent
+  replay (both were recorded on the removed depth model; owner decision D2, 2026-12-09). Labelled «عرض تجريبي».
 
 ## Test hooks (query string)
 
 | Hook | Effect |
 |---|---|
 | `?demo=1` | Demo-safe golden path (see above). |
-| `?autobox=1` | Experimental box proposal from the whole-photo depth map (off: it failed on real photos, see ES-rased PLAN.md 16.2). |
 | `?agent=1` / `?agent=0` | Probe for the agent server on any host / never probe. |
 | `?scenario=<name>` | Dev only: which recorded LLM replay the fake provider uses (`default`, `misbehaving`, `stops_early`). |
 | `?sw=0` | Do not register the service worker. |
 | `?calib=1` | Hidden calibration mode: a tape-measured reference line and measured depth, for validation. |
 | `?debug=1` | Per-stage timings under the measurements. |
 | `?backend=wasm` | Force the CPU path. |
-| `?din=392` | Model input long side (default 518). |
-| `?worker=0` | Run the model on the main thread. |
+| `?worker=0` | Run the detectors on the main thread. |
 | `?holo=force` | Keep the hologram view even under 30 fps (headless checks). |
 | `?cprid=1` | Show the CPRID frame 2 tile (the only photo the server may pass to Gemini, with consent). |
-| `?cpudtype=q4f16` | Try the GPU weights on the CPU path (tested 2026-11-30: 55 % slower, not adopted). |
-| `?recalc=0` | Single-pass analysis, as before the recalculation (for before/after comparisons). |
-| `?rectify=1` | Bird's-eye projection for length/width/area when the angle is measured (built and tested, not adopted: see ES-rased RECALC_SUMMARY.md). |
-| `?lowerbound=1` | Force the "floor hidden" lower-bound result (to test that display). |
 
 ## Example photos
 
@@ -109,6 +95,8 @@ git-ignored and the pre-push check fails if anything in it is tracked; the page 
 Photos are redrawn into a canvas on load, so EXIF never reaches any output.
 
 ## 3D views
+
+Only for an imported 3D scan: a photo gets no 3D view (no depth from a photo).
 
 - **مضيء (default):** glowing point cloud with a soft halo, thin wireframe, iso-depth contours
   every 1 cm (only with a real scale and a clear depth signal), and a slow scan line. Edges and
@@ -135,8 +123,7 @@ Pinned and unmodified; SHA-256 in `vendor/CHECKSUMS.txt`.
 |---|---|---|
 | `vendor/three/` | three 0.187.0 | MIT |
 | `vendor/transformers/` | @huggingface/transformers 4.3.2 | Apache-2.0 |
-| `vendor/ort/` | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (CPU build, and the `asyncify` build for WebGPU) | MIT |
-| `models/depth-anything-v2-small/` | onnx-community/depth-anything-v2-small @ `4472b73` (q8 and q4f16) | Apache-2.0, see `NOTICE.md` |
+| `vendor/ort/` | onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (CPU build, and the `asyncify` build for WebGPU) | MIT; third-party notices in `ThirdPartyNotices.txt` (microsoft/onnxruntime @ `8d85527a0`, SHA-256 in `CHECKSUMS.txt`) |
 | `models/yunet-face/` | opencv/face_detection_yunet @ `3cc26e7` (2023mar, fp32, 0.23 MB) | MIT, see `NOTICE.md` |
 | `models/lpd-yunet/` | opencv/license_plate_detection_yunet @ `962e8d8` (2023mar, fp32, 4.1 MB) | Apache-2.0, see `NOTICE.md` |
 | `models/text-ppocr/` | opencv/text_detection_ppocr @ `c299e81` (PP-OCRv3 en 2023may, fp32, 2.4 MB) | Apache-2.0, see `NOTICE.md` |

@@ -6,7 +6,7 @@
 // own text and source line, the sealed audit trail). Anything absent is said to be absent; nothing is filled in.
 import { rows as auditRows, verdictAr } from './audit.js';
 
-export const DEPTH_RULE_AR = 'قاعدة صدق العمق: كل رقم نطاق تقديري (أدنى–أعلى) من صورة واحدة. ما لا تكفي له الصورة مكتوب «غير مقيس» بلا رقم، والعمق الذي لا يظهر قاعه حدّ أدنى (≥)، والتجويف تحت السطح بلا عمق.';
+export const DEPTH_RULE_AR = 'قاعدة صدق العمق: لا يقدّر راصد العمق من صورة؛ كل رقم من مسح ثلاثي الأبعاد اجتاز بوابة الجودة، وما سواه مكتوب «غير مقيس» بلا رقم، والعمق الذي لا يظهر قاعه حدّ أدنى (≥)، والتجويف تحت السطح بلا عمق.';
 export const SIGN_FIELDS_AR = ['الاسم', 'الصفة', 'القرار (اعتماد / تعديل / رفض)', 'التاريخ', 'التوقيع'];
 
 /**

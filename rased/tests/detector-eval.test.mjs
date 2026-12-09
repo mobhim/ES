@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { detectorEvalHtml, DETECTOR_CREDIT_AR } from '../js/detector-eval-view.js';
+import { detectorEvalHtml, DETECTOR_CREDIT_AR, DETECTOR_DUP_NOTE_AR } from '../js/detector-eval-view.js';
 
 const D = JSON.parse(readFileSync(new URL('../data/detector-eval.json', import.meta.url), 'utf8'));
 
@@ -30,6 +30,8 @@ test('published v13 file: the image-level claim, the failed box rule, suggestion
   assert.match(DETECTOR_CREDIT_AR, /CC BY 4\.0/);
   assert.match(DETECTOR_CREDIT_AR, /10\.17632\/bb7b8vtwry\.5/);
   assert.match(txt, /ولم يُختبر مع مفتشين/);
+  // split-integrity disclosure next to the image-level figures (licence audit, owner 2026-12-09); figures unchanged
+  assert.ok(h.includes(DETECTOR_DUP_NOTE_AR) && /13 صورة شبه مكرّرة/.test(DETECTOR_DUP_NOTE_AR) && /0\.61 نقطة مئوية على الأكثر/.test(DETECTOR_DUP_NOTE_AR));
   // forbidden: a 93% claim about where the pothole is, «90%+ accuracy», «tested with inspectors»
   for (const s of txt.split(/[.:؛]/)) if (/9[0-9](\.[0-9])?%/.test(s)) assert.doesNotMatch(s, /مربع|مكان|موقع|يرسم|يحدد/, s);
   assert.doesNotMatch(txt, /90\s*%\s*\+|أكثر من 90%|\+90%/);

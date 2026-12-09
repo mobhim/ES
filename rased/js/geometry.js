@@ -1,8 +1,9 @@
 // Geometric measurement of one pothole from a relative depth map.
 // Pure functions with no DOM access, so they run in the browser and under `node --test`.
 //
-// Input depth is the relative inverse depth (disparity) produced by Depth Anything V2:
-// larger values are closer to the camera. It has no metric scale. The method:
+// Input depth is a relative inverse depth (disparity): larger values are closer to the camera. No depth model ships
+// with Rased (removed in the licence fix, 2026-12-09), so a photo never reaches this code; its reference-scale helpers are still used.
+// It has no metric scale. The method:
 //   1. fit the road surface as a plane d = a*x + b*y + c to the ring around the
 //      marked box, rejecting outliers;
 //   2. relative depression r = (plane - d) / plane, positive below the surface;

@@ -65,7 +65,7 @@ function recordTable(rec) {
     ['المقاول (أدخله المستخدم)', rec.contractor?.name || 'لم يُسجَّل'],
     ['الضمان', rec.warranty ? (rec.warranty.ends ? `${rec.warranty.days} يومًا: من ${rec.warranty.starts} إلى ${rec.warranty.ends}` : `${rec.warranty.days} يومًا (تاريخ الإصلاح غير مسجّل)`) : 'لم يُسجَّل'],
     ['صورة بعد الإصلاح', rec.after_photo ? `${when(rec.after_photo.at)}${rec.after_photo.sha256 ? ` · ⁦sha256 ${rec.after_photo.sha256.slice(0, 16)}…⁩` : ''}` : 'لم تُلتقط'],
-    ['مقارنة راصد', rec.verification ? `${rec.verification.suggestion_ar} — ضرر ظاهر: ${rec.verification.damage_present ? 'نعم' : 'لا'}، ترقيع ظاهر: ${rec.verification.patch_present ? 'نعم' : 'لا'}` : '—'],
+    ['مقارنة راصد', rec.verification ? `${rec.verification.suggestion_ar} — ضرر ظاهر: ${rec.verification.damage_present == null ? 'غير متاح' : rec.verification.damage_present ? 'نعم' : 'لا'}، ترقيع ظاهر: ${rec.verification.patch_present ? 'نعم' : 'لا'}` : '—'],
     ['قرار المهندس', rec.decision ? `${rec.decision.status === 'approved' ? 'اعتماد' : 'رفض'} · ${rec.decision.by} · ${when(rec.decision.at)}${rec.decision.reason ? ` · ${rec.decision.reason}` : ''}` : 'لم يُتخذ'],
   ];
   return el('div', { class: 'table-wrap' }, el('table', { class: 'cases vl-rec' }, el('tbody', {}, rows.map(([k, v]) => el('tr', {}, el('th', { scope: 'row', text: k }), el('td', { text: v }))))));
@@ -125,7 +125,7 @@ function render() {
   const showVerification = (v, thumb) => cmp.replaceChildren(
     thumb ? el('img', { class: 'vl-thumb', src: thumb, alt: 'صورة بعد الإصلاح' }) : null,
     el('p', { class: `vl-sug s-${v.suggestion}`, id: 'vlSuggestion', text: v.suggestion_ar }),
-    el('p', { text: `ضرر ما زال ظاهرًا: ${v.damage_present ? 'نعم' : 'لا'} · ترقيع ظاهر: ${v.patch_present ? 'نعم' : 'لا'}` }),
+    el('p', { text: `ضرر ما زال ظاهرًا: ${v.damage_present == null ? 'غير متاح' : v.damage_present ? 'نعم' : 'لا'} · ترقيع ظاهر: ${v.patch_present ? 'نعم' : 'لا'}` }),
     el('ul', { class: 'small' }, v.why_ar.map((t) => el('li', { text: t }))),
     el('p', { class: 'muted small', text: `${v.rule_ar} ${v.calibration_ar}` }));
   if (rec.verification) showVerification(rec.verification, null);

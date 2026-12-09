@@ -50,7 +50,7 @@
 .sh-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .sh-cta .btn { min-height: 46px; padding-inline: 22px; }
 .sh-cta .btn:not(.pri) { color: var(--ink, #2A1F17); }
-.sh-hero-media { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sh-hero-media { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .sh-thumb { position: relative; display: block; border-radius: var(--r, 8px); overflow: hidden; border: 1px solid var(--sh-border-strong, #A99A6E); aspect-ratio: 16 / 10; background: #2A1F17; color: #F1E8D7; text-decoration: none; }
 .sh-thumb img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .sh-thumb span { position: absolute; inset-inline-start: 8px; bottom: 8px; padding: 2px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 500;

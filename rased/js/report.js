@@ -6,6 +6,10 @@ import { LIMITS, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_A
   SCAN_SEVERITY_AR, SCAN_LABEL_AR, NO_COST_SCAN_AR, scanMetrics, shownSeverity, REC_NEEDS_SCAN_AR, recommendationShown, recSourceAr } from './plausibility.js';
 import { VOID, IN_PATCH } from './surface.js';
 
+// Rased no longer estimates depth from a photo (licence fix F1, 2026-12-09).
+export const NO_PHOTO_SEV_AR = 'تقدير الخطورة من الصورة غير متاح';
+export const NO_PHOTO_DEPTH_AR = 'لا يقدّر راصد العمق من صورة: القياس بمسح ثلاثي الأبعاد أو في الموقع.';
+
 /** Treatment for the report: the void's urgent field check overrides the severity table. */
 export function treatmentFor(s, top) {
   if (s.surfaceInfo?.cls === VOID.code) return { ...VOID.treatment, source: 'Rased rule (owner decision 2026-11-30): subsurface void → field inspection' };
@@ -156,7 +160,7 @@ export function buildReport(s) {
     gps: s.gps || null,
     capture: s.sensor ? { tilt_source: s.sensor.source, pitch_deg: round(s.sensor.pitchDeg), samples: s.sensor.samples } : { tilt_source: null },
     defects: [{
-      type: sf.cls || (r.weakSignal ? 'unclear_surface_defect' : 'pothole'),
+      type: sf.cls || (r.noDepth ? 'unmeasured_region' : r.weakSignal ? 'unclear_surface_defect' : 'pothole'),
       // Inspector-confirmed classes (js/surface.js). A void hides its depth: no depth, area,
       // volume or cost is reported for it.
       surface: {
@@ -191,8 +195,9 @@ export function buildReport(s) {
       } : null,
       pending_measurement: s.pending,
       estimated: true,
-      confidence: { scale: round(sc.confidence, 2), mask: round(r.confidence.mask, 2), depth_signal_snr: round(r.snr, 2) },
-      relative: { depth_ratio_p95: round(r.relStats.p95, 4), depth_ratio_mean: round(r.relStats.mean, 4), mask_px: r.maskCount, length_px: round(r.rectPx.length), width_px: round(r.rectPx.width) },
+      confidence: { scale: round(sc.confidence, 2), mask: round(r.confidence?.mask, 2), depth_signal_snr: round(r.snr, 2) },
+      // No depth model on the device (licence fix F1): no relative depth, so no ratios here.
+      relative: r.relStats ? { depth_ratio_p95: round(r.relStats.p95, 4), depth_ratio_mean: round(r.relStats.mean, 4), mask_px: r.maskCount, length_px: round(r.rectPx?.length), width_px: round(r.rectPx?.width) } : null,
       scale_method: sc.method,
       scale_detail: {
         camera_distance_cm: triple(sc.zCm, 0), view_angle_deg: triple(sc.thetaDeg, 0),
@@ -261,15 +266,11 @@ export function buildReport(s) {
     status: 'new',
     before_after: { repair_photo: null, closure_pct: null },
     method: {
-      depth_model: 'Depth Anything V2 Small (onnx-community/depth-anything-v2-small @ 4472b7362082ad9968fee890ca0f1e5aca36b93d, q8)',
-      metric_model: s.metric?.model || null,
-      plane_inliers: `${r.plane.inliers}/${r.plane.total}`,
+      depth_model: null,
+      depth_from_photo: 'not_available',
       assumptions: [
-        'relative depth treated as disparity without offset',
         '26 mm-equivalent lens',
         'hand-held phone 110-160 cm above the road (TODO: verify)',
-        'flat road around the pothole',
-        'uncertainty widths are assumptions until tape-measured validation (TODO: calibrate)',
       ],
       timings_ms: s.timings,
     },
@@ -281,7 +282,7 @@ function round(v, d = 1) { return Number.isFinite(v) ? Math.round(v * 10 ** d) /
 /**
  * The words and numbers of a report, shared by the card PNG and the PDF so they never disagree. The
  * depth-honesty rule lives here: a value the plausibility gate hid reads «غير مقيس» (never a number), a depth
- * whose floor is hidden reads «≥ X», a void has no depth at all, and a weak depth signal gives no centimetres.
+ * whose floor is hidden reads «≥ X», a void has no depth at all, and a photo with no depth estimate gives no centimetres.
  */
 export function reportTexts(s) {
   const isVoid = s.surfaceInfo?.cls === VOID.code;
@@ -293,7 +294,7 @@ export function reportTexts(s) {
   const m = s.metrics || {};
   const reason = sevS?.reason;
   const depthHidden = !isVoid && !!s.gate && !s.gate.depth.shown;
-  const title0 = isVoid ? VOID.ar : weak ? 'عمق غير واضح، أعد التصوير'
+  const title0 = isVoid ? VOID.ar : weak ? NO_PHOTO_SEV_AR
     : reason === 'scan' ? `الخطورة ${s.bandAr}`
     : reason === 'scan_unclassified' ? 'الخطورة غير مصنّفة من المسح'
     : reason === 'area_only' ? `الخطورة ${s.bandAr} (${AREA_ONLY_AR})`
@@ -310,7 +311,7 @@ export function reportTexts(s) {
     : depthHidden ? DEPTH_HIDDEN_AR
     : s.gate && !s.gate.lateral.shown ? LATERAL_HIDDEN_AR
     : m.max_depth_cm?.lowerBound ? `قاع الحفرة غير ظاهر من هذه الزاوية: العمق لا يقل عن ${fmt(m.max_depth_cm.lo, 1)} سم.`
-    : weak ? 'ثقة منخفضة: لا أرقام للعمق من هذه الصورة. المطلوب صورة أقرب من الأعلى.'
+    : weak ? NO_PHOTO_DEPTH_AR
       : 'فئة مؤقتة من نطاق القياس وفق جدول PAVER، بانتظار التحقق من الكود السعودي';
   const sub = s.surface?.inPatch ? `${sub0} ${IN_PATCH.ar}.` : sub0;
   const hid = (k, v) => (!isVoid && s.gate?.hidden?.includes(k) ? 'غير مقيس' : v);
@@ -325,7 +326,7 @@ export function reportTexts(s) {
   // Display-only guard (owner, 2026-12-04; plausibility.js recommendationShown): the card and the PDF render no
   // depth-based recommendation without an accepted 3D scan; `t` itself is computed as before.
   const recOk = recommendationShown(s);
-  const treatment = !recOk ? REC_NEEDS_SCAN_AR : t ? `المعالجة المقترحة: ${t.ar}` : weak ? 'المعالجة: تحتاج صورة أقرب أولًا'
+  const treatment = !recOk ? REC_NEEDS_SCAN_AR : t ? `المعالجة المقترحة: ${t.ar}` : weak ? 'المعالجة: بعد القياس في الموقع'
     : s.bandAr ? 'المعالجة: لا شيء الآن، دون حد التصنيف' : 'المعالجة: بعد القياس';
   // The cost only with a measured depth; its label comes from config/costs.json (one place).
   const measured = !!m.max_depth_cm && !depthHidden && !m.max_depth_cm.lowerBound && !weak && !isVoid;
@@ -334,7 +335,7 @@ export function reportTexts(s) {
   const photoSource = !s.demo ? 'صورة من جوال المستخدم، حُلّلت على الجهاز.' : `عرض تجريبي · ${demoSource(s.demo).ar}`;
   return {
     top, title, sub, counted_ar, cells, treatment, costLine, photoSource,
-    damage_ar: isVoid ? VOID.ar : weak ? 'ضرر سطحي غير واضح' : 'حفرة',
+    damage_ar: isVoid ? VOID.ar : weak ? 'يحدّده المفتّش' : 'حفرة',
     in_patch: !!s.surface?.inPatch, in_patch_ar: s.surface?.inPatch ? IN_PATCH.ar : '',
     treatment_detail: !recOk ? '' : `${t?.detail_ar || ''}${t && scanOn ? ` ${recSourceAr(s)}` : ''}`.trim(), treatment_source: recOk ? t?.source || '' : '',
     severity_source: top || s.bandAr ? `${SEVERITY_SOURCE.document}، ${SEVERITY_SOURCE.location}` : '',

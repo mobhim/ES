@@ -1,9 +1,9 @@
 // Rased's reading of the AFTER photo of a repair: is damage still visible, and is a patch visible?
 // It feeds js/case-record.js suggest(), which only SUGGESTS «قبول» or «مراجعة ميدانية»; the engineer decides.
 //
-//   depression  the same whole-photo depth map and proposal the capture step uses (js/fast-depth.js, js/autobox.js):
-//               a region the detector would propose as a pothole means the surface is still depressed;
-//   void cue    js/surface.js voidCue on that region (a dark opening with no visible floor);
+//   depression  غير متاح: it came from the depth model, removed in the licence fix (owner, 2026-12-09). Sent as null
+//               (not checked), so js/case-record.js suggest() never suggests «قبول» and says the check is unavailable;
+//   void cue    غير متاح for the same reason (it was read on the region the depth map proposed); null;
 //   patch cue   patchCue() below: a compact region clearly darker and smoother than the road around it, which is how
 //               fresh asphalt looks in one photo. It is a visual indicator whose accuracy has not been measured in
 //               the field yet; the card says so.
@@ -64,24 +64,22 @@ export function patchCue(gray, W, H, cell = 8) {
  * Returns {sha256, signals: {quality_ok, quality_warnings, depression, void_suspect, patch}, thumb (small JPEG data URL)}.
  */
 export async function analyseAfterPhoto(file) {
-  const [{ loadPhoto }, depthApi, { proposeBox }, { voidCue }] = await Promise.all([
-    import('./capture.js'), import('./fast-depth.js'), import('./autobox.js'), import('./surface.js')]);
+  const { loadPhoto } = await import('./capture.js');
   const photo = await loadPhoto(file);
-  const [w, h] = depthApi.inputSize(photo.canvas.width, photo.canvas.height);
+  // The patch cue's working size is unchanged: long side 518 px, both sides multiples of 14 (at least 112).
+  const k0 = Math.min(1, 518 / Math.max(photo.canvas.width, photo.canvas.height));
+  const r14 = (v) => Math.max(14 * 8, Math.round((v * k0) / 14) * 14);
+  const [w, h] = [r14(photo.canvas.width), r14(photo.canvas.height)];
   const small = document.createElement('canvas'); small.width = w; small.height = h;
   const g = small.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingQuality = 'high'; g.drawImage(photo.canvas, 0, 0, w, h);
   const img = g.getImageData(0, 0, w, h), gray = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) gray[i] = lumaAt(img.data, i * 4);
-  const d = await depthApi.estimateDepth(small);
-  const p = proposeBox({ depth: d.depth, W: d.W, H: d.H, gray });
-  const depression = p ? { found: true, score: p.score, box: p.box } : { found: false, score: 0, box: null };
-  const cue = p ? voidCue(img, p.box) : null;
   const patch = patchCue(gray, w, h);
   const warnings = photo.quality.checks.filter((c) => !c.ok).map((c) => c.warn_ar);
   const k = Math.min(1, 420 / photo.canvas.width), t = document.createElement('canvas');
   t.width = Math.round(photo.canvas.width * k); t.height = Math.round(photo.canvas.height * k);
   t.getContext('2d').drawImage(photo.canvas, 0, 0, t.width, t.height);
   return { sha256: photo.sha256, thumb: t.toDataURL('image/jpeg', 0.75),
-    signals: { quality_ok: warnings.length === 0, quality_warnings: warnings, depression, void_suspect: !!cue?.suspect, patch } };
+    signals: { quality_ok: warnings.length === 0, quality_warnings: warnings, depression: null, void_suspect: null, patch } };
 }

@@ -26,7 +26,8 @@ test('map tiles: the providers, the area around the saved reports and the device
   assert.match(map, /tile\.openstreetmap\.org/);
   for (const t of [notice, view.slice(view.indexOf('<h3 class="h3">الخصوصية</h3>'))]) {
     assert.match(t, /OpenStreetMap/);
-    assert.match(t, /Esri/);
+    assert.match(t, /بوابة الأحساء الجغرافية/);
+    assert.doesNotMatch(t, /Esri/, 'keyless Esri tiles removed (licence fix, owner, 2026-12-09)');
     assert.match(t, /بلاغاتك المحفوظة/);
     assert.match(t, /IP/);
   }

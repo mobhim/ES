@@ -109,7 +109,9 @@ test('deleted data files and templates; the reports template stays, header only'
 });
 
 test('hero previews are real files in the site', () => {
-  for (const f of ['rased/img/home-map.jpg', 'rased/img/home-holo.jpg']) assert.ok(existsSync(new URL(f, ES)), f);
+  assert.ok(existsSync(new URL('rased/img/home-map.jpg', ES)));
+  // licence fix (owner, 2026-12-09, D3): the hologram was rendered from the removed depth model
+  assert.ok(!existsSync(new URL('rased/img/home-holo.jpg', ES)), 'home-holo.jpg removed');
 });
 
 test('«عن المنظومة» maps SAHOOD to the four track categories, with no time-saved numbers', () => {
@@ -160,4 +162,16 @@ test('claims match report v3: repair verification next phase, no automatic contr
   for (const old of ['إغلاق الإصلاح بقياسه', 'يُنسب للمقاول', 'فيُحاسَب المقاول بنتيجة عمله', 'يُوثَّق بصورة قبل وبعد في راصد، ويعتمده المهندس', 'ويقيس العمق بمسح ثلاثي الأبعاد، مع سجل تدقيق لكل خطوة']) {
     assert.ok(!all.includes(old), old);
   }
+});
+
+test('«الإسناد والتراخيص» on «عن»: OSM with ODbL, the 940 source with no invented licence, the notice-bearing libraries (licence fix, owner 2026-12-09)', async () => {
+  const { CREDITS } = await import('../js/real-page.js');
+  const all = [...CREDITS.data, ...CREDITS.code].join(' ');
+  assert.match(realPage, /<details class="sh-more" id="shCredits"><summary>الإسناد والتراخيص<\/summary>/, 'folded (word budget)');
+  assert.match(all, /مساهمو OpenStreetMap/); assert.match(all, /ODbL 1\.0/);
+  const od = CREDITS.data.find((t) => t.startsWith('بلاغات 940'));
+  assert.ok(od && /أمانة الأحساء/.test(od) && !/CC|ODbL|رخصة|ترخيص/.test(od), 'the audit could not read the open-data licence: none is named');
+  for (const x of ['Copernicus DEM', 'Open-Meteo', 'VPP v5', 'CPRID v4', 'RF-DETR', 'Transformers.js', 'YuNet', 'PP-OCRv3', 'three.js', 'onnxruntime-web', 'Leaflet', 'OFL-1.1', 'ThirdPartyNotices.txt']) assert.ok(all.includes(x), x);
+  assert.doesNotMatch(all, /Depth Anything|Esri|RSRD|PothRGBD/);
+  assert.ok(existsSync(new URL('rased/vendor/ort/ThirdPartyNotices.txt', ES)));
 });
