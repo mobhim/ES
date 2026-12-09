@@ -1,7 +1,7 @@
 # SHA-256 of third-party files shipped with Rased. Verified by ES-rased/scripts/prepush_check.py.
 # three 0.187.0 (npm), @huggingface/transformers 4.3.2 (npm, dist/transformers.min.js),
-# onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (npm, dist/), Depth Anything V2 Small ONNX
-# (onnx-community/depth-anything-v2-small @ 4472b7362082ad9968fee890ca0f1e5aca36b93d). All files unmodified.
+# onnxruntime-web 1.31.0-dev.20260914-8d85527a0 (npm, dist/). All files unmodified. No depth model ships
+# (Depth Anything V2 Small removed, licence fix F1, 2026-12-09).
 104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341  vendor/three/three.module.js
 613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578  vendor/three/three.core.js
 e7fca2fe9e7670a828af9b28084669a5909445b7f36f1f26cee9bf8f2961c32c  vendor/three/OrbitControls.js
@@ -14,10 +14,6 @@ c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f  vendor/ort/ort
 # onnxruntime-web third-party notices (licence fix, owner, 2026-12-09), unmodified, from the official repository at the commit of
 # the vendored build (1.31.0-dev.20260914-8d85527a0): https://raw.githubusercontent.com/microsoft/onnxruntime/8d85527a010e294a26b274749f74294b2a32cec5/ThirdPartyNotices.txt
 143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3  vendor/ort/ThirdPartyNotices.txt
-a4bb37095b5cac2cd052a0cbb4c62e2802fd7acde1a755196e81f0b351ed5e46  models/depth-anything-v2-small/config.json
-b7106e3822a52ce1fdabceea7c0e013009f5709d609a5b744c90e6599fcf4b3b  models/depth-anything-v2-small/preprocessor_config.json
-fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d  models/depth-anything-v2-small/onnx/model_quantized.onnx
-eca72971aea64216d767c70c534160de53b5435b588d362bac6dbd5a73f9bf1e  models/depth-anything-v2-small/onnx/model_q4f16.onnx
 # Privacy blur (2026-11-29): YuNet face detector, MIT (opencv/face_detection_yunet @ 3cc26e7f1014a5ee5d74a42acee58bafc9d0a310,
 # face_detection_yunet_2023mar.onnx renamed onnx/model.onnx); LPD-YuNet licence-plate detector, Apache-2.0
 # (opencv/license_plate_detection_yunet @ 962e8d8849878106cb84039dab61cf97bb683b31, license_plate_detection_lpd_yunet_2023mar.onnx
@@ -26,9 +22,8 @@ eca72971aea64216d767c70c534160de53b5435b588d362bac6dbd5a73f9bf1e  models/depth-a
 d021d4e6889e994921e97bea83d9b81e3f57ce5e84df8796b07a0316c5014ba8  models/yunet-face/config.json
 6d4978a7b6d25514d5e24811b82bfb511d166bdd8ca3b03aa63c1623d4d039c7  models/lpd-yunet/onnx/model.onnx
 b05b1e5974db30b6b36fb80ae87fbb40f071f1c9c9520c9ccd1fceb2a5057e07  models/lpd-yunet/config.json
-# Demo-safe golden path (2026-11-29): our own recording of the CPRID sample 2 crop depth (uint16) and agent run.
-8dc4ae22426344e11e2705b9804eea8fc0b6c83ab6843bd014b62b43459d4324  demo/golden/cprid-2.bin
-69cfc476221a790e2bb76dec257b78579de95d435dbeebe727140f6ba0c17939  demo/golden/cprid-2.json
+# Demo-safe golden path (2026-11-29): the CPRID sample 2 photo size and box (the recorded depth and agent run were removed, D2, 2026-12-09).
+2ca2cfc611f48936acaeb2a92594885707c0ac6e5a8c33229161d29d6aca8bc0  demo/golden/cprid-2.json
 03f550c6b406fda8bf54bd8327815f6c7e2edd98cea02348c93d879254366587  models/text-ppocr/onnx/model.onnx
 8929c9b220389afab4e8cbf4fb9190b919f66f027710ffc94d43aeb38da31821  models/text-ppocr/config.json
 # Rased pothole detector v13: RF-DETR small (Apache-2.0) trained on VPP v5 (CC BY 4.0), package rased-detector.zip of 2026-12-03

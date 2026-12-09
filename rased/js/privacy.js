@@ -180,7 +180,7 @@ export async function findSensitive(photo, roi = null, keep = null) {
   const canvas = sub(photo, R);
   const shift = (d) => ({ ...d, x: d.x + R.x, y: d.y + R.y });
   try {
-    const { runRawModel } = await import('./fast-depth.js');
+    const { runRawModel } = await import('./model-runtime.js');
     const f = bgrPlanes(canvas, FACE.size, FACE.size, { letterbox: true });
     const fo = await runRawModel(FACE.id, { input: { data: f.data, dims: [1, 3, FACE.size, FACE.size] } });
     const faces = decodeFaces(fo.outputs).map((d) => ({ ...d, x: d.x / f.k.x, y: d.y / f.k.y, w: d.w / f.k.x, h: d.h / f.k.y }));

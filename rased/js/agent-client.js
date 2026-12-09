@@ -124,12 +124,14 @@ export function buildBundle(s, { waterSuspect = false, image = null, consentExte
     sensor: s.sensor ? { pitch_deg: round(s.sensor.pitchDeg, 2) } : null,
     // an unconfirmed detector suggestion is never sent as a detection (js/suggestion.js)
     detection: s.box && !isPending(s) ? { box: [s.box.x, s.box.y, s.box.w, s.box.h].map((v) => round(v, 1)), source: s.boxSource || 'user', score: round(s.boxScore ?? null, 3) } : null,
-    depth: {
+    // No depth model on the device (licence fix F1): the depth block is null, and the server's measuring tools
+    // return an unmeasured region or refuse (no_depth_run).
+    depth: r.noDepth ? null : {
       weak_signal: !!r.weakSignal, snr: round(Math.min(r.snr, 1e6), 3), view_angle_deg: round(r.viewAngleDeg, 2),
       rel_p95: round(r.relStats.p95, 6), rel_mean: round(Math.min(r.relStats.mean, r.relStats.p95), 6), rel_sum: round(r.relStats.sum, 3),
       mask_px: r.maskCount, rect_length_px: round(r.rectPx.length, 2), rect_width_px: round(Math.min(r.rectPx.width, r.rectPx.length), 2),
       axis: r.axis.map((v) => round(v, 6)), plane_inliers: r.plane.inliers, plane_total: r.plane.total,
-      backend: s.depth?.backend || '', flags: (r.flags || []).slice(0, 20),
+      backend: '', flags: (r.flags || []).slice(0, 20),
       // Bird's-eye factors of the winning candidate (js/rectify.js), units of camera height.
       ground: s.recalc?.ground ? {
         theta_deg: s.recalc.ground.thetaDeg.map((v) => round(v, 3)), ray_cos: round(s.recalc.ground.rayCos, 6),

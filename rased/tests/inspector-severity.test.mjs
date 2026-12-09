@@ -1,9 +1,9 @@
 // Severity from a photo is a first estimate (owner, 2026-12-02, after the Al-Ahsa field test: 11 of 11 multi-angle sites got
 // different labels across angles). The severity that counts — case record, map cases, statistics — is the inspector's choice;
-// until the inspector chooses it is «بانتظار تأكيد المفتش». The depth-map box proposer stays off.
+// until the inspector chooses it is «بانتظار تأكيد المفتش». No depth model and no depth-map box proposer ship.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverity, countedSeverityAr } from '../js/plausibility.js';
 import * as CR from '../js/case-record.js';
 import { localPhases } from '../js/timeline.js';
@@ -76,7 +76,10 @@ test('the page: an inspector choice in the review step, saved as the severity th
   assert.doesNotMatch(nav, /'بلا تصنيف'/);
 });
 
-test('the depth-map box proposer stays off: it proposed a box on nearly every field photo, which is no detection', () => {
-  assert.equal(CONFIG.AUTO_PROPOSE, false);
-  assert.match(src('../js/config.js'), /field test/i);
+test('no depth model and no depth-map box proposer ship (licence fix F1)', () => {
+  assert.equal(CONFIG.AUTO_PROPOSE, undefined);
+  assert.equal(CONFIG.MODEL_ID, undefined);
+  for (const f of ['../js/autobox.js', '../js/fast-depth.js', '../js/depth-core.js', '../js/depth-worker.js', '../models/depth-anything-v2-small']) {
+    assert.equal(existsSync(new URL(f, import.meta.url)), false, f);
+  }
 });

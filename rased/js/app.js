@@ -4,22 +4,18 @@
 // A hidden calibration mode (?calib=1) adds a tape-measured reference line, only for the
 // team's own validation against hand measurements.
 import { CONFIG } from './config.js';
-import { loadPhoto, waterHint, assessQuality, CaptureError, framingCheck, viewAngleCheck, depthSignalCheck } from './capture.js';
-import { measurePothole, scaleFromReference, DEFAULT_FOCAL_FRACTION } from './geometry.js';
-import { classifyRange, SEVERITY_AR, TREATMENT } from './rules.js';
+import { loadPhoto, waterHint, assessQuality, CaptureError, framingCheck } from './capture.js';
+import { scaleFromReference, DEFAULT_FOCAL_FRACTION } from './geometry.js';
+import { SEVERITY_AR, TREATMENT } from './rules.js';
 import { loadCosts, estimateCost } from './cost.js';
-import { fuseScale, calibrationScale, metricRanges, METRIC_FIELDS, metricCue } from './scale.js';
+import { fuseScale, calibrationScale, METRIC_FIELDS } from './scale.js';
 import { DEMOS, loadVppDemos, VPP_CREDIT, EXAMPLE_CAPTION_AR, demoSource } from './demo.js';
 import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor, reportTexts } from './report.js';
 import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
 import { measureField } from './case-record.js';
-import { gateMetrics, severityWithoutDepth, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR,
-  PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr,
-  SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr, scanGateLines,
-  REC_NEEDS_SCAN_AR, recommendationShown, recSourceAr } from './plausibility.js';
-import { groundFactors } from './rectify.js';
-import { RECALC, STRATEGY_AR, needsZoom, zoomRect, resizeMap, pickWinner, floorHidden, lowerBoundMetrics, retakeReasonAr, canRectify } from './recalc.js';
+import { gateMetrics, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR, PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr, SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr, scanGateLines, REC_NEEDS_SCAN_AR, recommendationShown, recSourceAr } from './plausibility.js';
+
 import { detectPotholes, detectorThreshold } from './detector.js';
 import { suggest, afterEdit, confirm as confirmSuggestion, dismiss as dismissSuggestion, isPending, canAnalyse, SUGGESTION_AR, DETECTOR_SCOPE_AR, BOX_KIND_AR } from './suggestion.js';
 import { localPhases, agentPhases, normalizeAgent, renderTimeline } from './timeline.js';
@@ -37,11 +33,6 @@ const CALIB = QS.has('calib');
 const DEBUG = QS.has('debug');
 // Demo-safe mode: a recorded golden path, no model, no server, no network (js/golden.js).
 const DEMO_SAFE = QS.get('demo') === '1';
-// Recalculation for far or low-angle shots (js/recalc.js); ?recalc=0 gives the single-pass result.
-const RECALC_ON = QS.get('recalc') !== '0';
-// Bird's-eye projection: built and tested, not adopted by default (RECALC_SUMMARY.md: with the
-// model's outlines it measured length/width worse than the one-factor correction). ?rectify=1 tries it.
-const RECTIFY_ON = QS.get('rectify') === '1';
 let golden = null;
 const D2R = Math.PI / 180;
 
@@ -50,7 +41,6 @@ const state = {
   photo: null, original: null, sha256: null, quality: null, photoName: null,
   demo: null, box: null, boxSource: null, boxScore: null, boxAdjusted: false, ref: null, tool: 'box', sensor: null, agent: null,
   privacy: null, privacyPromise: null, blurBoxes: [], publicCanvas: null,
-  depthFor: null, depth: null, metric: null, metricFor: null,
   result: null, severity: null, scale: null, estimate: null, metrics: null, gps: null,
   reportId: null, createdAt: null, cardBlob: null, viewer: null, busy: false,
   // Audit trail (js/audit.js): steps as they happen; sealed with SHA-256 for display/export, stored on save.
@@ -133,7 +123,7 @@ async function takePhoto(file, demo = null, sensor = null) {
       photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null, scanMeasure: null, inspectorSeverity: null,
       photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
       box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, boxAdjusted: false, detectorTop: null, ref: null,
-      depthFor: null, depth: null, metric: null, metricFor: null, result: null, agent: null,
+      result: null, agent: null,
       privacy: null, privacyPromise: null, blurBoxes: [], publicCanvas: null,
       timings: { photo_decode: Math.round(now() - t0) },
       reportId: null, createdAt: null, auditChain: [], savedChain: null, saved: null,
@@ -152,38 +142,23 @@ async function takePhoto(file, demo = null, sensor = null) {
     // the background so the photo shows at once; a box the user draws first always wins.
     if (!state.box) proposeDetectorBox(state.photo);
     if (DEMO_SAFE && demo?.golden && golden) {
-      // Golden path: the recorded box and depth; nothing is loaded or computed by a model.
+      // Golden path: the recorded box; nothing is loaded or computed by a model. The recorded depth map and the agent
+      // run recorded on it were removed with the depth model (licence fix, owner decision D2, 2026-12-09).
       const m = golden.meta;
       if (p.canvas.width !== m.photo_size[0] || p.canvas.height !== m.photo_size[1]) throw new Error('golden photo size mismatch');
-      const c = m.crop;
-      Object.assign(state, {
-        box: { ...m.box }, boxSource: 'demo',
-        depth: { depth: golden.depth, W: m.W, H: m.H, crop: c, timings: {}, modelInput: m.model_input, backend: `مسجّل مسبقًا (${m.backend}، ${m.recorded})` },
-        depthFor: state.photo, depthKey: `${c.x},${c.y},${c.w},${c.h}`,
-      });
+      Object.assign(state, { box: { ...m.box }, boxSource: 'demo' });
       // The recorded photo is a published sample: no detector runs (nothing may download here),
       // and exports still use the crop only.
       const roi = cropRect(state.box, state.photo);
       state.privacy = { faces: [], plates: [], texts: [], ok: true, ms: 0, precomputed: true, roi, key: roiKey(roi) };
       state.privacyPromise = Promise.resolve(state.privacy);
       drawStage(); updateRunState(); setStep('analyze'); renderPrivacyNote();
-      $('#toolHint').textContent = 'العرض التجريبي: المربع محدد مسبقًا وثابت، وخريطة العمق محفوظة. اضغط «حلّل الحفرة».';
+      $('#toolHint').textContent = 'العرض التجريبي: المربع محدد مسبقًا وثابت. اضغط «حلّل الحفرة».';
       return;
     }
     drawStage();
     updateRunState();
     setStep('analyze');
-    if ((!state.box && (CONFIG.AUTO_PROPOSE || QS.has('autobox'))) || QS.has('autoeval')) {
-      // Experimental (off by default, see config.js): propose a box from a whole-photo depth run.
-      autoPropose(state.photo);
-    } else {
-      // Load the model (and compile GPU shaders) while the user checks the box.
-      // No box yet on a user's own photo: warm up at the photo's size (shaders only).
-      const hint = state.box ? cropRect(state.box, state.photo) : { w: state.photo.width, h: state.photo.height };
-      import('./fast-depth.js').then((api) => api.preload(hint.w, hint.h)).then((r) => {
-        if (r) state.timings.preload_background = Math.round(r.ms);
-      });
-    }
     // Faces and plates are looked for only when something can leave the device (prepareSend,
     // the agent's optional thumbnail): the detectors (4 MB) stay off the analysis path.
     renderPrivacyNote();
@@ -297,46 +272,6 @@ function renderPrivacyNote() {
   if (n) parts.push(`وطُمست ${n} منطقة يدويًا.`);
   parts.push('كاشف النص يلتقط اللوحات السعودية عادةً، فإن فاته شيء استعمل «تمويه يدوي». التحليل نفسه يجري على الصورة الأصلية في جهازك.');
   set(parts.join(' '));
-}
-
-// ---------------------------------------------------------------- automatic proposal
-/**
- * Whole-photo depth at the model's working size, then js/autobox.js. The proposal fills the
- * box only if the user has not drawn one meanwhile. state.autoBox keeps it for evaluation.
- */
-async function autoPropose(photo) {
-  const hint = $('#toolHint');
-  hint.textContent = 'أبحث عن الحفرة في الصورة… يمكنك رسم المربع بنفسك في أي وقت.';
-  try {
-    const t0 = now();
-    const [api, { proposeBox }] = await Promise.all([import('./fast-depth.js'), import('./autobox.js')]);
-    const [w, h] = api.inputSize(photo.width, photo.height);
-    const small = document.createElement('canvas'); small.width = w; small.height = h;
-    const g = small.getContext('2d', { willReadFrequently: true });
-    g.imageSmoothingQuality = 'high'; g.drawImage(photo, 0, 0, w, h);
-    const d = await api.estimateDepth(small);
-    if (state.photo !== photo) return;
-    state.timings.autobox_depth = Math.round(now() - t0);
-    const t1 = now();
-    const px = g.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) gray[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
-    const p = proposeBox({ depth: d.depth, W: d.W, H: d.H, gray });
-    state.timings.autobox_propose = Math.round(now() - t1);
-    const k = photo.width / w;
-    state.autoBox = p ? { x: p.box.x * k, y: p.box.y * k, w: p.box.w * k, h: p.box.h * k, score: p.score } : null;
-    if (!state.box && p && p.score >= 0.2) {
-      Object.assign(state, { box: { x: state.autoBox.x, y: state.autoBox.y, w: state.autoBox.w, h: state.autoBox.h }, boxSource: 'auto', boxScore: p.score });
-      drawStage(); updateRunState();
-      hint.textContent = 'اقتراح تلقائي من خريطة العمق: اسحب زوايا المربع أو حرّكه إن لزم، ثم حلّل.';
-    } else if (!state.box) {
-      hint.textContent = 'لم أجد حفرة واضحة تلقائيًا. اسحب فوق الصورة لترسم مربعًا يحيط بها.';
-    } else {
-      setTool(state.tool);
-    }
-  } catch (e) {
-    console.warn('auto proposal failed', e);
-    if (state.photo === photo) setTool(state.tool);
-  }
 }
 
 // ---------------------------------------------------------------- the inspector's severity (the one that counts)
@@ -513,7 +448,7 @@ function boxGrab(p) {
 
 function onPointerDown(e) {
   if (!state.photo || state.busy) return;
-  if (DEMO_SAFE && state.demo?.golden) return; // the recorded depth belongs to this exact box
+  if (DEMO_SAFE && state.demo?.golden) return; // the demo's box is the recorded one
   stage.canvas.setPointerCapture(e.pointerId);
   const p = toImage(e);
   stage.drag = { start: p, tool: state.tool, grab: state.tool === 'box' ? boxGrab(p) : null, prev: { box: state.box, src: state.boxSource, score: state.boxScore, adj: state.boxAdjusted } };
@@ -593,10 +528,8 @@ function updateRunState() {
 }
 
 // ---------------------------------------------------------------- analysis
-const STAGES = [
-  ['prepare', 'تجهيز الصورة'], ['model', 'تحميل نموذج التحليل'], ['depth', 'تحليل الشكل'],
-  ['plane', 'ملاءمة سطح الطريق'], ['rim', 'استخراج حافة الحفرة'], ['measure', 'تقدير المقياس والقياسات'], ['mesh', 'بناء المجسّم'],
-];
+// Licence fix (owner, 2026-12-09): no depth model, so no model download, depth, road-plane, rim or 3D stage for a photo.
+const STAGES = [['prepare', 'تجهيز الصورة'], ['measure', 'فحص المربع والإشارات البصرية'], ['mesh', 'تجهيز النتيجة']];
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 /** Crop around the box with room for the surface ring (geometry uses a 0.4 margin). */
@@ -639,113 +572,20 @@ async function runAnalysis() {
   state.timings = { photo_decode: state.timings.photo_decode, preload_background: state.timings.preload_background };
   try {
     await markStage('prepare', 0.04);
-    // Depth runs on a crop around the box: the model's input size is then spent on the
-    // pothole, not the whole road. Pixel scale is unchanged.
-    const crop = cropRect(state.box, state.photo);
-    const cropKey = `${crop.x},${crop.y},${crop.w},${crop.h}`;
-    const depthApi = await import('./fast-depth.js');
-    if (state.depthFor !== state.photo || state.depthKey !== cropKey) {
-      state.cropCanvas = document.createElement('canvas');
-      state.cropCanvas.width = crop.w; state.cropCanvas.height = crop.h;
-      state.cropCanvas.getContext('2d').drawImage(state.photo, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
-      await markStage('model', 0.08, 'تحميل نموذج التحليل إلى جهازك (مرة واحدة)');
-      await timed('model_load', () => depthApi.loadDepthModel((f, total) => {
-        $('#bar').style.inlineSize = `${Math.round((0.08 + 0.5 * f) * 100)}%`;
-        if (total && f < 1) $('#progressNote').textContent = `تنزيل نموذج العمق: ${fmt((f * total) / 1e6, 1)} من ${fmt(total / 1e6, 1)} م.ب`;
-      }));
-      await markStage('depth', 0.62, 'تحليل الصورة على جهازك، قد يستغرق ثواني');
-      const d = await timed('depth_total', () => depthApi.estimateDepth(state.cropCanvas));
-      Object.assign(state.timings, prefixed('depth_', d.timings));
-      state.depth = { ...d, crop }; state.depthFor = state.photo; state.depthKey = cropKey;
-    } else {
-      await markStage('depth', 0.62);
-    }
-    // Metric cue (Task 5a): a metric depth model on the whole photo, when one is installed.
-    if (depthApi.hasMetricModel?.() && state.metricFor !== state.photo) {
-      await markStage('depth', 0.7, 'تقدير المسافة المترية على جهازك');
-      state.metric = await timed('metric_total', () => depthApi.estimateMetric(state.photo)).catch((e) => { console.warn(e); return null; });
-      if (state.metric?.timings) Object.assign(state.timings, prefixed('metric_', state.metric.timings));
-      state.metricFor = state.photo;
-    }
-    await markStage('plane', 0.8);
+    // Licence fix (owner, 2026-12-09): the depth model (Depth Anything V2 Small) was removed. A photo gives the box, the
+    // visual cues and the privacy checks; depth, size, the photo severity estimate and the photo 3D view are «غير متاح».
+    // Nothing is estimated in their place: the inspector sets the severity, and a 3D scan measures (js/scan3d.js).
     const focalPx = DEFAULT_FOCAL_FRACTION * Math.max(state.photo.width, state.photo.height);
-    const geoT = {};
-    // Geometry on one depth map (a crop of the working photo), back in photo coordinates.
-    const measureOn = (dep, c, surface) => {
-      const r = measurePothole({
-        depth: dep.depth, W: dep.W, H: dep.H,
-        box: { ...state.box, x: state.box.x - c.x, y: state.box.y - c.y },
-        cmPerPx: null, focalPx,
-        principal: { x: state.photo.width / 2 - c.x, y: state.photo.height / 2 - c.y },
-        timings: geoT, surface,
-      });
-      r.region.x += c.x; r.region.y += c.y; r.box.x += c.x; r.box.y += c.y;
-      return r;
-    };
-    const base = await timed('geometry_total', async () => measureOn(state.depth, state.depth.crop, 'quadratic'));
-    Object.assign(state.timings, prefixed('geometry_', geoT));
-    await markStage('rim', 0.84);
+    const r = boxOnlyResult(state.box);
+    await markStage('measure', 0.6);
+    // The scale from the phone's tilt (or an assumed angle and phone height): no model. Kept for the camera block the agent
+    // needs; no centimetre is derived from it for a photo.
     const ref = referenceScale(focalPx);
-    // One candidate = one depth map × one road model, with its own scale and bird's-eye factors.
-    const candidate = (id, r) => {
-      const est = estimateScale(r, focalPx), sc = ref || est;
-      // Bird's-eye projection only with a measured angle (tilt sensor or metric plane); with the
-      // angle guessed from the depth map the one-factor correction is the safer choice.
-      const ground = RECALC_ON && RECTIFY_ON && canRectify(sc) ? groundFactors(r, sc, state.photo.width, state.photo.height) : null;
-      return { id, r, est, scale: sc, ground, metrics: metricRanges(r, sc, ground) };
-    };
-    const cands = [timedSync('scale', () => candidate('base_curved', base))];
-    const recalc = { on: RECALC_ON, zoomed: false, rectified: false };
-    if (RECALC_ON) {
-      // PLAN.md 19: zoom ← perspective correction ← comparison, before any retake request.
-      await markStage('measure', 0.86, 'إعادة الحساب: مقارنة نموذجي الطريق');
-      cands.push(candidate('base_flat', measureOn(state.depth, state.depth.crop, 'plane')));
-      const gain = state.full ? state.full.width / state.photo.width : 1;
-      if (!DEMO_SAFE && needsZoom(state.box, state.photo, base.weakSignal, gain)) {
-        await markStage('measure', 0.88, 'إعادة الحساب: تكبير منطقة الحفرة من الصورة الأصلية');
-        const zr = zoomRect(state.box, state.photo);
-        const z = await timed('zoom_total', () => zoomDepth(depthApi, zr));
-        cands.push(candidate('zoom_curved', measureOn(z, zr, 'quadratic')), candidate('zoom_flat', measureOn(z, zr, 'plane')));
-        Object.assign(recalc, { zoomed: true, zoom: { crop: zr, sourcePx: [z.srcW, z.srcH], fullRes: z.fullRes } });
-      }
-      recalc.rectified = cands.some((c) => c.ground);
-    }
-    const pick = RECALC_ON ? pickWinner(cands) : { winner: cands[0].metrics ? cands[0] : null, scores: {}, agree: 1, of: 1 };
-    const chosen = pick.winner || cands[0];
-    const estimate = chosen.est, scale = chosen.scale;
-    let r = chosen.r, metrics = chosen.metrics;
-    // Merge: depth from the winner; outline (length, width, area, rim, shape) from the curved-road
-    // fit when it is measurable — on the synthetic set the flat fit measured depth better but
-    // outlined the pothole larger. One merged result feeds the page, the 3D view and the server
-    // bundle alike, so the agent recomputes the same numbers.
-    const curved = cands[0];
-    if (RECALC_ON && pick.winner && chosen !== curved && !curved.r.weakSignal && !chosen.ground) {
-      r = { ...curved.r, relStats: chosen.r.relStats, snr: chosen.r.snr, plane: chosen.r.plane, viewAngleDeg: chosen.r.viewAngleDeg, flags: chosen.r.flags };
-      metrics = metricRanges(r, scale);
-      recalc.outlineFrom = curved.id;
-    }
-    let sev = severityFrom(r, metrics);
-    const hidden = RECALC_ON && pick.winner ? floorHidden(r, scale, metrics) : { hidden: false };
-    if (QS.get('lowerbound') === '1' && pick.winner) Object.assign(hidden, { hidden: true, forced: true }); // test hook
-    if (hidden.hidden) { metrics = lowerBoundMetrics(metrics); sev = severityLowerBound(metrics); }
-    // Photo-only evidence (js/plausibility.js): no depth, size, area or volume is ever shown. When the size seen in the
-    // photo passes the internal checks, the severity band comes from it and the visual class; otherwise no severity.
-    const gate = gateMetrics(r.weakSignal ? null : metrics, scale.confidence);
-    if (gate.hidden.length) {
-      metrics = gate.metrics;
-      const band = gate.lateral.plausible ? severityWithoutDepth(gate.severity_metrics) : null;
-      sev = band
-        ? { band, severity: band.single && band.from !== 'below' ? band.from : null, top: band.to === 'below' ? null : band.to, reason: 'area_only' }
-        : { band: null, severity: null, reason: 'not_measurable' };
-    }
-    Object.assign(recalc, {
-      winner: chosen.id, winnerAr: STRATEGY_AR[chosen.id], scores: pick.scores, agree: pick.agree, of: pick.of,
-      candidates: cands.map((c) => ({ id: c.id, weak: c.r.weakSignal, snr: Math.round((c.r.snr || 0) * 100) / 100, max_depth_cm: c.metrics?.max_depth_cm ? [c.metrics.max_depth_cm.lo, c.metrics.max_depth_cm.mid, c.metrics.max_depth_cm.hi].map((v) => Math.round(v * 10) / 10) : null })),
-      lowerBound: hidden.hidden ? hidden : null, ground: chosen.ground,
-      retakeAr: RECALC_ON && !pick.winner ? retakeReasonAr({ thetaMid: estimate.thetaDeg?.mid, boxShare: Math.max(state.box.w, state.box.h) / Math.max(state.photo.width, state.photo.height) }) : null,
-    });
-    await markStage('measure', 0.9);
-    const postChecks = [framingCheck(state.box, state.photo), viewAngleCheck(estimate.thetaDeg.mid), depthSignalCheck(r)];
+    const estimate = estimateScale(r, focalPx), scale = ref || estimate;
+    const sev = { band: null, severity: null, reason: 'no_depth_model' };
+    const gate = gateMetrics(null, scale.confidence);
+    const recalc = { on: false };
+    const postChecks = [framingCheck(state.box, state.photo)];
     // Subsurface-void cue on the pixels around the box (js/surface.js); the inspector confirms it.
     const near = pixelsAround(state.photo, r.box);
     const cue = timedSync('void_cue', () => voidCue(near.img, near.box));
@@ -753,9 +593,9 @@ async function runAnalysis() {
     // pothole; the dark-cavity cue still shows as a suggestion and the inspector may tick the void.
     const labelled = state.demo?.kind === 'vpp';
     Object.assign(state, {
-      baseSeverity: sev, baseMetrics: metrics, surfaceCue: cue, surface: { void: cue.suspect && !labelled, inPatch: false },
-      result: r, severity: sev, scale, estimate, metrics, postChecks, agent: null, recalc, gate,
-      calibration: ref ? { reference_cm: calibrationCm(), measured_depth_cm: measuredDepthCm(), estimate: metricRanges(r, estimate) } : null,
+      baseSeverity: sev, baseMetrics: null, surfaceCue: cue, surface: { void: cue.suspect && !labelled, inPatch: false },
+      result: r, severity: sev, scale, estimate, metrics: null, postChecks, agent: null, recalc, gate,
+      calibration: null,
       reportId: crypto.randomUUID(), createdAt: new Date().toISOString(), cardBlob: null,
     });
     applySurfaceState();
@@ -763,9 +603,9 @@ async function runAnalysis() {
     setStep('review', false);
     await renderReview();
     {
-      const T = reportTexts(reportState()), md = state.metrics?.max_depth_cm;
-      auditNote('measure', `قياس على الجهاز: ${T.title} · أقصى عمق ${T.cells[0][1]}${T.cells[0][1] === 'غير مقيس' || T.cells[0][1] === '—' ? '' : ' سم'}`,
-        { box_source: state.boxSource || null, max_depth_cm: md ? [md.lo, md.mid, md.hi].map((v) => Math.round(v * 10) / 10) : null, lower_bound: !!md?.lowerBound, hidden: state.gate?.hidden || [] });
+      const T = reportTexts(reportState());
+      auditNote('measure', `فحص على الجهاز: ${T.title} · ${NO_PHOTO_DEPTH_AR}`,
+        { box_source: state.boxSource || null, max_depth_cm: null, lower_bound: false, hidden: state.gate?.hidden || [] });
     }
     await markStage('mesh', 1, 'اكتمل التحليل');
     state.timings.analysis_total = Math.round(now() - tStart);
@@ -781,30 +621,6 @@ async function runAnalysis() {
     $('#stage').classList.remove('scanning');
     $('#runBtn').disabled = !state.box;
   }
-}
-
-/**
- * Zoomed depth (PLAN.md 19 step 1): the crop zr (working-photo pixels) taken from the
- * full-resolution copy when there is one, at up to RECALC.zoomMaxLong px, run through the depth
- * model, and resampled onto zr so geometry stays in working-photo coordinates.
- */
-async function zoomDepth(depthApi, zr) {
-  const src = state.full || state.photo, k = src.width / state.photo.width;
-  const sw = zr.w * k, sh = zr.h * k, s = Math.min(1, RECALC.zoomMaxLong / Math.max(sw, sh));
-  const c = document.createElement('canvas');
-  c.width = Math.max(14, Math.round(sw * s)); c.height = Math.max(14, Math.round(sh * s));
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  g.drawImage(src, zr.x * k, zr.y * k, sw, sh, 0, 0, c.width, c.height);
-  const d = await depthApi.estimateDepth(c);
-  return { depth: resizeMap(d.depth, d.W, d.H, zr.w, zr.h), W: zr.w, H: zr.h, srcW: c.width, srcH: c.height, fullRes: !!state.full };
-}
-
-/** Severity when the depth is only a lower bound: classified at that depth, «لا تقل عن …». */
-function severityLowerBound(m) {
-  const d = m.max_depth_cm.lo * 10, diam = (k) => ((m.length_cm[k] + m.width_cm[k]) / 2) * 10;
-  const band = classifyRange({ depthMm: d, diameterMm: diam('lo'), areaM2: m.area_m2?.lo }, { depthMm: d, diameterMm: diam('hi'), areaM2: m.area_m2?.hi });
-  if (!band) return { band: null, severity: null, reason: 'pending_measurement' };
-  return { band: { ...band, atLeast: true }, severity: null, top: band.to === 'below' ? null : band.to, reason: 'lower_bound' };
 }
 
 /** RGBA pixels of the box plus half its size on each side, and the box in those coordinates. */
@@ -851,33 +667,25 @@ function timedSync(id, fn) { const t0 = now(); const v = fn(); state.timings[id]
 function estimateScale(r, focalPx) {
   const p = state.photo;
   const cx = r.box.x + r.box.w / 2, cy = r.box.y + r.box.h / 2;
-  let metric = null;
-  if (state.metric) {
-    const m = state.metric, k = m.w / p.width;
-    metric = metricCue({
-      metric: m.depth, w: m.w, h: m.h, f: focalPx * k,
-      box: { x: r.box.x * k, y: r.box.y * k, w: r.box.w * k, h: r.box.h * k },
-    });
-  }
   return fuseScale({
     focalPx, offset: { dx: cx - p.width / 2, dy: cy - p.height / 2 },
     pitchDeg: state.sensor?.pitchDeg ?? null,
     horizonThetaDeg: r.viewAngleDeg,
-    metric,
+    metric: null,
   });
 }
 
-/** Provisional severity band from the metric ranges; never a single number from nothing. */
-function severityFrom(r, m) {
-  if (r.weakSignal) return { band: null, severity: null, reason: 'weak_depth_signal' };
-  if (!m) return { band: null, severity: null, reason: 'pending_measurement' };
-  const end = (k) => ({
-    depthMm: m.max_depth_cm[k] * 10, diameterMm: ((m.length_cm[k] + m.width_cm[k]) / 2) * 10, areaM2: m.area_m2[k],
-  });
-  const band = classifyRange(end('lo'), end('hi'));
-  if (!band) return { band: null, severity: null, reason: 'pending_measurement' };
-  const single = band.single && band.from !== 'below' ? band.from : null;
-  return { band, severity: single, top: band.to === 'below' ? null : band.to, reason: band.single ? 'matrix' : 'range' };
+/** Texts for «غير متاح» on a photo (licence fix, owner, 2026-12-09: the depth model was removed). */
+const NO_PHOTO_DEPTH_AR = 'تقدير العمق من الصورة غير متاح';
+const NO_PHOTO_SEV_AR = 'تقدير الخطورة من الصورة غير متاح';
+const NO_PHOTO_3D_AR = 'المجسّم من الصورة غير متاح؛ المجسّم والقياس من مسح ثلاثي الأبعاد فقط.';
+
+/** What a photo gives without a depth model: the box (inspector's, or a confirmed detector suggestion), no depth signal,
+ *  no outline, no rim. `noDepth` marks it, and `weakSignal` keeps every depth-based branch on its «no measurement» path. */
+function boxOnlyResult(box) {
+  const region = { x: Math.round(box.x), y: Math.round(box.y), w: Math.max(1, Math.round(box.w)), h: Math.max(1, Math.round(box.h)) };
+  return { noDepth: true, weakSignal: true, box: { ...box }, region, mask: new Uint8Array(region.w * region.h), rim: [], flags: ['no_depth_model'],
+    viewAngleDeg: null, snr: null, relStats: null, maskCount: 0, maskSource: 'none', rectPx: null, confidence: { mask: null } };
 }
 
 // ---------------------------------------------------------------- review
@@ -909,6 +717,7 @@ function overlayLabel() {
     const ss = shownSeverity(state);
     return `حفرة · ${ss.band ? bandAr(ss.band) : 'بلا تصنيف'} · ${fmt(state.scanMeasure.max_depth_cm[1], 1)} سم ${SCAN_LABEL_AR}`;
   }
+  if (r.noDepth) return 'موضع الضرر · يحدّده المفتّش';
   if (r.weakSignal) return 'عيب · عمق غير واضح';
   if (!m) return 'حفرة · بانتظار القياس';
   if (depthHidden()) return `حفرة · ${sev.band ? bandAr(sev.band) : 'بلا تصنيف'} · العمق غير مقيس`;
@@ -934,6 +743,11 @@ function rationale() {
     parts.push(scanReferenceAr(sc));
     parts.push(ss.band ? `الخطورة ${bandAr(ss.band)} وفق جدول PAVER: ${SCAN_SEVERITY_AR}.` : `لا تصنيف للخطورة من المسح: ${PENDING_INSPECTOR_AR}.`);
     parts.push(`${NO_COST_SCAN_AR}.`);
+    return parts.join(' ') + patchNote;
+  }
+  if (r.noDepth) {
+    parts.push(`الموقع من المربع. ${NO_PHOTO_DEPTH_AR}، فلا يُعرض عمق ولا أبعاد ولا مساحة ولا حجم ولا كلفة، ولا تقدير للخطورة من الصورة.`);
+    parts.push('يحدّد المفتّش نوع الضرر والخطورة المعتمدة؛ والقياس من مسح ثلاثي الأبعاد فقط.');
     return parts.join(' ') + patchNote;
   }
   const rc = state.recalc;
@@ -1005,7 +819,7 @@ function viewModel(r, s) {
 }
 
 function damageAr(r) {
-  const base = isVoid() ? 'تجويف تحت السطح' : r.weakSignal ? 'غير واضح: تشقق سطحي أو حفرة ضحلة' : 'حفرة (منخفض واضح)';
+  const base = isVoid() ? 'تجويف تحت السطح' : r.noDepth ? 'يحدّده المفتّش' : r.weakSignal ? 'غير واضح: تشقق سطحي أو حفرة ضحلة' : 'حفرة (منخفض واضح)';
   return state.surface?.inPatch ? `${base} · داخل ترقيع سابق` : base;
 }
 
@@ -1177,7 +991,8 @@ async function renderReview() {
   const shown = blurredNow();
   let legend = null;
   if (!state.viewer && !state.no3d && !webgl2Available()) state.no3d = true;
-  if (!state.no3d) {
+  // A photo has no depth map any more (licence fix, 2026-12-09): no photo 3D view, «غير متاح».
+  if (!state.no3d && !r.noDepth) {
     try {
       if (!state.viewer) {
         const { PotholeViewer } = await timed('viewer_init', () => import('./viewer3d.js'));
@@ -1193,7 +1008,7 @@ async function renderReview() {
   }
   show3d(!!legend);
   if (!legend) {
-    $('#viewerNote').textContent = NO_3D_AR;
+    $('#viewerNote').textContent = r.noDepth ? NO_PHOTO_3D_AR : NO_3D_AR;
     $('#viewerNote').hidden = false;
   } else {
     Object.assign(state.timings, prefixed('viewer_', state.viewer.timings));
@@ -1235,6 +1050,7 @@ async function renderReview() {
   box.style.setProperty('--sev', severityColor(top));
   const rc = state.recalc;
   $('#sevTitle').textContent = sev.reason === 'subsurface_void' ? VOID.ar
+    : sev.reason === 'no_depth_model' ? NO_PHOTO_SEV_AR
     : sev.reason === 'scan' ? `الخطورة ${bandAr(sev.band)}`
     : sev.reason === 'scan_unclassified' ? 'الخطورة غير مصنّفة من المسح'
     : sev.reason === 'area_only' ? `الخطورة ${bandAr(sev.band)} (${AREA_ONLY_AR}، تقديري)`
@@ -1246,6 +1062,8 @@ async function renderReview() {
     ? 'العمق مخفي تحت الأسفلت، فلا يُعرض رقم للعمق ولا الحجم ولا الكلفة. الخطورة عالية على الأقل حتى الفحص الميداني.'
     : scanOn
       ? `فئة من أرقام المسح (أقصى عمق ${fmtRange(sm.max_depth_cm, 1)} سم، متوسط القطر ${fmtRange(avgDiameter(sm), 0)} سم) وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433). ${NO_COST_SCAN_AR}.`
+    : sev.reason === 'no_depth_model'
+      ? 'لا يقدّر راصد العمق ولا الخطورة من صورة. يحدّد المفتّش الخطورة أدناه، والقياس من مسح ثلاثي الأبعاد.'
     : sev.reason === 'area_only' || sev.reason === 'not_measurable'
       ? `${BOTH_HIDDEN_AR}.` + (sev.reason === 'area_only'
         ? ' صُنّفت الخطورة تقديرًا من حجم الحفرة الظاهر في الصورة ونوع الضرر (حفرة) وفق جدول PAVER على كل صفوف العمق، دون عرض أي رقم.'
@@ -1296,19 +1114,19 @@ async function renderReview() {
       : v ? `تقديري · ${confidenceAr(s.confidence)}`
       : sev.reason === 'lower_bound' && ['avg_depth_cm', 'volume_l'].includes(key) ? 'بعد معرفة القاع'
       : state.gate?.hidden.includes(key) && !isVoid() ? 'يحتاج مسح ثلاثي الأبعاد'
-      : isVoid() ? 'مخفي تحت السطح · لا يُقاس من صورة' : r.weakSignal ? 'ثقة منخفضة · لا يُقاس' : 'بانتظار القياس';
+      : isVoid() ? 'مخفي تحت السطح · لا يُقاس من صورة' : r.noDepth ? 'يحتاج مسح ثلاثي الأبعاد' : r.weakSignal ? 'ثقة منخفضة · لا يُقاس' : 'بانتظار القياس';
     dd.append(num, un);
     div.append(dt, dd, tag);
     return div;
   }));
   $('#metricsNote').textContent = sm ? `الأرقام ${SCAN_LABEL_AR} (تفاصيله أدناه): العمق ± ضعف انحراف مرجعه، والطول والعرض ± خلية واحدة. تقدير الصورة لا يُعرض معها.`
-    : depthHidden() || lateralHidden() ? `${BOTH_HIDDEN_AR}. استورد مسحًا ثلاثيًا أدناه لقياس العمق والمساحة.`
+    : r.noDepth || depthHidden() || lateralHidden() ? `${BOTH_HIDDEN_AR}. استورد مسحًا ثلاثيًا أدناه لقياس العمق والمساحة.`
     : m
     ? 'كل قيمة نطاق تقديري من صورة واحدة بلا مرجع: يُحسب من ارتفاع الجوال وزاوية التصوير' + (s.method === 'reference' ? ' (هنا من مرجع المعايرة).' : '، ويضيق كلما توفرت قرائن أكثر.')
     : 'لا قياس بالسنتيمتر لهذه الصورة.';
 
-  // Profile.
-  $('#profile').replaceChildren(profileSVG(vm));
+  // Profile (none for a photo without a depth map).
+  $('#profile').replaceChildren(...(r.noDepth ? [] : [profileSVG(vm)]));
 
   // Overlay.
   state.overlayTop = top;
@@ -1347,7 +1165,8 @@ function renderTrail() {
     $('#tlSource').textContent = 'على جهازك، بقواعد ثابتة';
   }
   $('#agentOut').hidden = !state.agent;
-  if (DEMO_SAFE) $('#agentBox').hidden = !(state.result && state.demo?.golden && golden?.meta.agent);
+  // demo-safe mode: no agent (its recorded run was made on the removed depth model; owner decision D2, 2026-12-09)
+  if (DEMO_SAFE) $('#agentBox').hidden = true;
   else agentApi.agentHealth().then((h) => { $('#agentBox').hidden = !h || !state.result; });
   // The thumbnail option runs face/plate detection when used; hidden only if detection failed.
   $('#agentImgRow').hidden = state.privacy?.ok === false;
@@ -1397,58 +1216,9 @@ function providerAr(a) {
   return 'سياسة ثابتة بلا نموذج لغوي';
 }
 
-/** Demo-safe mode: replay the recorded agent run phase by phase (no server). */
-async function replayAgent() {
-  // The recording predates the plausibility rule (js/plausibility.js): a measuring step that
-  // states centimetres this photo cannot support is shown with the rule's message instead.
-  const rec = golden.meta.agent;
-  const gated = depthHidden() || lateralHidden();
-  const a0 = !gated ? rec : {
-    ...rec,
-    steps: rec.steps.map((st) => (st.tool === 'measure_geometry'
-      ? { ...st, summary_ar: 'لا يُقاس العمق ولا الأبعاد من صورة · يحتاج مسح ثلاثي الأبعاد' }
-      : st)),
-    // the recorded text predates the photo-only rule: a sentence claiming a measurement is replaced, and the meta says so
-    narrative_ar: /قست/.test(rec.narrative_ar || '') ? `حدّدتُ الحفرة، ولم أصنّف خطورتها من هذه الصورة، فتركتُ ذلك للمفتش. ${BOTH_HIDDEN_AR}.` : rec.narrative_ar,
-    report: rec.report ? { ...rec.report, defects: (rec.report.defects || []).map((d) => ({
-      ...d, measurement_ranges: Object.fromEntries(Object.entries(d.measurement_ranges || {}).filter(([k]) => !state.gate.hidden.includes(k))),
-    })) } : rec.report,
-  };
-  // The recording also predates the inspector-severity rule: a severity from the photo is shown as a first estimate.
-  const n0 = a0.narrative_ar || '';
-  // And it predates the rule that the two measuring tools run on a 3D scan only: the recording is of a photo, so
-  // normalizeAgent takes those two steps out and shows them skipped («يحتاج مسح ثلاثي الأبعاد»).
-  const a = normalizeAgent({
-    ...a0, evidence: 'photo',
-    steps: a0.steps.map((st) => (st.tool === 'classify_severity' && st.summary_ar && !st.summary_ar.includes(PRELIM_SEVERITY_AR)
-      ? { ...st, summary_ar: `${st.summary_ar} · ${PRELIM_SEVERITY_AR}` } : st)),
-    narrative_ar: /الخطورة/.test(n0) && !n0.includes(PRELIM_SEVERITY_AR) ? `${n0} الخطورة من الصورة ${PRELIM_SEVERITY_AR}.` : a0.narrative_ar,
-  });
-  const btn = $('#agentRun');
-  btn.disabled = true;
-  const shown = [];
-  for (const ph of agentPhases(a)) {
-    shown.push(ph);
-    renderTimeline($('#timeline'), [...shown, ...agentPhases(a).slice(shown.length).map((p) => ({ ...p, state: 'pending', detail: '', tools: [] }))]);
-    $('#tlSource').textContent = 'الوكيل يعمل… (تسجيل محفوظ في العرض التجريبي)';
-    if (!RM.matches) await new Promise((r) => setTimeout(r, 380));
-  }
-  state.agent = a;
-  $('#agentOut').dataset.decision = a.decision;
-  $('#agentDecision').textContent = a.decision_ar;
-  $('#agentText').textContent = a.narrative_ar;
-  $('#agentMeta').textContent = `عرض تجريبي: جولة الوكيل مسجّلة مسبقًا (${golden.meta.recorded}) وتُعاد بلا خادم · ${a.steps.length} أدوات`
-    + (gated ? ' · خطوة القياس ونص الوكيل معروضان بقاعدة القياس الحالية (لا عمق ولا أبعاد من صورة)' : '');
-  auditNote('agent', a.decision_ar || 'تقرير الوكيل', { source_ar: $('#agentMeta').textContent, recorded: true });
-  renderTrail();
-  $('#tlSource').textContent = 'بواسطة الوكيل الذكي (تسجيل محفوظ في العرض التجريبي)';
-  btn.disabled = false;
-}
-
 async function runAgent() {
   if (!state.result || state.busy) return;
   showError('#agentErr', null);
-  if (DEMO_SAFE && state.demo?.golden && golden?.meta.agent) { await replayAgent(); return; }
   if (!agentApi.hasCode()) {
     const c = await askCode();
     if (!c) return;
@@ -1685,12 +1455,13 @@ function icon(name) {
  */
 function startModelDownload() {
   if (DEMO_SAFE) return; // the demo-safe path never loads a model
-  const conn = navigator.connection;
-  const slow = !!conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || '');
   const MB = (b) => fmt(b / 1e6, 1);
-  import('./fast-depth.js').then((api) => {
+  // Licence fix (owner, 2026-12-09): the depth model is gone; the bar follows the detector's one-time download, which
+  // starts with the first photo (js/detector.js). Nothing is preloaded at page open.
+  if (!CONFIG.DETECTOR_MODEL_DIR) return;
+  import('./model-runtime.js').then((api) => {
     api.onModelDownload((m) => {
-      const d = api.depthDownload(m);
+      const d = api.modelDownload(CONFIG.DETECTOR_MODEL_DIR, m);
       if (!d.total) return;
       const box = $('#dlModel'), pct = Math.round((100 * d.loaded) / d.total);
       box.hidden = false;
@@ -1701,10 +1472,6 @@ function startModelDownload() {
           : `تنزيل نموذج التحليل إلى جهازك (مرة واحدة): ${MB(d.loaded)} من ${MB(d.total)} م.ب`;
       if (d.done) setTimeout(() => { box.hidden = true; }, 4000);
     });
-    if (slow) return; // takePhoto() starts it with the first photo
-    const go = () => api.preload().then((r) => { if (r) state.timings.preload_at_open = Math.round(r.ms); });
-    if (document.readyState === 'complete') setTimeout(go, 300);
-    else addEventListener('load', () => setTimeout(go, 300), { once: true });
   });
 }
 
@@ -1946,7 +1713,6 @@ function route() {
   if (view === 'closeoutView') import('./closeout-view.js').then((m) => m.openCloseout()).then(() => $('#h-closeout').focus({ preventScroll: true }));
   if (view) window.scrollTo({ top: 0 });
 }
-
 
 async function saveReport() {
   const out = $('#saveStatus');

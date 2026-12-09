@@ -85,9 +85,10 @@ test('wiring: the bundle carries the scan block, and every agent reply goes thro
   assert.match(src('agent-client.js'), /scan: scanBlock\(s\.scanMeasure\),/);
   const app = src('app.js');
   assert.match(app, /state\.agent = normalizeAgent\(await agentApi\.analyzeWithAgent\(bundle\)\);/);
-  assert.match(app, /const a = normalizeAgent\(\{\s*\.\.\.a0, evidence: 'photo',/);
+  // the demo's recorded agent replay was removed with the depth model (owner decision D2, 2026-12-09)
+  assert.doesNotMatch(app, /replayAgent/);
   // (a reset to null, when the evidence changes, is not a reply)
-  assert.equal((app.match(/state\.agent = (?!null)/g) || []).length, 2, 'the server reply and the recorded replay: both normalized');
+  assert.equal((app.match(/state\.agent = (?!null)/g) || []).length, 1, 'the server reply, normalized');
   assert.match(app, /state\.agent = null;\s+\/\/ an agent answer given before this import was about other evidence/);
 });
 

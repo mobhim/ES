@@ -133,17 +133,21 @@ export function setWorkOrder(rec, { ref, text, contractor, warrantyDays, repairD
  *   damage still present  = a depression the detector would propose (score ≥ POLICY.depression_score) or a void cue
  *   patch present         = a darker, smoother region against the surrounding road (contrast ≥ POLICY.patch_contrast)
  *   accept  only when the photo is usable, no damage is seen and a patch is seen; anything else → review.
+ * Licence fix (owner, 2026-12-09): the depth model was removed, so js/verify.js sends depression and void_suspect as null
+ * (not checked); damage_present is then null and the suggestion is always a field review. Same rule as the server.
  */
 export function suggest(signals, policy = POLICY) {
+  const checked = signals.depression != null;
   const dep = !!signals.depression?.found && (signals.depression.score ?? 0) >= policy.depression_score;
-  const damage = dep || !!signals.void_suspect;
+  const damage = checked ? dep || !!signals.void_suspect : null;
   const patch = !!signals.patch?.found && (signals.patch.contrast ?? 0) >= policy.patch_contrast;
   const why = [];
   if (!signals.quality_ok) why.push('جودة الصورة لا تكفي للمقارنة');
+  if (!checked) why.push('فحص بقاء الضرر من الصورة غير متاح');
   if (dep) why.push('خريطة العمق ما زالت تُظهر انخفاضًا في السطح');
   if (signals.void_suspect) why.push('فتحة داكنة بلا قاع ظاهر');
   if (!patch) why.push('لم يظهر ترقيع واضح في الصورة');
-  const suggestion = signals.quality_ok && !damage && patch ? 'accept' : 'review';
+  const suggestion = signals.quality_ok && damage === false && patch ? 'accept' : 'review';
   if (suggestion === 'accept') why.push('لا انخفاض ظاهر في السطح، وظهر ترقيع مكان الضرر');
   return { damage_present: damage, patch_present: patch, suggestion, suggestion_ar: SUGGEST_AR[suggestion], why_ar: why,
     rule_ar: 'قبول مقترح فقط حين تكون الصورة صالحة ولا يظهر انخفاض ويظهر ترقيع؛ وما عدا ذلك مراجعة ميدانية. القرار للمهندس.',
@@ -154,7 +158,7 @@ export function setAfterPhoto(rec, { sha256, at, signals }) {
   const v = suggest(signals);
   return { ...rec, status: 'verified', after_photo: { sha256: sha256 || null, at, kept: 'on_device' },
     verification: { ...v, at, signals: { quality_ok: !!signals.quality_ok, depression_score: signals.depression?.found ? round(signals.depression.score ?? 0, 2) : null,
-      void_suspect: !!signals.void_suspect, patch_contrast: signals.patch?.found ? round(signals.patch.contrast ?? 0, 2) : null } } };
+      void_suspect: signals.void_suspect == null ? null : !!signals.void_suspect, patch_contrast: signals.patch?.found ? round(signals.patch.contrast ?? 0, 2) : null } } };
 }
 
 /** The engineer's decision. A reason is required to reject, and to approve against Rased's suggestion. */

@@ -13,7 +13,7 @@ const walk = (u, pre = '') => readdirSync(u).flatMap((n) => {
 
 test('rased/demo holds only the VPP set, the CPRID frame and its recording', () => {
   const files = walk(new URL('rased/demo/', ES));
-  const bad = files.filter((f) => !(/^vpp\/(vpp_\d\d\.jpg|thumbs\/vpp_\d\d\.jpg|manifest\.json)$/.test(f) || ['ATTRIBUTION.md', 'cprid-2.jpg', 'golden/cprid-2.json', 'golden/cprid-2.bin'].includes(f)));
+  const bad = files.filter((f) => !(/^vpp\/(vpp_\d\d\.jpg|thumbs\/vpp_\d\d\.jpg|manifest\.json)$/.test(f) || ['ATTRIBUTION.md', 'cprid-2.jpg', 'golden/cprid-2.json'].includes(f)));
   assert.deepEqual(bad, []);
   assert.equal(files.filter((f) => /^vpp\/vpp_\d\d\.jpg$/.test(f)).length, 15);
   assert.ok(!existsSync(new URL('rased/demo_local/manifest.json', ES)), 'no local social-media manifest');

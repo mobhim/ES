@@ -217,7 +217,7 @@
     <ol class="timeline" id="timeline"></ol>
     <div class="agent-box" id="agentBox" hidden>
       <p class="agent-title">الوكيل الذكي</p>
-      <p class="muted">يعيد الوكيل حساب الخطورة على خادم راصد بأدوات محددة (والقياس من المسح ثلاثي الأبعاد فقط، ولا كلفة)، ويقرر هل تكفي الصورة أم تلزم إعادة التصوير، ومتى تكون الثقة أقل من أن تُصنَّف الخطورة. يُرسل إليه من هذا التحليل قياسات نسبية فقط، بلا صورة ولا إحداثيات؛ وإن أضفت موقعك لهذه الصورة يُرسل معرّف مقطع الطريق الأقرب إليه.</p>
+      <p class="muted">يعيد الوكيل حساب الخطورة على خادم راصد بأدوات محددة (والقياس من المسح ثلاثي الأبعاد فقط، ولا كلفة)، ويقرر هل تكفي الصورة أم تلزم إعادة التصوير، ومتى تكون الثقة أقل من أن تُصنَّف الخطورة. يُرسل إليه من هذا التحليل موضع المربع وإحصاءات جودة الصورة فقط، بلا صورة ولا إحداثيات؛ وإن أضفت موقعك لهذه الصورة يُرسل معرّف مقطع الطريق الأقرب إليه.</p>
       <label class="check" id="agentImgRow" hidden><input type="checkbox" id="agentImg"><span>أرفق نسخة مصغّرة بعد تمويه الوجوه واللوحات</span></label>
       <button type="button" class="btn" id="agentRun">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
@@ -466,13 +466,12 @@
   <details class="spec-more" id="specsMore"><summary>التفاصيل الكاملة: الأجهزة والنماذج والقيود والخصوصية والتكلفة والمصادر والدقة</summary>
   <div class="spec">
     <h3 class="h3">الأجهزة</h3>
-    <p>أي جوال أندرويد أو آيفون بمتصفح حديث. لا تطبيق، ولا ليدار، ولا عتاد خاص. أول تحليل ينزّل نحو 45 إلى 50 ميغابايت (نموذج العمق ونموذجا الطمس ومحرّك التشغيل) ثم يحفظها المتصفح، فيعمل التحليل بعدها دون اتصال. يمكن تثبيت الصفحة على الشاشة الرئيسية كتطبيق. يعمل النموذج على معالج الرسوميات (WebGPU) إن توفر، وإلا على المعالج.</p>
+    <p>أي جوال أندرويد أو آيفون بمتصفح حديث. لا تطبيق، ولا ليدار، ولا عتاد خاص. أول استعمال ينزّل نموذج الكشف ونماذج الطمس ومحرّك التشغيل (أحجامها في مجلدي <span dir="ltr">models</span> و<span dir="ltr">vendor</span>) ثم يحفظها المتصفح، فيعمل بعدها دون اتصال. يمكن تثبيت الصفحة على الشاشة الرئيسية كتطبيق. تعمل النماذج في المتصفح على الجهاز.</p>
   </div>
 
   <div class="spec">
     <h3 class="h3">النماذج والمكتبات</h3>
     <ul class="plain">
-      <li><b>Depth Anything V2 Small</b>: تقدير عمق نسبي على الجهاز. رخصة Apache-2.0، نسخة مثبّتة ومستضافة مع الصفحة (q8 للمعالج، وq4f16 لمعالج الرسوميات).</li>
       <li><b>YuNet</b> (MIT) و<b>LPD-YuNet</b> (Apache-2.0) من OpenCV Zoo: كشف الوجوه ولوحات السيارات لطمسها على الجهاز قبل أي تصدير أو إرسال. نموذج اللوحات مدرّب على لوحات صينية، فلا يُعتمد عليه للوحات السعودية بعد، ومعه أداة تمويه يدوي.</li>
       <li><b>transformers.js</b> و<b>ONNX Runtime Web</b>: تشغيل النماذج في المتصفح. Apache-2.0 وMIT.</li>
       <li><b>Three.js</b>: العرض ثلاثي الأبعاد. MIT.</li>
@@ -481,7 +480,7 @@
 
   <div class="spec">
     <h3 class="h3">القياس: من مسح ثلاثي الأبعاد فقط</h3>
-    <p>الصورة وحدها لا تعطي قياسًا: منها تقدير أولي للخطورة يؤكده المفتش. العمق والمساحة والحجم من مسح ثلاثي الأبعاد من الجوال (ملف PLY أو OBJ)، ولا يظهر رقم إلا إذا اجتاز المسح بوابة الجودة؛ المسح المرفوض لا يعطي رقمًا.</p>
+    <p>الصورة وحدها لا تعطي قياسًا ولا تقديرًا للخطورة: لا يقدّر راصد العمق من صورة، والخطورة يحددها المفتش. العمق والمساحة والحجم من مسح ثلاثي الأبعاد من الجوال (ملف PLY أو OBJ)، ولا يظهر رقم إلا إذا اجتاز المسح بوابة الجودة؛ المسح المرفوض لا يعطي رقمًا.</p>
   </div>
 
   <div class="spec">
@@ -512,7 +511,7 @@
       <li>صور الأمثلة في راصد من «بلاغات بلدي» الخمسة عشر: AlElaiwi وآخرون، <span dir="ltr">Saudi Arabia Public Roads Visual Pollution Dataset (VPP) v5</span>، جامعة الملك فيصل، Mendeley Data، <a href="https://doi.org/10.17632/bb7b8vtwry.5" rel="noopener noreferrer">doi:10.17632/bb7b8vtwry.5</a>، رخصة <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. التعديل: اختيار الصور وتصحيح اتجاهها وإعادة حفظها بحجم أصغر؛ مربع الحفرة من وسوم المجموعة. بصمة SHA-256 لكل ملف في <span dir="ltr">demo/vpp/manifest.json</span>.</li>
       <li>صورة العرض التجريبي الآمن (<span dir="ltr">?demo=1</span>): Passos وآخرون، <span dir="ltr">Cracks and Potholes in Road Images (CPRID) v4</span>، <a href="https://doi.org/10.17632/t576ydh9v8.4" rel="noopener noreferrer">doi:10.17632/t576ydh9v8.4</a>، رخصة <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. الصور الأصلية من DNIT (الإدارة الوطنية للبنية التحتية للنقل، البرازيل) كما تذكر صفحة المجموعة. التعديل: قُصّ الشريط العلوي (يحمل علامة DNIT) وأعيد حفظها.</li>
       <li>جدول الخطورة: <span dir="ltr">PAVER Distress Identification Manual, Asphalt Surfaced Roads &amp; Parking Lots</span> (سلاح المهندسين الأمريكي، 2009)، الحفر، الجدول 1.</li>
-      <li>نموذج العمق: <span dir="ltr">Depth Anything V2</span> (Yang وآخرون، 2024)، والرخص الكاملة في مجلدي <span dir="ltr">models</span> و<span dir="ltr">vendor</span>.</li>
+      <li>الرخص الكاملة للنماذج والمكتبات في مجلدي <span dir="ltr">models</span> و<span dir="ltr">vendor</span>.</li>
       <li>الخريطة: © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors.</li>
     </ul>
   </div>

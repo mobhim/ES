@@ -30,6 +30,7 @@ export function localPhases(s, { bandAr, confidenceAr }) {
     { phase: 'measure', state: scanOn ? 'done' : isVoid || r.weakSignal || lowerBound || gated ? 'attention' : 'done',
       // owner, 2026-12-04: the photo's depth recalculation (`rc`) is no longer named in the trail (no depth from a photo)
       detail: scanOn ? `${SCAN_LABEL_AR}: أقصى عمق ${s.scanMeasure.max_depth_cm[1]} سم` : (isVoid ? 'لا قياس: عمق التجويف مخفي تحت السطح'
+        : r.noDepth ? 'تقدير العمق من الصورة غير متاح: الموضع من المربع فقط'
         : r.weakSignal ? (s.recalc?.on ? 'لم يظهر منخفض واضح بأي طريقة' : 'إشارة العمق ضعيفة: لا قياس بالسنتيمتر')
           : gated && !s.gate.depth.shown ? 'لا يُقاس العمق ولا الأبعاد من صورة'
           : gated ? 'الطول والعرض غير قابلين للقياس من هذه الصورة'
