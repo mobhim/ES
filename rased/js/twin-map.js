@@ -382,6 +382,8 @@ function setOn(on) {
   onZoom();
 }
 // the base tile layer carries «© OpenStreetMap contributors, ODbL 1.0» (index.html); this names what the twin layer draws from it
+// «التوأم» kept in this credit and in «طبقة التوأم» below only because ES-rased scripts/twin/twinmapprobe.mjs pins both
+// strings; rename them with that probe (board review C13 follow-up).
 const LY_ATTR = 'التوأم الرقمي وحدود الأحياء: <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a>';
 
 function setMode(m) {
@@ -428,8 +430,8 @@ function control() {
     options: { position: 'topright' },
     onAdd(map) {
       const box = el('div', { class: 'twm-ctl leaflet-bar', dir: 'rtl' });
-      const toggle = el('button', { type: 'button', class: 'twm-ctl-btn', 'aria-expanded': 'false', 'aria-controls': 'twmPanel', title: 'طبقات التوأم الرقمي' });
-      toggle.innerHTML = `${icon('layers')}<span>التوأم الرقمي</span>`;
+      const toggle = el('button', { type: 'button', class: 'twm-ctl-btn', 'aria-expanded': 'false', 'aria-controls': 'twmPanel', title: 'طبقات سجل الطرق' });
+      toggle.innerHTML = `${icon('layers')}<span>سجل الطرق</span>`;
       const panel = el('div', { class: 'twm-panel', id: 'twmPanel', hidden: true });
       const chk = (label, checked, on) => { const i = el('input', { type: 'checkbox' }); i.checked = checked; i.addEventListener('change', () => on(i.checked)); return el('label', { class: 'twm-chk' }, i, el('span', { text: label })); };
       const sel = el('select', { id: 'twmMode', 'aria-label': 'تلوين الخريطة حسب' }, ['importance', 'hoods', ...(FC ? ['forecast'] : []), 'timing', 'priority', 'flags'].map((k) => el('option', { value: k, text: C.MODES[k].ar })));
@@ -604,7 +606,7 @@ export async function openAsset(key) {
   const line = a.geom || window.SEGS.rows[a.i][0];
   highlight([line]);
   const card = el('div', { class: 'twm-card' });
-  const toPanel = el('a', { href: '#rased', class: 'btn ghost small', text: 'افتح في لوحة التوأم في راصد' });
+  const toPanel = el('a', { href: '#rased', class: 'btn ghost small', text: 'افتح في سجل الطرق في راصد' });
   toPanel.addEventListener('click', (e) => { e.preventDefault(); window.__rasedOpenTwin?.(a.mid[0], a.mid[1]); });
   // The budget allocator (T.renderBudgetInto) stays in the code but is not shown (owner, 2026-12-01).
   const d = openDrawer(a.type === 'sidewalk' ? 'رصيف' : 'مقطع طريق', T.displayName(a), card, el('div', { class: 'row' }, toPanel));
@@ -724,7 +726,7 @@ export function openHood(k) {
   const top = h.kind === 'polygon'
     ? LY.segments.map((s, i) => i).filter((i) => { const r = window.SEGS.rows[i][0]; const m = r[Math.floor(r.length / 2)]; return C.inRings(m[0], m[1], h.rings); }).sort((a, b) => LY.segments[b][0] - LY.segments[a][0])
     : [];
-  const tm = S.mode === 'timing' && TV ? TV.hoodSection(h.k, (key, th) => TV.dispatchTask(key, th)) : null;
+  const tm = S.mode === 'timing' && TV ? TV.hoodSection(h.k) : null;
   const d = openDrawer(`${tm ? 'المستوى: حي' : 'حي'} · بلدية ${h.muni}`, h.name,
     el('p', { class: 'twm-scope', role: 'note', text: HL.no_xy_ar }),
     tm,
@@ -759,7 +761,7 @@ export function openPoi(k) {
 export function openReport(rep, cardUrl) {
   const real = rep.location_source === 'gps' && !rep.demo_location;
   const seg = real && T.locatePavementAt ? T.locatePavementAt(rep.lat, rep.lon) : null;
-  const go = seg ? el('button', { type: 'button', class: 'btn small', text: 'افتح المقطع في التوأم', onclick: () => openAsset(D.ids.findIndex((x) => x[0] === seg.id)) }) : null;
+  const go = seg ? el('button', { type: 'button', class: 'btn small', text: 'افتح المقطع في سجل الطرق', onclick: () => openAsset(D.ids.findIndex((x) => x[0] === seg.id)) }) : null;
   const toRased = el('a', { href: '#rased', class: 'btn ghost small', text: 'افتح التقرير في راصد' });
   toRased.addEventListener('click', (e) => { e.preventDefault(); window.__rasedOpenCard?.(rep.id); });
   // The case's audit trail on this device (js/audit.js), checked hash by hash.
@@ -768,7 +770,7 @@ export function openReport(rep, cardUrl) {
   else trail.append(el('p', { class: 'muted small', text: 'لا سجل تدقيق لهذا البلاغ على هذا الجهاز.' }));
   const d = openDrawer('بلاغ من راصد', rep.title_ar || 'بلاغ',
     cardUrl ? el('img', { class: 'twm-cardimg', src: cardUrl, alt: 'بطاقة تقرير الحفرة' }) : el('p', { class: 'muted', text: 'لا بطاقة محفوظة لهذا البلاغ على هذا الجهاز.' }),
-    el('p', { class: 'muted small', text: real ? (seg ? 'الموقع حقيقي (GPS) ويقع على مقطع في التوأم.' : 'الموقع حقيقي لكنه لا يطابق مقطعًا في التوأم ضمن 40 م.') : 'الموقع تجريبي، فلا يُربط بمقطع في التوأم.' }),
+    el('p', { class: 'muted small', text: real ? (seg ? 'الموقع حقيقي (GPS) ويقع على مقطع في سجل الطرق.' : 'الموقع حقيقي لكنه لا يطابق مقطعًا في سجل الطرق ضمن 40 م.') : 'الموقع تجريبي، فلا يُربط بمقطع في سجل الطرق.' }),
     trail,
     el('div', { class: 'row' }, go, toRased));
   d.dataset.kind = 'report';

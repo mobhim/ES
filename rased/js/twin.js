@@ -1,4 +1,5 @@
-// «التوأم الرقمي»: the digital twin panel inside the Rased section (sub-view #twinView).
+// «سجل الطرق» (was «التوأم الرقمي»; renamed per board review C13, owner 2026-12-11): the road-asset panel inside the
+// Rased section (sub-view #twinView). Code names keep «twin».
 // Real data only: OpenStreetMap assets, Rased reports with a real GPS location (on this device),
 // the Amanah's open data (municipality level), ERA5 climate. Anything without real data shows
 // «لا تتوفر بيانات بعد» and what would be needed. Numbers come from js/twin-engine.js, the same
@@ -7,7 +8,7 @@ import * as E from './twin-engine.js';
 import { PENDING_INSPECTOR_AR } from './plausibility.js';
 import * as CA from './causes.js';
 import * as SH from './segment-history.js';
-import { loadCases } from './case-record.js';
+import { loadCases, contractorCode, CONTRACTOR_CODE_AR } from './case-record.js';
 
 const BASE = new URL('../twin/v1/', import.meta.url);
 const KEY_REPORTS = 'rased.reports.v1', KEY_REPAIRS = 'rased.twin.repairs.v1';
@@ -339,11 +340,11 @@ export function renderAssetCard(box, a, { prefix = 'tw', withMap = true, printBo
 
   const ce = E.contractorEvidence(st);
   const contr = block('المقاولون (من الأدلة فقط)', ce.available
-    ? el('ul', { class: 'tw-plain' }, ce.attributed.map((x) => el('li', { text: `${x.contractor} · ${REPAIR_AR[x.treatment] || x.treatment || ''} · ${x.repair_date || ''} · بلاغات «داخل ترقيع» بعده: ${x.failed_repair_reports_after.length}` })))
-    : none('يحتاج سجل إصلاح حقيقي يسمّي المقاول.'));
+    ? el('ul', { class: 'tw-plain' }, ce.attributed.map((x) => el('li', { text: `${contractorCode(x.contractor) || 'مقاول بلا رمز مستعار'} · ${REPAIR_AR[x.treatment] || x.treatment || ''} · ${x.repair_date || ''} · بلاغات «داخل ترقيع» بعده: ${x.failed_repair_reports_after.length}` })))
+    : none('يحتاج سجل إصلاح حقيقي برمز المقاول المستعار.'));
 
   const repairs = block('آخر إصلاح معروف', st.repairs.length
-    ? el('ul', { class: 'tw-plain' }, st.repairs.map((x) => el('li', { text: `${x.date} · ${REPAIR_AR[x.treatment] || x.treatment}${x.contractor ? ` · ${x.contractor}` : ''} · المصدر: ${x.source}` })))
+    ? el('ul', { class: 'tw-plain' }, st.repairs.map((x) => el('li', { text: `${x.date} · ${REPAIR_AR[x.treatment] || x.treatment}${contractorCode(x.contractor) ? ` · ${contractorCode(x.contractor)}` : ''} · المصدر: ${x.source}` })))
     : none('يحتاج سجل إصلاح من الأمانة أو مسجّلًا هنا (التفاصيل الفنية).'));
 
   const rw = E.repairWindow(a, st.reports.filter((x) => st.open_report_ids.includes(x.id)), D.ctx, cfg);
@@ -493,21 +494,22 @@ function repairForm(a, prefix = 'tw', done = renderAsset) {
   const f = el('form', { class: 'tw-form' });
   const date = el('input', { type: 'date', id: `${prefix}RepDate`, required: true, max: D.index.asof, dir: 'ltr' });
   const type = el('select', { id: `${prefix}RepType` }, Object.entries(REPAIR_AR).map(([k, v]) => el('option', { value: k, text: v })));
-  const who = el('input', { id: `${prefix}RepWho`, maxlength: '60', autocomplete: 'off' });
+  const who = el('input', { id: `${prefix}RepWho`, maxlength: '25', autocomplete: 'off', dir: 'ltr', placeholder: 'C-0123' });
   const src = el('input', { id: `${prefix}RepSrc`, required: true, maxlength: '120', autocomplete: 'off', placeholder: 'مثال: أمر عمل رقم … أو محضر استلام' });
   const msg = el('p', { class: 'muted small', role: 'status' });
   f.append(el('details', {}, el('summary', { text: 'سجّل إصلاحًا معروفًا لهذا الأصل' }),
     el('div', { class: 'tw-ctl' },
       el('div', { class: 'field' }, el('label', { for: `${prefix}RepDate`, text: 'تاريخ الإصلاح' }), date),
       el('div', { class: 'field' }, el('label', { for: `${prefix}RepType`, text: 'نوع الإصلاح' }), type),
-      el('div', { class: 'field' }, el('label', { for: `${prefix}RepWho`, text: 'المقاول (إن عُرف)' }), who),
+      el('div', { class: 'field' }, el('label', { for: `${prefix}RepWho`, text: 'رمز المقاول المستعار (إن عُرف)' }), who),
       el('div', { class: 'field' }, el('label', { for: `${prefix}RepSrc`, text: 'المصدر (مطلوب)' }), src)),
     el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn small', text: 'احفظ على هذا الجهاز' })), msg));
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!date.value || !src.value.trim()) { msg.textContent = 'التاريخ والمصدر مطلوبان: لا يُحفظ إصلاح بلا مصدر حقيقي.'; return; }
+    if (who.value.trim() && !contractorCode(who.value)) { msg.textContent = CONTRACTOR_CODE_AR; who.focus(); return; }   // board review C13/C26
     const all = readJSON(KEY_REPAIRS, {}) || {};
-    (all[a.id] ||= []).push({ date: date.value, treatment: type.value, contractor: who.value.trim() || null, source: src.value.trim(), asset_type: a.type });
+    (all[a.id] ||= []).push({ date: date.value, treatment: type.value, contractor: contractorCode(who.value), source: src.value.trim(), asset_type: a.type });
     try { localStorage.setItem(KEY_REPAIRS, JSON.stringify(all)); } catch { msg.textContent = 'التخزين غير متاح على هذا الجهاز.'; return; }
     done();
   });
@@ -570,8 +572,8 @@ function renderRegistry() {
 function renderModel() {
   // one forecast engine (audit F-05): the twin shows the forecast the site publishes, with the site's own test
   const m = D.index.model;
-  $('#twModel').replaceChildren(el('h2', { class: 'h3', text: 'التوقع في التوأم' }),
-    el('p', { text: `التوأم لا يحمل نموذج توقع خاصًا به: يعرض التوقع المنشور على الموقع نفسه (${m.method_ar}) لـ${quarterAr(m.target)}، `
+  $('#twModel').replaceChildren(el('h2', { class: 'h3', text: 'التوقع في سجل الطرق' }),
+    el('p', { text: `سجل الطرق لا يحمل نموذج توقع خاصًا به: يعرض التوقع المنشور على الموقع نفسه (${m.method_ar}) لـ${quarterAr(m.target)}، `
       + `ورقم البلدية مجموع توقع أحيائها. خطأ الاختبار ${Math.round(m.wape * 100)}% من حجم البلاغات، على أرباع لم تدخل التدريب.` }),
     el('p', { class: 'muted small' }, 'تفاصيل الاختبار في «ما دقة التوقع؟» على ', el('a', { class: 'more', href: '../#map', text: 'خريطة المخاطر' }),
       '. لا تنبؤ على مستوى المقطع: لا بلاغات مفتوحة بإحداثيات.'));
@@ -591,7 +593,7 @@ function renderObserve() {
       const { saveMyReport } = await import('./device-store.js');
       if (!saveMyReport(rep)) { msg.textContent = 'تعذّر الحفظ (التخزين غير متاح).'; return; }
       const hit = rep.damage_class === 'dilapidated_sidewalk' ? await locateSidewalk(rep.lat, rep.lon) : null;
-      msg.textContent = `حُفظ على هذا الجهاز (دقة ${rep.accuracy_m} م).${rep.damage_class === 'dilapidated_sidewalk' ? (hit ? ' ربطه التوأم برصيف مسجّل.' : ' لا رصيف مسجّل في OpenStreetMap قريب منه.') : ''}`;
+      msg.textContent = `حُفظ على هذا الجهاز (دقة ${rep.accuracy_m} م).${rep.damage_class === 'dilapidated_sidewalk' ? (hit ? ' ربطه سجل الطرق برصيف مسجّل.' : ' لا رصيف مسجّل في OpenStreetMap قريب منه.') : ''}`;
       renderList();
     }, () => { msg.textContent = 'لم يُسمح بالموقع؛ لا يُسجَّل رصد بلا موقع حقيقي.'; }, { enableHighAccuracy: true, timeout: 15000 });
   });
@@ -603,7 +605,7 @@ function renderObserve() {
 function renderSources() {
   $('#twSources').replaceChildren(el('h2', { class: 'h3', text: 'المصادر والتراخيص' }),
     el('ul', { class: 'tw-plain' }, D.index.sources.map((s) => el('li', { class: 'muted small', text: `${s.name}: ${s.use}${s.licence ? ` (${s.licence})` : ''}${s.attribution ? `، ${s.attribution}` : ''}` }))),
-    el('p', { class: 'muted small', text: `${D.index.licence_note} إصدار التوأم ⁦${D.index.version}⁩.` }));
+    el('p', { class: 'muted small', text: `${D.index.licence_note} إصدار سجل الطرق ⁦${D.index.version}⁩.` }));
 }
 
 // ---------------------------------------------------------------- evidence report (print → PDF)
@@ -643,7 +645,7 @@ export async function openTwin(opts = {}) {
   }
   try { await load(); } catch (e) {
     console.warn('twin data', e);
-    $('#twArea').replaceChildren(el('p', { class: 'error', text: 'تعذّر تحميل بيانات التوأم الرقمي. تحقّق من الاتصال ثم أعد فتح القسم.' }));
+    $('#twArea').replaceChildren(el('p', { class: 'error', text: 'تعذّر تحميل بيانات سجل الطرق. تحقّق من الاتصال ثم أعد فتح القسم.' }));
     return;
   }
   const muniSel = $('#twMuni');
@@ -664,7 +666,7 @@ export async function openTwin(opts = {}) {
       msg.textContent = 'جارٍ تحديد الموقع…';
       navigator.geolocation.getCurrentPosition((p) => {
         const hit = locatePavement(p.coords.latitude, p.coords.longitude);
-        if (!hit) { msg.textContent = 'لا مقطع طريق في التوأم ضمن 40 م من موقعك.'; return; }
+        if (!hit) { msg.textContent = 'لا مقطع طريق في سجل الطرق ضمن 40 م من موقعك.'; return; }
         msg.textContent = '';
         ui.muni = hit.muni; muniSel.value = hit.muni; renderArea(); renderList(); openAsset(hit.id);
       }, () => { msg.textContent = 'لم يُسمح بالموقع.'; }, { enableHighAccuracy: true, timeout: 15000 });
@@ -676,6 +678,6 @@ export async function openTwin(opts = {}) {
     const hit = locatePavement(opts.lat, opts.lon);
     const msg = $('#twHereMsg');
     if (hit) { ui.muni = hit.muni; muniSel.value = hit.muni; renderArea(); await renderList(); await openAsset(hit.id); msg.textContent = ''; }
-    else msg.textContent = 'موقع البلاغ لا يطابق مقطعًا في التوأم ضمن 40 م.';
+    else msg.textContent = 'موقع البلاغ لا يطابق مقطعًا في سجل الطرق ضمن 40 م.';
   }
 }

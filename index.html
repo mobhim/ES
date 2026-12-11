@@ -7,7 +7,7 @@
      WebAssembly and a module worker for the on-device models, and the Rased agent on Azure.
      The hashes are the inline scripts below, the onclick="print()" handler and the Rased import map
      (rased/nav-link.js); change one and its hash must change here too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-t+ExoUNZ2OOwsBzLsLzqr1oiosASOabGw3F8Gyy5zKk=' 'sha256-EZxyJwAq0qFPrex+nf8SrCPWMZGb5Z5xJ4wkSCYbC94=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-2g981hjP4r7+q2IR8F0ntNfS6TnrQgZ5jFRpPSjeaH8=' 'sha256-jw4BF+VFESZix/pwUkGptzzc0rVEZpM4tG3S0kiAhEM=' 'sha256-EZxyJwAq0qFPrex+nf8SrCPWMZGb5Z5xJ4wkSCYbC94=' 'sha256-Ul1RMxNBbPGH9E+ofhdT7m0RVSwiCXU33cMrTtNPpo8=' 'sha256-tPq50OL5HCfIgCX9vfalwQLRx2IS0dLKBaz4Xh6ihjc='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://gis-2025.alhasa.gov.sa; connect-src 'self' https://rased-agent-ahsa.azurewebsites.net; manifest-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <!-- Rased (راصد الحفر) section: installable from the home screen, opens on #rased. -->
 <link rel="manifest" href="rased/manifest.webmanifest">
 <!-- Real data only: rased/js/real-page.js fills these from real open data (or «لا تتوفر بيانات بعد»);
@@ -892,13 +892,14 @@ let tt; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('o
 /* ---------- overview ---------- */
 function figs(){
   const open=A.filter(a=>!a.done).length, saved=A.filter(a=>a.done).reduce((s,a)=>s+a.rc-a.pc,0);
-  const kp=MD?MD.kpi:{pred30:86,pred_hist:[52,61,58,66,70,64,77,86],last_actual:77,repeat:27,repeat_prev:34,repeat_hist:[36,35,34,33,31,30,28,27],recall5:null};
+  const kp=MD&&MD.kpi;
+  if(!kp||!kp.last_actual||!(kp.pred_hist&&kp.pred_hist.length)){$('#figs').innerHTML='<div class="fig"><dt>البيانات غير متاحة الآن</dt></div>';return}
   const dl=Math.round((kp.pred30-kp.last_actual)/kp.last_actual*100), rup=kp.repeat>kp.repeat_prev;
   const F=[
    ['أعطال متوقعة خلال 30 يوماً',kp.pred30,'',(dl>=0?'أعلى بـ ':'أقل بـ ')+Math.abs(dl)+'% من الشهر الماضي',dl>0?'up':'',kp.pred_hist],
-   ['تنبيهات بانتظار قرار',open,'من '+A.length,kp.recall5?'النموذج يلتقط '+kp.recall5+'% من الأعطال ضمن أعلى 5% خطورة':'متوسط الإنذار المبكر 19 يوماً','',[9,11,10,13,12,14,13,open]],
+   ['تنبيهات بانتظار قرار',open,'من '+A.length,kp.recall5?'النموذج يلتقط '+kp.recall5+'% من الأعطال ضمن أعلى 5% خطورة':'','',[open]],
    ['بلاغات متكررة',kp.repeat,'%',(rup?'ارتفعت من ':'انخفضت من ')+kp.repeat_prev+'% قبل ستة أشهر',rup?'up':'',kp.repeat_hist],
-   ['وفر من أوامر العمل الصادرة',saved,'ر.س',saved?'مقارنة بتكلفة الإصلاح بعد العطل':'أصدر أمر عمل وقائياً ليظهر الوفر','',[0,0,0,0,0,0,0,Math.max(4,saved/8000)]]
+   ['وفر من أوامر العمل الصادرة',saved,'ر.س',saved?'مقارنة بتكلفة الإصلاح بعد العطل':'أصدر أمر عمل وقائياً ليظهر الوفر','',[saved]]
   ];
   $('#figs').innerHTML=F.map(([l,v,u,d,up,h],i)=>{const m=Math.max(...h,1);return `<div class="fig"><dt>${l}</dt><dd><span data-to="${v}">${N(v)}</span><small>${u}</small></dd><div class="hist" style="--hc:${['var(--high-f)','var(--gold)','var(--low-f)','var(--teal)'][i]}" aria-hidden="true">${h.map(x=>`<i style="height:${Math.max(3,x/m*34)}px"></i>`).join('')}</div><div class="delta ${up}">${d}</div></div>`}).join('');
   if(saved!==figSaved){const sp=$('#figs').querySelectorAll('[data-to]')[3];sp._v=figSaved;tween(sp,saved);figSaved=saved}

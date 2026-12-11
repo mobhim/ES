@@ -1,7 +1,11 @@
 // «توقيت الصيانة» — the neighbourhood card section (map layer) and the admin board block («لوحة المسؤول»): the
-// preventive list or its disabled state, the agreement with early alerts and the quarterly ranking, and the
-// cost / break-even calculator. Loaded only when the map mode or the admin fold is opened (lazy).
+// preventive list or its disabled state, the agreement with early alerts and the quarterly ranking, and an empty
+// break-even template. Loaded only when the map mode or the admin fold is opened (lazy).
 // Data: data/real/pothole-timing.json (ES-rased scripts/timing/publish.py). Every number names its source.
+// Board review C13 / U-01 (owner, 2026-12-11): the Cox timing model did not beat the neighbourhood-rate baseline
+// (falsification register), so it neither creates inspector tasks nor prices anything: no «أرسل مفتشًا» from a timing
+// card, and no riyal or P from it in the admin block. The baseline is not used in its place either: a timing list or a
+// riyal figure from it would need a new pre-registered entry first. timing-core.js keeps cost() for backend parity.
 import * as TC from './timing-core.js';
 
 const ROOT = new URL('../', import.meta.url);          // …/rased/
@@ -68,7 +72,7 @@ function definitions() {
 }
 
 /** The info card section for one neighbourhood (by the map's hoods-940 index or by the timing key). */
-export function hoodSection(ref, onDispatch) {
+export function hoodSection(ref) {
   const key = typeof ref === 'number' ? DOC.byHL.get(ref) : ref;
   const sec = el('section', { class: 'tw-sec tm-sec', 'data-timing': key || '' }, el('h3', { class: 'h3', text: 'توقيت الصيانة' }),
     el('p', { class: 'tm-level', text: TC.LEVEL_AR }), exploratory());
@@ -110,19 +114,12 @@ export function hoodSection(ref, onDispatch) {
       el('li', { text: sg.rank ? `ترتيب الربع: ${fmt(sg.rank.rank)} من ${fmt(sg.rank.of)}${sg.rank.top20 ? ' (ضمن أعلى 20%)' : ''}` : 'لا ترتيب ربعي' }),
       h.cross ? el('li', { class: h.cross.where !== h.cross.when ? 'tm-conflict' : '', text: h.cross.text_ar }) : null),
     el('p', { class: 'small', text: `الدليل الميداني من راصد: ${DOC.history.rased.approved_with_coordinates ? `${fmt(DOC.history.rased.approved_with_coordinates)} سجلًا معتمدًا` : 'لا سجلات معتمدة بعد'} (لا يدخل تدريب النموذج).` }),
-    el('p', {}, el('a', { class: 'more', href: '#rased', 'data-timing-dispatch': key, onclick: () => onDispatch?.(key, h) }, 'أرسل مفتشًا براصد')),
+    el('p', { class: 'muted small', id: 'tmNoDispatch', text: NO_TASK_AR }),
     definitions());
   return sec;
 }
-
-/** «أرسل مفتشًا براصد» from a timing card: the same dispatch task Rased already reads (js/dispatch.js), source «توقيت». */
-export function dispatchTask(key, h) {
-  const t = { id: `timing-${key}`, source: 'timing', class: 'road', class_ar: 'الطرق', m: h.m, h: h.h, k: h.hl ?? null,
-    level_ar: 'توقيت الصيانة', action_ar: 'فحص الحي وتوثيق مواضع الحفر بموقع GPS (دليل ميداني؛ لا يدخل تدريب النموذج)',
-    cause_ar: 'غير محدد', at: new Date().toISOString() };
-  try { sessionStorage.setItem('sahood.dispatch.v1', JSON.stringify(t)); } catch { /* storage unavailable */ }
-  return t;
-}
+/** Why a timing card has no «أرسل مفتشًا براصد» (board review C13): tasks come from the early alerts only. */
+export const NO_TASK_AR = 'استكشافي: التوقيت لا يُنشئ مهمة فحص، لأن نموذجه لم يتفوق على خط المقارنة؛ مهام المفتشين من التنبيهات المبكرة فقط.';
 
 // ---------------------------------------------------------------- «لوحة المسؤول»
 function listBlock() {
@@ -150,62 +147,15 @@ function modelTable() {
       el('td', { class: 'num', text: v.ibs.toFixed(3) }), el('td', { class: 'num', text: cal(v.calibration) }), el('td', { class: 'num', text: pc(v.top20_share) }))))));
 }
 
-function num(input) { const v = input.value.trim(); if (v === '') return null; const x = Number(v); return Number.isFinite(x) && x >= 0 ? x : NaN; }
-
-function calculator() {
-  const enough = Object.entries(DOC.hoods).filter(([, h]) => h.window).sort((a, b) => a[1].h.localeCompare(b[1].h, 'ar'));
-  const box = el('div', { class: 'tm-calc', id: 'tmCalc' }, el('h4', { class: 'am-h3', text: 'حاسبة التكلفة وعتبة التعادل' }),
-    el('p', { class: 'muted small', text: `${TC.SCENARIO_AR}. لا أسعار افتراضية ولا فعالية افتراضية.` }));
-  const pol = el('fieldset', { class: 'tm-pol' }, el('legend', { text: 'السياسة الوقائية (اختر واحدة؛ التعريف فوق المدخلات)' }),
-    Object.entries(TC.POLICIES).map(([k, p]) => el('label', { class: 'tm-radio' }, el('input', { type: 'radio', name: 'tmPolicy', value: k }), el('b', { text: p.ar }), el('span', { class: 'muted small', text: ` — ${p.def_ar}` }))));
-  const hood = el('select', { id: 'tmHood', 'aria-label': 'الحي' }, el('option', { value: '', text: 'اختر حيًا (بيانات كافية فقط)' }), enough.map(([k, h]) => el('option', { value: k, text: `${h.h} — ${h.m}` })));
-  const inp = (id, label) => el('label', { class: 'tm-in' }, el('span', { text: label }), el('input', { id, type: 'number', min: '0', step: 'any', inputmode: 'decimal', placeholder: 'فارغ' }));
-  const fields = el('div', { class: 'tm-grid' }, el('label', { class: 'tm-in' }, el('span', { text: 'الحي' }), hood),
-    inp('tmCr', 'تكلفة الإصلاح التفاعلي C_reactive (ريال)'), inp('tmCp', 'تكلفة الإجراء الوقائي C_preventive (ريال)'), inp('tmCi', 'تكلفة الفحص C_inspection (ريال)'),
-    el('label', { class: 'tm-in' }, el('span', { text: 'الأفق H (يوم)' }), el('input', { id: 'tmH', type: 'number', min: '7', max: '365', step: '1', value: String(S.horizon) })),
-    el('label', { class: 'tm-in' }, el('span', { text: 'عتبة النافذة (%) — سياسة' }), el('input', { id: 'tmThr', type: 'number', min: '5', max: '95', step: '5', value: String(S.threshold * 100) })),
-    el('label', { class: 'tm-in' }, el('span', { text: `فعالية E (%) اختيارية — ${TC.USER_E_AR}` }), el('input', { id: 'tmE', type: 'number', min: '0', max: '100', step: '1', placeholder: 'فارغ' })));
-  const out = el('div', { class: 'tm-out', id: 'tmOut', 'aria-live': 'polite' });
-  box.append(pol, fields, out);
-  const $ = (id) => box.querySelector(`#${id}`);
-  const paint = () => {
-    const p = box.querySelector('input[name=tmPolicy]:checked')?.value;
-    const policy = p ? Number(p) : null;
-    const cr = num($('tmCr')), cp0 = num($('tmCp')), ci = num($('tmCi')), H = Math.round(Number($('tmH').value) || 90), thr = (Number($('tmThr').value) || 50) / 100;
-    const eRaw = num($('tmE')), e = eRaw == null || Number.isNaN(eRaw) ? null : Math.min(1, eRaw / 100);
-    if (policy === 1) { $('tmCp').value = '0'; $('tmCp').disabled = true; } else $('tmCp').disabled = false;
-    const cp = policy === 1 ? 0 : cp0;
-    setSettings({ threshold: thr, horizon: H });
-    out.replaceChildren();
-    if ([cr, cp, ci].some((v) => Number.isNaN(v))) { out.append(el('p', { class: 'tm-warn', text: 'أدخل أرقامًا موجبة فقط.' })); return; }
-    const key = hood.value;
-    if (!key) { out.append(el('p', { class: 'muted', text: 'اختر حيًا لعرض احتمال العودة؛ بلا سياسة وكل الأسعار تُعرض الأعداد فقط، بلا ريال.' })); return; }
-    const h = DOC.hoods[key], w = h.window, st = TC.windowState(w, DOC.as_of, thr, H, h.enough);
-    out.append(...[exploratory()].filter(Boolean), el('p', { class: 'small' }, `${h.h}: ${st.text_ar} · ${st.days_since_ar}`));
-    if (H > w.cap_days) { out.append(el('p', { class: 'tm-warn', text: `لا يُحسب P عند H = ${H}: ${st.cap_ar}. اختر H ≤ ${w.cap_days}.` })); return; }
-    const [r, lo, hi] = TC.riskAt(w, H);
-    out.append(el('p', { class: 'small' }, `P = 1 − S(${H}) = ${pc(r)} [${pc(lo)}–${pc(hi)}]، و S(${H}) = ${pc(1 - r)} [${pc(1 - hi)}–${pc(1 - lo)}]`, src('نموذج البقاء، فاصل تمهيد على مستوى الحي (1,000 إعادة)')));
-    const res = TC.cost(policy, cr, cp, ci, r, [lo, hi], e);
-    if (res.riyal == null) {
-      out.append(el('p', { class: 'tm-counts', id: 'tmCounts', text: `لا مبلغ بالريال: ${res.missing?.length ? `ينقص ${res.missing.map((m) => ({ policy: 'السياسة', c_reactive: 'C_reactive', c_preventive: 'C_preventive', c_inspection: 'C_inspection' }[m])).join('، ')}` : res.note_ar}. الأعداد فقط: ${fmt(h.closures.n)} إغلاقًا، والعودة خلال 30 يومًا ${pc(h.observed.share_30)}.` }));
-      return;
-    }
-    out.append(el('ul', { class: 'tm-res' },
-      el('li', { text: `السياسة الوقائية المفترضة: ${TC.POLICIES[policy].ar}` }),
-      el('li', { text: `الأفق H = ${H} يومًا` }),
-      el('li', {}, `E* = ${pc(res.e_star)} [${pc(res.e_star_ci[0])}–${pc(res.e_star_ci[1])}] — `, el('b', { text: res.e_star_ar })),
-      el('li', { text: `A (تفاعلي) = P × C_reactive = ${fmt(res.a_reactive)} ريال` }),
-      res.e_user != null ? el('li', {}, `E = ${pc(res.e_user)} — `, el('b', { text: res.e_user_ar }), `؛ B (وقائي) = ${fmt(res.b_preventive)} ريال؛ ${res.pays_off ? 'الوقاية أقل تكلفة في هذا السيناريو' : 'الوقاية ليست أقل تكلفة في هذا السيناريو'}`) : el('li', { class: 'muted', text: 'لم تُدخل E: تُعرض عتبة التعادل فقط.' }),
-      el('li', { class: 'tm-caveat', text: TC.SCENARIO_AR })));
-    const rows = TC.sensitivity(w, DOC.as_of, h.enough, { policy, cr, cp, ci, h: H, e });
-    out.append(el('details', { class: 'tm-sens' }, el('summary', { text: 'جدول الحساسية' }), el('div', { class: 'tw' }, el('table', { id: 'tmSens' },
-      el('thead', {}, el('tr', {}, ['المعامل', 'النتيجة'].map((t) => el('th', { scope: 'col', text: t })))),
-      el('tbody', {}, rows.map((x) => el('tr', {}, el('td', { text: x.label_ar }), el('td', { text: x.state ? x.state.text_ar : x.cap_ar ? x.cap_ar
-        : !x.cost || x.cost.riyal == null ? '—' : `E* ${pc(x.cost.e_star)}${x.cost.b_preventive != null ? `؛ A ${fmt(x.cost.a_reactive)} / B ${fmt(x.cost.b_preventive)} ريال` : `؛ A ${fmt(x.cost.a_reactive)} ريال`}` }))))))));
-  };
-  box.addEventListener('input', paint);
-  box.addEventListener('change', paint);
-  paint();
+/** The money screen without a model behind it (board review C13): the break-even rule as an empty template. No price,
+    no P, no riyal: P would come only from a model that passes a rule registered before it is evaluated. */
+function breakevenTemplate() {
+  const best = DOC.model.rule.best_baseline === 'B2_hood_rate' ? 'معدل الحي التاريخي' : 'كابلان-ماير';
+  const box = el('div', { class: 'tm-calc', id: 'tmCalc' }, el('h4', { class: 'am-h3', text: 'قالب عتبة التعادل (فارغ)' }));
+  box.append(el('p', { class: 'tm-label', role: 'note', id: 'tmNoMoney',
+    text: `استكشافي: لا مبلغ بالريال ولا احتمال عودة من نموذج التوقيت، لأنه لم يتفوق على خط المقارنة (${best}). ولا يُحسب من خط المقارنة قبل قيد جديد في سجل التفنيد.` }));
+  box.append(el('p', { class: 'small', dir: 'rtl' }, 'القاعدة: الوقاية أقل تكلفة حين ', el('span', { dir: 'ltr', text: 'C_inspection + C_preventive < E × P × C_reactive' }),
+    '. P احتمال عودة الضرر خلال الأفق، وE فعالية الإجراء الوقائي، والتكاليف من عقود الأمانة؛ كلها فارغة هنا.'));
   return box;
 }
 
@@ -222,7 +172,7 @@ export function adminBlock() {
     el('p', { class: 'small', text: `حالات النافذة (عتبة 50%، H = 90): ${Object.entries(sc).map(([k, v]) => `${STATE[k] || k} ${fmt(v)}`).join('، ')}.` }),
     el('details', { class: 'sh-more' }, el('summary', { text: 'النموذج مقابل خطوط المقارنة' }), modelTable(),
       el('p', { class: 'muted small', text: `${DOC.model.rule.indistinct_ar || ''} سجل التفنيد ${DOC.built_from.register}؛ التجميد ${DOC.built_from.tuning}. model_hash ${DOC.model.model_hash.slice(0, 12)}…، seed ${DOC.model.seed}.` })),
-    calculator(),
+    breakevenTemplate(),
     el('p', { class: 'muted small', text: `أوامر عمل الأمانة: ${DOC.work_orders.text_ar}` }),
     definitions());
 }

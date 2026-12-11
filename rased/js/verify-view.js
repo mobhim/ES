@@ -1,6 +1,6 @@
 // The closed repair-verification loop in the close-out view (#closeout): for a case saved on this device with a real
-// GPS fix — work order and contractor (typed by the user), the after photo, Rased's comparison and SUGGESTION, the
-// engineer's decision with a reason, the case record, and the contractor indicators from recorded cases only.
+// GPS fix — work order and pseudonymous contractor code (typed by the user), the after photo, Rased's comparison and
+// SUGGESTION, the engineer's decision with a reason, and the case record. No contractor ranking (board review C13/C26).
 // Every step is appended to the case's SHA-256 audit chain (js/audit.js). Nothing is seeded: empty until a real
 // case is recorded. The markup is built here (the section's HTML file is not edited).
 import * as CR from './case-record.js';
@@ -52,7 +52,7 @@ function recordTable(rec) {
   const mf = (f) => (f?.value ? `${f.error_cm != null ? `(± ${f.error_cm}) · ` : ''}${f.method || '—'} · ثقة ${f.confidence ?? '—'}` : '');
   const rows = [
     ['رقم الحالة', rec.case_id], ['الحالة', CR.STATUS_AR[rec.status]],
-    ['المقطع (OpenStreetMap)', s ? (s.matched ? `${s.name || '—'} · ⁦${s.osm_way || s.segment_id}⁩` : s.flag_ar) : `${NO_DATA}: التوأم غير محمّل عند الحفظ`],
+    ['المقطع (OpenStreetMap)', s ? (s.matched ? `${s.name || '—'} · ⁦${s.osm_way || s.segment_id}⁩` : s.flag_ar) : `${NO_DATA}: سجل الطرق غير محمّل عند الحفظ`],
     ['مطابقة الموقع', s ? `${s.method_ar} · المسافة ${s.distance_m ?? '—'} م · الحد ${s.threshold_m} م · ${s.flag_ar}` : '—'],
     ['الإحداثيات ودقة GPS', `⁦${rec.location.lat.toFixed(6)}, ${rec.location.lon.toFixed(6)}⁩ · ${rec.location.accuracy_m != null ? `دقة نحو ${rec.location.accuracy_m} م` : 'الدقة غير مسجّلة'}`],
     ['نوع الضرر والخطورة المعتمدة', `${rec.damage.type} · ${rec.damage.severity_ar || rec.damage.severity || PENDING_INSPECTOR_AR}${rec.damage.inside_earlier_patch ? ' · داخل ترقيع سابق' : ''}`],
@@ -62,7 +62,7 @@ function recordTable(rec) {
     // display-only guard (owner, 2026-12-04): a depth-based action is shown only for a case measured on an accepted 3D scan
     ['الإجراء الموصى به', m.tier === 'engineering' || rec.damage.type === 'subsurface_void' ? rec.recommended_action?.ar || '—' : REC_NEEDS_SCAN_AR],
     ['أمر العمل', rec.work_order ? `${rec.work_order.ref || '—'} — ${rec.work_order.text || ''}` : 'لم يُسجَّل'],
-    ['المقاول (أدخله المستخدم)', rec.contractor?.name || 'لم يُسجَّل'],
+    ['رمز المقاول (مستعار)', rec.contractor ? CR.contractorCode(rec.contractor.code ?? rec.contractor.name) || 'سُجّل قبل اعتماد الرموز؛ لا يُعرض' : 'لم يُسجَّل'],
     ['الضمان', rec.warranty ? (rec.warranty.ends ? `${rec.warranty.days} يومًا: من ${rec.warranty.starts} إلى ${rec.warranty.ends}` : `${rec.warranty.days} يومًا (تاريخ الإصلاح غير مسجّل)`) : 'لم يُسجَّل'],
     ['صورة بعد الإصلاح', rec.after_photo ? `${when(rec.after_photo.at)}${rec.after_photo.sha256 ? ` · ⁦sha256 ${rec.after_photo.sha256.slice(0, 16)}…⁩` : ''}` : 'لم تُلتقط'],
     ['مقارنة راصد', rec.verification ? `${rec.verification.suggestion_ar} — ضرر ظاهر: ${rec.verification.damage_present == null ? 'غير متاح' : rec.verification.damage_present ? 'نعم' : 'لا'}، ترقيع ظاهر: ${rec.verification.patch_present ? 'نعم' : 'لا'}` : '—'],
@@ -71,18 +71,11 @@ function recordTable(rec) {
   return el('div', { class: 'table-wrap' }, el('table', { class: 'cases vl-rec' }, el('tbody', {}, rows.map(([k, v]) => el('tr', {}, el('th', { scope: 'row', text: k }), el('td', { text: v }))))));
 }
 
+/** No contractor table or ranking (board review C13/C26, owner 2026-12-11): contractor indicators return only with a
+    contractor pilot and its safeguards (pseudonymous codes, a minimum count per row, intervals). */
 function indicators() {
-  const rows = CR.contractorIndicators(CR.loadCases());
-  const sec = el('section', { class: 'vl-ind', id: 'vlContractors' }, el('h3', { class: 'h3', text: 'مؤشر جودة الإصلاح حسب المقاول' }));
-  if (!rows.length) { sec.append(el('p', { class: 'muted', id: 'vlIndEmpty', text: `${NO_DATA} — يمتلئ من الحالات التي سُجّل لها مقاول وصورة بعد الإصلاح.` })); }
-  else {
-    sec.append(el('div', { class: 'table-wrap' }, el('table', { class: 'cases' },
-      el('thead', {}, el('tr', {}, ['المقاول', 'إصلاحات', 'معتمدة', 'مرفوضة', 'نسبة الاعتماد', 'تكرارات', 'ضمن الضمان', 'وسيط أيام التكرار'].map((t) => el('th', { scope: 'col', text: t })))),
-      el('tbody', {}, rows.map((r) => el('tr', {}, el('td', { text: r.contractor + (r.small_sample ? ' (عيّنة صغيرة)' : '') }), ...[r.repairs, r.approved, r.rejected,
-        r.pass_rate == null ? '—' : `${Math.round(r.pass_rate * 100)}%`, r.recurrences, r.recurrences_in_warranty, r.median_days_to_recurrence ?? '—'].map((v) => el('td', { class: 'num', text: String(v) }))))))));
-  }
-  sec.append(el('ul', { class: 'muted small vl-caveats' }, CR.CAVEATS_AR.map((t) => el('li', { text: t }))));
-  return sec;
+  return el('section', { class: 'vl-ind', id: 'vlContractors' }, el('h3', { class: 'h3', text: 'مؤشرات المقاولين' }),
+    el('p', { class: 'muted', id: 'vlIndEmpty', text: 'لا ترتيب للمقاولين ولا مؤشرات لكل مقاول قبل تجربة مع مقاول بضمانات: رموز مستعارة، وحد أدنى للعدد، وفواصل ثقة.' }));
 }
 
 function render() {
@@ -93,7 +86,7 @@ function render() {
   const rec = current ? CR.loadCase(current) : null;
   const out = el('p', { class: 'vl-status', id: 'vlStatus', role: 'status' });
   const kids = [el('h2', { class: 'h2', id: 'h-verify', tabindex: '-1', text: 'حلقة التحقق من الإصلاح' }),
-    el('p', { class: 'muted', text: 'من الضرر إلى قرار المهندس: أمر العمل والمقاول، صورة بعد الإصلاح، مقارنة راصد (اقتراح فقط)، ثم اعتماد أو رفض بسبب. كل خطوة تُختم في سجل التدقيق.' })];
+    el('p', { class: 'muted', text: 'من الضرر إلى قرار المهندس: أمر العمل ورمز المقاول، صورة بعد الإصلاح، مقارنة راصد (اقتراح فقط)، ثم اعتماد أو رفض بسبب. كل خطوة تُختم في سجل التدقيق.' })];
   if (!rec) {
     kids.push(el('p', { class: 'tw-none', id: 'vlEmpty', text: `${NO_DATA} — احفظ بلاغًا من الفحص بموقع GPS حقيقي، فتظهر حالته هنا.` }), indicators());
     box.replaceChildren(...kids);
@@ -104,19 +97,21 @@ function render() {
   // 1. work order and contractor
   const wo = { ref: el('input', { id: 'vlRef', type: 'text', maxlength: '60', value: rec.work_order?.ref || '' }),
     text: el('input', { id: 'vlText', type: 'text', maxlength: '300', value: rec.work_order?.text || '' }),
-    contractor: el('input', { id: 'vlContractor', type: 'text', maxlength: '120', value: rec.contractor?.name || '' }),
+    contractor: el('input', { id: 'vlContractor', type: 'text', maxlength: '25', dir: 'ltr', placeholder: 'C-0123', autocomplete: 'off',
+      value: rec.contractor ? CR.contractorCode(rec.contractor.code ?? rec.contractor.name) || '' : '' }),
     days: el('input', { id: 'vlDays', type: 'number', min: '1', max: '7300', inputmode: 'numeric', value: rec.warranty?.days || '' }),
     date: el('input', { id: 'vlDate', type: 'date', value: rec.repair_date || '' }) };
   const saveWo = el('button', { type: 'button', class: 'btn', id: 'vlSaveWo', text: 'سجّل أمر العمل' });
   saveWo.addEventListener('click', async () => {
     const by = name.value.trim();
     if (!by) { out.textContent = 'اكتب اسمك أولًا؛ يُسجَّل مع الخطوة في سجل التدقيق.'; name.focus(); return; }
-    if (!wo.ref.value.trim() && !wo.text.value.trim() && !wo.contractor.value.trim()) { out.textContent = 'اكتب رقم أمر العمل أو وصفه أو اسم المقاول.'; return; }
+    if (!wo.ref.value.trim() && !wo.text.value.trim() && !wo.contractor.value.trim()) { out.textContent = 'اكتب رقم أمر العمل أو وصفه أو رمز المقاول.'; return; }
+    if (wo.contractor.value.trim() && !CR.contractorCode(wo.contractor.value)) { out.textContent = CR.CONTRACTOR_CODE_AR; wo.contractor.focus(); return; }
     const at = new Date().toISOString();
     const next = CR.setWorkOrder(rec, { ref: wo.ref.value, text: wo.text.value, contractor: wo.contractor.value, warrantyDays: wo.days.value, repairDate: wo.date.value, by, at });
     audit.setInspectorName(by);
-    await step(next, { step: 'work_order', at, by, detail_ar: `أمر العمل ${next.work_order.ref || 'بلا رقم'}${next.contractor ? `، المقاول: ${next.contractor.name}` : ''}${next.warranty ? `، الضمان ${next.warranty.days} يومًا` : ''}`,
-      data: { ref: next.work_order.ref, contractor: next.contractor?.name ?? null, warranty_days: next.warranty?.days ?? null, repair_date: next.repair_date } });
+    await step(next, { step: 'work_order', at, by, detail_ar: `أمر العمل ${next.work_order.ref || 'بلا رقم'}${next.contractor ? `، رمز المقاول: ${next.contractor.code}` : ''}${next.warranty ? `، الضمان ${next.warranty.days} يومًا` : ''}`,
+      data: { ref: next.work_order.ref, contractor: next.contractor?.code ?? null, warranty_days: next.warranty?.days ?? null, repair_date: next.repair_date } });
     const where = await push(next); render(); document.querySelector('#vlStatus').textContent = `سُجّل أمر العمل. ${where}`;
   });
   // 2. after photo → Rased's comparison
@@ -171,8 +166,8 @@ function render() {
   kids.push(
     el('div', { class: 'vl-row' }, field('الحالة', sel), field('اسمك (يُسجَّل مع كل خطوة)', name)),
     recordTable(rec),
-    el('fieldset', { class: 'vl-fs' }, el('legend', { text: '1 · أمر العمل والمقاول (يكتبهما المستخدم)' }),
-      el('div', { class: 'vl-row' }, field('رقم أمر العمل', wo.ref), field('وصف العمل', wo.text), field('المقاول', wo.contractor), field('مدة الضمان (يوم)', wo.days), field('تاريخ الإصلاح', wo.date)), saveWo),
+    el('fieldset', { class: 'vl-fs' }, el('legend', { text: '1 · أمر العمل ورمز المقاول (يكتبهما المستخدم)' }),
+      el('div', { class: 'vl-row' }, field('رقم أمر العمل', wo.ref), field('وصف العمل', wo.text), field('رمز المقاول (مستعار)', wo.contractor), field('مدة الضمان (يوم)', wo.days), field('تاريخ الإصلاح', wo.date)), saveWo),
     el('fieldset', { class: 'vl-fs' }, el('legend', { text: '2 · صورة بعد الإصلاح ومقارنة راصد' }),
       el('p', { class: 'muted small', text: 'تُحلَّل الصورة على جهازك ولا تُرفع. راصد يقترح فقط.' }), field('صورة بعد الإصلاح', file), cmp),
     el('fieldset', { class: 'vl-fs' }, el('legend', { text: '3 · قرار المهندس' }), field('سبب القرار', reason), el('div', { class: 'row' }, decideBtn('approved', 'اعتماد الإصلاح'), decideBtn('rejected', 'رفض — يُعاد الإصلاح'))),

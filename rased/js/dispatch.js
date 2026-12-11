@@ -2,11 +2,17 @@
 // (sessionStorage: this tab only). Rased shows it above the capture step, and a report saved while the task is open
 // carries the alert's id, so the case that comes back from the field is linked to the alert that sent the inspector.
 // Nothing is invented: no task exists until someone presses the button on a real alert.
+// Board review C13 / U-01 (owner, 2026-12-11): early alerts are the only source. The falsified Cox timing model no
+// longer creates a task, and a timing task left in this tab's storage by an earlier version is dropped, not shown.
 
 const KEY = 'sahood.dispatch.v1';
 
 export function currentTask() {
-  try { const t = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return t && t.id && t.h ? t : null; } catch { return null; }
+  try {
+    const t = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (t && t.source === 'timing') { clearTask(); return null; }
+    return t && t.id && t.h ? t : null;
+  } catch { return null; }
 }
 export function clearTask() { try { sessionStorage.removeItem(KEY); } catch { /* storage unavailable */ } }
 
@@ -16,7 +22,6 @@ export function taskLink(t = currentTask()) {
 }
 
 export function taskTextAr(t) {
-  if (t.source === 'timing') return `مهمة فحص من «توقيت الصيانة» (المستوى: حي): حي ${t.h}، ${t.m}. الإجراء: ${t.action_ar}`;
   return `مهمة فحص من التنبيه ⁦${t.id}⁩ (${t.level_ar}): حي ${t.h}، ${t.m} — ${t.class_ar}. السبب المحتمل: ${t.cause_ar}. الإجراء المقترح: ${t.action_ar}`;
 }
 

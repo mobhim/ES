@@ -6,10 +6,14 @@
 
 const n = (x) => (x == null ? '—' : Number(x).toLocaleString('en-US'));
 const pct1 = (x) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`);
+/** Short form of the held-out caveat (ticket overlap and orientation, ES-rased docs/detector/v14_test_ticket_clean.json
+    and V14_PLAN.md §7-§8): no figure of its own beyond the 390 overlapping images. */
+export const HELD_OUT_SHORT_AR = '390 منها تشترك في رقم البلاغ مع صور التدريب، والأرقام على الصور بالاتجاه المحفوظ، والصور القائمة كما يلتقطها الجوال سجّلت أقل على التحقق.';
 
 export function specsSummaryHtml(ev, fc) {
   const im = ev?.decision?.image || null;
-  const vpp = im ? `على صور بلدي المنشورة (اختبار VPP، ${n(im.images)} صورة): يكتشف وجود حفرة في الصورة بدقة ${pct1(im.precision)} واسترجاع ${pct1(im.recall)}.` : '';
+  // board review C14 (owner, 2026-12-11): the held-out caveat sits with the figures; full text in detector-eval-view.js
+  const vpp = im ? `على صور بلدي المنشورة (اختبار VPP، ${n(im.images)} صورة): يكتشف وجود حفرة في الصورة بدقة ${pct1(im.precision)} واسترجاع ${pct1(im.recall)}؛ ${HELD_OUT_SHORT_AR}` : '';
   const field = fc ? ` ${fc.name_ar}: اقترح الكاشف حفرة في ${n(fc.pothole_photos_suggested)} من ${n(fc.pothole_photos)} صورة حفرة، وأنذر خطأً في ${n(fc.no_pothole_false_alarms)} من ${n(fc.no_pothole_photos)} صورة بلا حفر.` : '';
   return `<ul class="plain" id="specsKeyList">
       <li id="specsAccuracy"><b>الدقة:</b> ${vpp}${field} العمق يُقاس من مسح ثلاثي الأبعاد من الجوال فقط، لا من صورة.</li>
