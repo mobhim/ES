@@ -975,8 +975,8 @@ export const CREDITS = {
     'خريطة الأساس وشبكة الطرق وحدود الأحياء: © <a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">مساهمو OpenStreetMap</a>، رخصة <a class="more" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.',
     'بلاغات 940 وتصاريح الحفريات: أمانة الأحساء، <a class="more" href="' + ODURL + '" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>.',
     'المطر اليومي: <a class="more" href="https://www.chc.ucsb.edu/data/chirps3" target="_blank" rel="noopener">CHIRPS v3</a> (Climate Hazards Center, UC Santa Barbara)، CC BY 4.0.',
-    'ارتفاعات التوأم: produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90.',
-    'ارتفاعات خريطة المقاطع وطقس النموذج الأول: <a class="more" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (ERA5 وCopernicus DEM GLO-90، CC BY 4.0)، إلى أن تُستبدل.',
+    'الارتفاعات (التوأم وخريطة المقاطع)، Copernicus DEM GLO-90: produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90.',
+    'ملف الطقس القديم data/weather.csv (لا يدخل في أي رقم معروض): <a class="more" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 (CC BY 4.0).',
     'صور الأمثلة وتدريب الكاشف: VPP v5 (<a class="more" href="https://doi.org/10.17632/bb7b8vtwry.5" target="_blank" rel="noopener">doi:10.17632/bb7b8vtwry.5</a>)، وصورة الوضع الآمن: CPRID v4 (<a class="more" href="https://doi.org/10.17632/t576ydh9v8.4" target="_blank" rel="noopener">doi:10.17632/t576ydh9v8.4</a>)، رخصة CC BY 4.0.',
   ],
   code: [
