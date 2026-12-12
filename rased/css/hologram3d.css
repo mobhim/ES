@@ -1,0 +1,52 @@
+/* Hologram demo viewer (rased/hologram-demo/index.html). SAHOOD tokens only; severity never by colour alone. */
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--sh-bg);color:var(--sh-text);font-family:'IBM Plex Sans Arabic','Inter',system-ui,sans-serif;font-size:16px;line-height:1.6}
+body{margin:0 auto;max-width:880px;padding:16px 16px 48px}
+[hidden]{display:none!important}
+.h3-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border-bottom:1px solid var(--sh-border);padding-bottom:10px}
+.h3-top h1{font-family:'Noto Naskh Arabic','IBM Plex Sans Arabic',serif;font-size:26px;font-weight:600;margin:0;flex:1 1 auto}
+.h3-brand,.h3-demo{margin:0;font-size:13px;color:var(--sh-text-secondary)}
+.h3-demo{border:1px solid var(--sh-border-strong);border-radius:999px;padding:0 10px}
+.h3-modes{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+button{font:inherit;color:var(--sh-text);background:var(--sh-surface);border:1px solid var(--sh-border-strong);border-radius:10px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--sh-focus-ring);outline-offset:2px}
+button[disabled]{color:var(--sh-text-muted);border-style:dashed;cursor:not-allowed}
+button[aria-current=true],button[aria-pressed=true]{background:var(--sh-primary);color:var(--sh-on-primary);border-color:var(--sh-primary)}
+.h3-locked{margin:6px 0 0;font-size:13px;color:var(--sh-text-secondary)}
+.h3-label{margin:12px 0 0;padding:8px 12px;border:1px solid var(--sh-border-strong);border-inline-start-width:6px;border-radius:8px;background:var(--sh-surface);font-weight:600}
+.h3-empty{margin:32px 0;padding:28px 12px;text-align:center;border:1px dashed var(--sh-border-strong);border-radius:12px;color:var(--sh-text-secondary)}
+.h3-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.h3-pick bdi{font-family:'IBM Plex Mono',monospace;font-size:14px}
+.h3-view{margin-top:10px;border-radius:14px;overflow:hidden;background:#15100c;width:100%;height:clamp(300px,62vh,640px)}
+.h3-view #h3Viewer{width:100%;height:100%}
+.h3-view canvas{display:block;width:100%;height:100%}
+.h3-view #h3Flat{object-fit:contain}
+.h3-note{margin:8px 0 0;font-size:14px;color:var(--sh-text-secondary)}
+.h3-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.h3-bar .h3-group{display:flex;gap:0}
+.h3-bar .h3-group button{border-radius:0;margin-inline-start:-1px}
+.h3-bar .h3-group button:first-child{border-start-start-radius:10px;border-end-start-radius:10px;margin-inline-start:0}
+.h3-bar .h3-group button:last-child{border-start-end-radius:10px;border-end-end-radius:10px}
+.h3-bar #h3Reset{margin-inline-start:auto}
+.h3-legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;padding:0;font-size:14px}
+.h3-legend li,.h3-band{display:flex;align-items:center;gap:6px}
+.h3-shape{--c:var(--sh-text);display:inline-block;width:12px;height:12px;flex:none}
+.h3-ring{border:2px solid var(--c);border-radius:50%}
+.h3-dot{background:var(--c);border-radius:50%}
+.h3-diamond{background:var(--c);transform:rotate(45deg) scale(.82)}
+.h3-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0 0}
+.h3-nums div{background:var(--sh-surface);border:1px solid var(--sh-border);border-radius:10px;padding:8px 12px}
+.h3-nums dt{font-size:13px;color:var(--sh-text-secondary)}
+.h3-nums dd{margin:0;font-size:20px;font-weight:600}
+.h3-nums dd.h3-band{font-size:16px}
+.h3-hint{margin-top:8px;font-size:14px}
+.h3-hint p{margin:4px 0}
+.h3-cut{margin-top:16px;border-top:1px solid var(--sh-border);padding-top:12px}
+.h3-cut label{display:block;font-weight:600}
+.h3-cut input[type=range]{width:100%;min-height:44px;accent-color:var(--sh-primary)}
+.h3-cut canvas{display:block;width:100%;height:150px;background:var(--sh-surface);border:1px solid var(--sh-border);border-radius:10px}
+.h3-info{margin-top:16px;border:1px solid var(--sh-border);border-radius:10px;padding:8px 12px;background:var(--sh-surface);font-size:14px}
+.h3-info summary{cursor:pointer;font-weight:600;min-height:32px}
+.h3-info p{margin:6px 0}
+.h3-info a{color:var(--sh-link)}
+@media (max-width:480px){body{padding:12px 12px 40px}.h3-top h1{font-size:22px}.h3-view{height:clamp(280px,48vh,420px)}}

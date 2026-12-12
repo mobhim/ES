@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Hologram demo viewer. A demo route: NOT linked from the site, not in the service worker, and it shows nothing
+     without ./hologram-data/, which is never part of the site (ES-rased scripts/hologram/serve_demo.py serves it
+     from outside the repositories). Going live needs the owner's separate approval. -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-FY02driTN7AVYmlwG2dfomF5ZapD4+/O6I7GPKhcXLk='; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>مجسّم الحفرة · عرض تجريبي · صاهود</title>
+<link rel="stylesheet" href="../../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../brand/sahood-tokens.min.css">
+<link rel="stylesheet" href="../css/hologram3d.css">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
+<script type="module" src="../js/hologram3d.js"></script>
+</head>
+<body>
+<header class="h3-top">
+  <p class="h3-brand">صاهود · راصد</p>
+  <h1>مجسّم الحفرة</h1>
+  <p class="h3-demo">عرض تجريبي</p>
+</header>
+<main>
+  <nav class="h3-modes" id="h3Modes" aria-label="نوع العرض"></nav>
+  <p class="h3-locked" id="h3Locked" hidden></p>
+  <p class="h3-label" id="h3Label" role="status"></p>
+  <p class="h3-empty" id="h3Empty" hidden>لا تتوفر بيانات بعد</p>
+  <section id="h3Stage" aria-label="المجسّم" hidden>
+    <div class="h3-pick">
+      <button type="button" id="h3Prev">السابق</button>
+      <span id="h3Count"></span>
+      <button type="button" id="h3Next">التالي</button>
+    </div>
+    <div class="h3-view"><div id="h3Viewer"></div><canvas id="h3Flat" role="img" aria-label="مسقط علوي للحفرة" hidden></canvas></div>
+    <p class="h3-note" id="h3No3d" hidden></p>
+    <div class="h3-bar">
+      <div class="h3-group" id="h3When" role="group" aria-label="قبل الترقيع وبعده">
+        <button type="button" data-when="before" aria-pressed="true">قبل</button>
+        <button type="button" data-when="after" aria-pressed="false">بعد</button>
+      </div>
+      <div class="h3-group" id="h3Views" role="group" aria-label="طريقة العرض">
+        <button type="button" data-view="holo" aria-pressed="true">مجسّم</button>
+        <button type="button" data-view="depth" aria-pressed="false">سطح</button>
+        <button type="button" data-view="photo" aria-pressed="false">صورة</button>
+      </div>
+      <button type="button" id="h3Reset">إعادة الزاوية</button>
+    </div>
+    <ul class="h3-legend" id="h3Legend" aria-label="فئات العمق"></ul>
+    <dl class="h3-nums" id="h3Nums" hidden></dl>
+    <div class="h3-hint" id="h3Hint" hidden></div>
+    <div class="h3-cut">
+      <label for="h3Cut">المقطع العرضي</label>
+      <input type="range" id="h3Cut" min="0" max="100" value="50" step="1">
+      <canvas id="h3Profile" role="img" aria-label="مقطع عرضي للحفرة"></canvas>
+      <p class="h3-note" id="h3CutNote"></p>
+    </div>
+    <details class="h3-info">
+      <summary>المصدر والترخيص</summary>
+      <div id="h3Info"></div>
+    </details>
+  </section>
+</main>
+</body>
+</html>
