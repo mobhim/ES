@@ -382,9 +382,9 @@ function setOn(on) {
   onZoom();
 }
 // the base tile layer carries «© OpenStreetMap contributors, ODbL 1.0» (index.html); this names what the twin layer draws from it
-// «التوأم» kept in this credit and in «طبقة التوأم» below only because ES-rased scripts/twin/twinmapprobe.mjs pins both
-// strings; rename them with that probe (board review C13 follow-up).
-const LY_ATTR = 'التوأم الرقمي وحدود الأحياء: <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a>';
+// «التوأم الرقمي» renamed «سجل الطرق» here and in the layer checkbox below (board review C13; ES-rased
+// scripts/twin/twinmapprobe.mjs pins both strings and was updated with them)
+const LY_ATTR = 'سجل الطرق وحدود الأحياء: <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a>';
 
 function setMode(m) {
   if (!C.MODES[m]) return;
@@ -447,7 +447,7 @@ function control() {
       const src = el('p', { class: 'twm-note twm-src' });
       const cleg = el('div', { class: 'twm-cleg' });
       panel.append(
-        chk('طبقة التوأم', S.on, setOn),
+        chk('سجل الطرق', S.on, setOn),
         el('label', { class: 'twm-field' }, el('span', { text: 'تلوين الطرق حسب' }), sel), thrField, leg, note,
         el('fieldset', { class: 'twm-fs' }, el('legend', { text: 'بلاغات 940 الحقيقية' }), qField,
           chk('دوائر البلاغات', S.circles, (v) => { S.circles = v; onZoom(); }),

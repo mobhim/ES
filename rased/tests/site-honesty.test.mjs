@@ -75,6 +75,11 @@ test('C13: «التوأم الرقمي» is not a tab, heading or panel label', 
   assert.match(view, /data-sub="twin">سجل الطرق<\/a>/);
   assert.match(view, />سجل طرق الأحساء<\/h2>/);
   assert.doesNotMatch(read('../nav-link.js'), /التوأم الرقمي/);
+  // the map layer: its credit and its checkbox (renamed with ES-rased twinmapprobe, owner 2026-12-12)
+  const tm = read('../js/twin-map.js');
+  assert.match(tm, /const LY_ATTR = 'سجل الطرق وحدود الأحياء: /);
+  assert.match(tm, /chk\('سجل الطرق', S\.on, setOn\)/);
+  assert.doesNotMatch(tm.replace(/^\s*\/\/.*$/gm, ''), /التوأم/);
 });
 
 test('index.html: every inline script is allowed by a CSP hash (an edit to the inline script must update its hash)', async () => {
