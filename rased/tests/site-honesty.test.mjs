@@ -80,6 +80,9 @@ test('C13: «التوأم الرقمي» is not a tab, heading or panel label', 
   assert.match(tm, /const LY_ATTR = 'سجل الطرق وحدود الأحياء: /);
   assert.match(tm, /chk\('سجل الطرق', S\.on, setOn\)/);
   assert.doesNotMatch(tm.replace(/^\s*\/\/.*$/gm, ''), /التوأم/);
+  // the visible «خطوات الإضافة» on the twin card (owner, 2026-12-12)
+  const tc = read('../twin/v1/config.json');
+  assert.match(tc, /أعد بناء سجل الطرق: /); assert.doesNotMatch(tc, /أعد بناء التوأم/);
 });
 
 test('index.html: every inline script is allowed by a CSP hash (an edit to the inline script must update its hash)', async () => {
