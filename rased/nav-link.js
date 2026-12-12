@@ -260,7 +260,7 @@
       row.appendChild(cl);
     }
     if (r.location_source === 'gps' && !r.demo_location) {
-      var tl = el('a', 'التوأم الرقمي للمقطع', { href: '#rased' });
+      var tl = el('a', 'سجل المقطع', { href: '#rased' });
       tl.addEventListener('click', function (e) {
         e.preventDefault();
         if (twinMap) { LM.closePopup(); twinMap.openSegmentAt(r.lat, r.lon); } else openTwin(r.lat, r.lon);

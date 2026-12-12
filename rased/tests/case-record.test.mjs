@@ -62,8 +62,13 @@ test('duplicates: an open case within 8 m is the same damage', () => {
 
 test('the loop: work order → after photo → suggestion → engineer decision with a reason', () => {
   let c = CR.newCase(rep);
-  c = CR.setWorkOrder(c, { ref: ' WO-7 ', text: 'ترقيع', contractor: 'مقاول', warrantyDays: '365', repairDate: '2026-12-09', by: 'م', at: 't1' });
-  assert.equal(c.status, 'work_ordered'); assert.equal(c.work_order.ref, 'WO-7'); assert.equal(c.contractor.source_ar, 'أدخله المستخدم');
+  // contractor: a pseudonymous code only (board review C13/C26, maintenance_import_spec.md); a name is refused, never stored
+  assert.throws(() => CR.setWorkOrder(c, { ref: 'WO-7', contractor: 'مقاول', by: 'م', at: 't1' }), /pseudonymous code/);
+  assert.throws(() => CR.setWorkOrder(c, { ref: 'WO-7', contractor: 'Acme Paving Co', by: 'م', at: 't1' }), /pseudonymous code/);
+  assert.equal(CR.contractorCode(' C-0123 '), 'C-0123'); assert.equal(CR.contractorCode('مقاول الاختبار'), null);
+  c = CR.setWorkOrder(c, { ref: ' WO-7 ', text: 'ترقيع', contractor: ' C-0123 ', warrantyDays: '365', repairDate: '2026-12-09', by: 'م', at: 't1' });
+  assert.equal(c.status, 'work_ordered'); assert.equal(c.work_order.ref, 'WO-7');
+  assert.deepEqual(c.contractor, { code: 'C-0123', name: 'C-0123', kind: 'pseudonymous_code', entered_by: 'م', source_ar: 'رمز مستعار أدخله المستخدم' });
   assert.deepEqual(c.warranty, { days: 365, starts: '2026-12-09', ends: '2027-12-09', source_ar: 'أدخله المستخدم من العقد' });
   assert.throws(() => CR.decide(c, { status: 'approved', by: 'م', at: 't' }), /after photo/);
   const good = { quality_ok: true, depression: { found: false, score: 0 }, void_suspect: false, patch: { found: true, contrast: 0.3 } };

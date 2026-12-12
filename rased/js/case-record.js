@@ -1,13 +1,15 @@
 // The closed repair-verification loop: one case record per Rased report, from the damage to the engineer's decision.
 //
-//   report (before photo, measurements) → work order and contractor (typed by the user) → after photo →
+//   report (before photo, measurements) → work order and contractor code (typed by the user) → after photo →
 //   Rased compares the after photo (damage still present? patch present?) and SUGGESTS accept or review →
 //   the engineer approves or rejects with a reason.
 //
 // Every step is appended to the case's SHA-256 audit chain (js/audit.js). Records live on this device
 // (localStorage) and are sent to the Rased server when it accepts real data (js/agent-client.js sendCase).
-// Nothing is seeded: the list is empty until a real case is recorded. Contractor figures are indicators counted
-// from recorded cases only, shown with their caveats, never a judgement.
+// Nothing is seeded: the list is empty until a real case is recorded.
+// Contractors (board review C13/C26, owner 2026-12-11): a contractor is recorded only as a pseudonymous code, as in
+// ES-rased docs/maintenance_import_spec.md (contractor_id; the Amanah keeps the key); a name is refused. The page shows
+// no ranking of contractors: contractorIndicators stays for parity with the server but no view renders it.
 //
 // The pure functions here have a Python twin (ES-rased backend/rased/caseloop.py, parity-tested through
 // tests/fixtures/caseloop-parity.json).
@@ -116,13 +118,23 @@ const day = (iso) => String(iso).slice(0, 10);
 export function addDays(isoDay, n) { const d = new Date(`${day(isoDay)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-/** Work order and contractor: free text typed by the user; the warranty window in days from the repair date. */
+/** A pseudonymous contractor code (e.g. C-0123): the same pattern as ES-rased scripts/central/import_work_orders.py
+    CONTRACTOR_RE. Anything else, a name above all, is not a code. */
+export const CONTRACTOR_CODE_RE = /^[A-Za-z]{1,4}-?[0-9A-Za-z]{3,20}$/;
+export const contractorCode = (s) => { const t = String(s ?? '').trim(); return CONTRACTOR_CODE_RE.test(t) ? t : null; };
+export const CONTRACTOR_CODE_AR = 'رمز المقاول المستعار فقط (مثل C-0123)، لا اسمه؛ تحفظ الأمانة مفتاح الرموز.';
+
+/** Work order and contractor code typed by the user; the warranty window in days from the repair date. A contractor
+    entry that is not a pseudonymous code is refused (throws), never stored. The code is also kept under `name`, the
+    field the server's case validator reads (ES-rased backend/rased/caseloop.py). */
 export function setWorkOrder(rec, { ref, text, contractor, warrantyDays, repairDate, by, at }) {
+  const typed = clean(contractor, 120), code = contractorCode(typed);
+  if (typed && !code) throw new Error('work_order: contractor must be a pseudonymous code');
   const days = Number.isFinite(+warrantyDays) && +warrantyDays > 0 ? Math.round(+warrantyDays) : null;
   const rd = /^\d{4}-\d{2}-\d{2}$/.test(repairDate || '') ? repairDate : null;
   return { ...rec, status: rec.after_photo ? rec.status : 'work_ordered',
     work_order: { ref: clean(ref, 60), text: clean(text, 300), by: clean(by, 80), at },
-    contractor: clean(contractor, 120) ? { name: clean(contractor, 120), entered_by: clean(by, 80), source_ar: 'أدخله المستخدم' } : null,
+    contractor: code ? { code, name: code, kind: 'pseudonymous_code', entered_by: clean(by, 80), source_ar: 'رمز مستعار أدخله المستخدم' } : null,
     repair_date: rd,
     warranty: days && rd ? { days, starts: rd, ends: addDays(rd, days), source_ar: 'أدخله المستخدم من العقد' } : days ? { days, starts: null, ends: null, source_ar: 'أدخله المستخدم من العقد' } : null };
 }
@@ -173,6 +185,8 @@ export function decide(rec, { status, reason, by, at }) {
 }
 
 // ---------------------------------------------------------------- contractor indicators (recorded cases only)
+// Not rendered (board review C13/C26): they return only with a contractor pilot and its safeguards (codes, a minimum
+// count per row, intervals). Kept unchanged for parity with ES-rased backend/rased/caseloop.py.
 /**
  * Per contractor name as typed: repairs with an after photo, engineer decisions, pass rate, recurrences and days to
  * recurrence. A recurrence is a LATER case within POLICY.recurrence_m of a repaired case, created after its repair

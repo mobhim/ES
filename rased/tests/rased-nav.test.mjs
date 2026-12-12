@@ -19,7 +19,8 @@ test('no H1 in the Rased section: the seven step / view headings are H2 with the
 
 test('sub-tabs: same order, labels and links', () => {
   const tabs = [...view.matchAll(/<a class="toplink" href="#rased" data-sub="([a-z]*)"(?: aria-current="page")?>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(tabs, [['', 'الفحص'], ['map', 'الخريطة'], ['closeout', 'إغلاق بلاغ'], ['twin', 'التوأم الرقمي'], ['specs', 'المواصفات']]);
+  // «التوأم الرقمي» renamed «سجل الطرق» (board review C13, owner 2026-12-11)
+  assert.deepEqual(tabs, [['', 'الفحص'], ['map', 'الخريطة'], ['closeout', 'إغلاق بلاغ'], ['twin', 'سجل الطرق'], ['specs', 'المواصفات']]);
 });
 
 test('sub-tabs: one row that scrolls, 44px targets, a distinct current tab', () => {

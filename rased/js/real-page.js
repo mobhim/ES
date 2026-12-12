@@ -27,6 +27,10 @@ const drop = (el) => el?.remove();
 const img = (rel) => (typeof import.meta !== 'undefined' ? new URL(rel, import.meta.url).href : rel);
 /** Arabic count noun: 1 بلاغ، 2 بلاغان، 3–10 بلاغات، 11+ بلاغًا. */
 export const reportsAr = (n) => (n === 1 ? 'بلاغ' : n === 2 ? 'بلاغان' : n >= 3 && n <= 10 ? 'بلاغات' : 'بلاغًا');
+/** The map counts reports, not road condition (board review C14, RED-P1 (c); owner, 2026-12-11): a 940 report is a reported
+    request, not a confirmed defect. A sub-label in the map's scope line (the view title «خريطة المخاطر» is pinned by the
+    navigation, and the map's word budget has no room for an extra line). */
+export const REPORTED_AR = 'بلاغات مُبلَّغة، لا حالة الطريق ولا عطل مؤكد: لكل حي، بلا إحداثيات تُوزّعها على الشوارع.';
 export const MESSAGE = 'صاهود: أولويات صيانة الطرق مبنية على البيانات — من البلاغ إلى الإصلاح الصحيح بخطوات أقل';
 
 const Q = O ? O.quarters : [], QA = O ? O.quarters_ar : [];
@@ -353,7 +357,8 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
 }
 
 /** «توقيت الصيانة الوقائية» inside «لوحة المسؤول»: one closed fold; its module and data load only when opened
-    (rased/js/timing-view.js: the preventive list or its disabled state, the agreement rate, the cost calculator). */
+    (rased/js/timing-view.js: the preventive list or its disabled state, the agreement rate, an empty break-even
+    template; no riyal and no inspector task from the falsified Cox model, board review C13). */
 let TIMING_FOLD = null;
 export function timingFold() {
   if (TIMING_FOLD) return TIMING_FOLD;
@@ -477,7 +482,7 @@ function purgeMap() {
   const leg = $('#mapNote')?.parentElement;
   if (leg) { [...leg.children].forEach((c) => { if (c.id !== 'mapNote') c.remove(); }); }
   // The map's one source line is the twin's (js/twin-map.js); this note only points at the legend.
-  if ($('#mapNote')) $('#mapNote').textContent = 'مفتاح الألوان والمصدر في لوحة «التوأم الرقمي» على الخريطة.';
+  if ($('#mapNote')) $('#mapNote').textContent = 'المفتاح والمصدر في لوحة «سجل الطرق».';
 }
 
 /** Rising neighbourhoods: last complete quarter against the mean of the quarters before it (real 940 data). */
@@ -605,7 +610,7 @@ function dp() {
     <div class="sh-munis" role="group" aria-label="البلدية">${MUNIS.map(([n]) => `<button type="button" class="chip" aria-pressed="${n === dpMuni}" data-muni="${esc(n)}">${esc(n)}</button>`).join('')}</div>
     <div class="kv"><div><b>${fmt(road[LF])}</b>بلاغ طرق، ${QA[LF]}</div><div><b>${fmt(sum(road))}</b>بلاغ طرق في 7 أرباع</div><div><b>${fmt(sum(v.exc))}</b>تصريح حفر منذ 2025</div></div>
     <div class="sh-mini" role="img" aria-label="بلاغات الطرق في ${esc(dpMuni)} حسب الربع">${road.map((n, i) => `<div class="sh-q${i === LF ? ' on' : ''}${Q[i] === O.partial ? ' partial' : ''}" title="${QA[i]}: ${fmt(n)}"><i style="--h:${Math.max(4, (n / mx) * 100)}%"></i><span>${Q[i].replace(/^20(\d\d)-q(\d)$/, 'ر$2 $1')}</span></div>`).join('')}</div>
-    <p class="sh-scope">البلاغات على مستوى الحي: البيانات المفتوحة بلا إحداثيات، فلا تُوزَّع على الشوارع.</p>
+    <p class="sh-scope" id="shReported" role="note">${REPORTED_AR}</p>
     ${api && hoods.length ? `<h4>الأحياء على الخريطة</h4><ul class="rows sh-hoods">${hoods.slice(0, 8).map((h) => `<li title="${h.kind === 'polygon' ? 'حدود من OpenStreetMap' : 'نقطة من OpenStreetMap (بلا حدود)'}"><button type="button" class="sh-link t" data-hood="${h.k}">${esc(h.name)}</button><span class="v">${fmt(h.road[LF])}<small>${QA[LF]}</small></span></li>`).join('')}</ul>` : ''}
     ${unm.length ? `<details class="sh-more"><summary>أحياء بلا حدود في OpenStreetMap: ${fmt(unm.length)} حيًا، ${fmt(unm.reduce((s, h) => s + sum(h.road), 0))} بلاغ طرق</summary><ul class="sh-plain">${unm.slice(0, 25).map((h) => `<li>${esc(h.name940)} <span class="sh-dim">${fmt(h.road[LF])} في ${QA[LF]}</span></li>`).join('')}</ul>${unm.length > 25 ? '<p class="sh-dim">والقائمة تعرض أعلى 25.</p>' : ''}</details>` : ''}
     <div class="sh-rising" id="shRising"><h4>أحياء ارتفعت بلاغات طرقها في ${QA[LF]}</h4>
