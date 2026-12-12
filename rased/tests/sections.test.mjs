@@ -171,7 +171,7 @@ test('«الإسناد والتراخيص» on «عن»: OSM with ODbL, the 940 
   assert.match(all, /مساهمو OpenStreetMap/); assert.match(all, /ODbL 1\.0/);
   const od = CREDITS.data.find((t) => t.startsWith('بلاغات 940'));
   assert.ok(od && /أمانة الأحساء/.test(od) && !/CC|ODbL|رخصة|ترخيص/.test(od), 'the audit could not read the open-data licence: none is named');
-  for (const x of ['Copernicus DEM', 'Open-Meteo', 'VPP v5', 'CPRID v4', 'RF-DETR', 'Transformers.js', 'YuNet', 'PP-OCRv3', 'three.js', 'onnxruntime-web', 'Leaflet', 'OFL-1.1', 'ThirdPartyNotices.txt']) assert.ok(all.includes(x), x);
+  for (const x of ['Copernicus DEM', 'WorldDEM™-90', 'CHIRPS v3', 'Open-Meteo', 'VPP v5', 'CPRID v4', 'RF-DETR', 'Transformers.js', 'YuNet', 'PP-OCRv3', 'three.js', 'onnxruntime-web', 'Leaflet', 'OFL-1.1', 'ThirdPartyNotices.txt']) assert.ok(all.includes(x), x);
   assert.doesNotMatch(all, /Depth Anything|Esri|RSRD|PothRGBD/);
   assert.ok(existsSync(new URL('rased/vendor/ort/ThirdPartyNotices.txt', ES)));
 });

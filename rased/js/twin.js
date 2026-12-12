@@ -1,7 +1,7 @@
 // «سجل الطرق» (was «التوأم الرقمي»; renamed per board review C13, owner 2026-12-11): the road-asset panel inside the
 // Rased section (sub-view #twinView). Code names keep «twin».
 // Real data only: OpenStreetMap assets, Rased reports with a real GPS location (on this device),
-// the Amanah's open data (municipality level), ERA5 climate. Anything without real data shows
+// the Amanah's open data (municipality level), CHIRPS v3 rain. Anything without real data shows
 // «لا تتوفر بيانات بعد» and what would be needed. Numbers come from js/twin-engine.js, the same
 // engine the agent runs on the server (parity-tested).
 import * as E from './twin-engine.js';

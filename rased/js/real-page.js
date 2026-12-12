@@ -594,7 +594,7 @@ export function centralHtml(db) {
     <div class="tw"><table><thead><tr><th>الفئة</th><th>البلاغات</th><th>القاعدة</th><th>الفترة</th></tr></thead><tbody>${cl.map((c) =>
       `<tr><td><b style="font-weight:500">${esc(c.name_ar)}</b></td><td class="sh-n">${fmt(c.reports)}</td><td>${esc(c.rule_ar)}</td><td>${esc(c.period)}</td></tr>`).join('')}</tbody></table></div>
     <p class="sh-dim">الربط: ${fmt(db.reports.with_neighbourhood)} بلاغًا مرتبطًا بحي من ${fmt(db.links.neighbourhoods)} حيًا (${fmt(db.links.neighbourhoods_with_osm)} منها بحدود أو نقطة في OpenStreetMap)، و${fmt(db.permits.linked_to_neighbourhood)} تصريحًا مرتبطًا بحي، و${fmt(db.links.segments_linked_to_neighbourhood)} مقطعًا من ${fmt(db.links.segments)} مرتبطًا بحي. البلاغات والتصاريح بلا إحداثيات، فترتبط بالحي لا بالمقطع.</p>
-    <p class="sh-dim">المناخ: ${esc(cm.name_ar)}، ${fmt(db.climate.days)} يومًا من ${db.climate.from} إلى ${db.climate.to}. المصدر: <a class="more" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">${esc(cm.publisher)}</a> (${esc(cm.licence)})؛ ${esc(cm.note_ar)}.</p>`;
+    <p class="sh-dim">المناخ: ${esc(cm.name_ar)}، ${fmt(db.climate.days)} يومًا من ${db.climate.from} إلى ${db.climate.to}. المصدر: <a class="more" href="${esc(cm.url)}" target="_blank" rel="noopener">${esc(cm.publisher)}</a> (${esc(cm.licence)})؛ ${esc(cm.note_ar)}.</p>`;
 }
 
 let dpMuni = 'الهفوف', fcCls = 'road', IMPACT = null, WHY = null;
@@ -899,7 +899,7 @@ export function promisesRows(db, fc, ca, al, ind = null) {
       today: `ترتيب أولوية الأحياء حسب البلاغات المتوقعة، لا تلف الأصل نفسه: الطرق والإنارة مختبَران على أرباع لم تدخل التدريب (${fc.method_ar}؛ دقة أعلى 20% ${pc(fc.backtest.published.precision_at_k)} و${pc(lt.backtest.published.precision_at_k)}). الأرصفة: ${fmt(sw.reports_2026)} بلاغًا في ${sw.months_available} أشهر، لا تكفي.`,
       waits: 'بلاغات بإحداثياتها، ومسح حالة الرصف، وجرد أعمدة الإنارة والأرصفة، من أمانة الأحساء.' },
     { promise: 'تحلل السبب الجذري (مناخ، مواد، مقاول)', state: 'partial',
-      today: `سبب محتمل لكل حي بقواعد معلنة وثقة منخفضة أو متوسطة، و${fmt(unknown)} من ${fmt(nCards)} حيًا «غير معروف». المناخ مقيس من ERA5؛ المواد والمقاول لا يُقيَّمان بعد.`,
+      today: `سبب محتمل لكل حي بقواعد معلنة وثقة منخفضة أو متوسطة، و${fmt(unknown)} من ${fmt(nCards)} حيًا «غير معروف». المطر مقيس من CHIRPS v3؛ المواد والمقاول لا يُقيَّمان بعد.`,
       waits: 'سجلات الصيانة بالمواد المستعملة والمقاول المنفّذ ونتائج فحص المواد والدمك، من أمانة الأحساء (إدارة العقود والمختبرات).' },
     { promise: 'تنبيهات مبكرة وإجراء وقائي قبل تفاقم المشكلة', state: 'done',
       today: `${fmt(al.total)} تنبيهًا لـ${al.target_ar} من القواعد الحيّة وحدها (${live[0]} للطرق و${live[1]} للإنارة)، لكل منها دقتها المنشورة، مع إجراء وقائي أول خطوة فيه فحص براصد. قاعدة «ارتفاع فوق المعتاد» رُفضت بعد اختبارين ولا تُصدر شيئًا.`,
@@ -961,7 +961,7 @@ export const TRACK = [
 export const SOURCES = [
   ['بلاغات 940', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى سبتمبر 2026، 7 أرباع على مستوى الحي', 'النظرة العامة، خريطة المخاطر، لماذا تتكرر؟، وزمن الإغلاق في هذه الصفحة'],
   ['تصاريح الحفريات', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى يونيو 2026', 'خريطة المخاطر، لماذا تتكرر؟'],
-  ['المناخ اليومي (الحرارة العظمى والهطول)', '<a class="more" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 لإعادة التحليل (CC BY 4.0)، نقطة الهفوف 25.38° ش، 49.59° ق', 'يناير 2023 إلى أكتوبر 2026، يوميًا', 'قاعدة البيانات المركزية في هذه الصفحة'],
+  ['المطر اليومي', '<a class="more" href="https://www.chc.ucsb.edu/data/chirps3" target="_blank" rel="noopener">CHIRPS v3</a>، مركز مخاطر المناخ بجامعة كاليفورنيا سانتا باربرا (CC BY 4.0)، متوسط 56 خلية على واحة الأحساء؛ الحرارة العظمى بانتظار ERA5-Land', 'يناير 2023 إلى أكتوبر 2026، يوميًا', 'قاعدة البيانات المركزية في هذه الصفحة'],
   ['حدود البلديات والأحياء ومحاور الشوارع', `أمانة الأحساء، <a class="more" href="${GISURL}" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>`, 'تحديث آني', 'خلفية خريطة المخاطر'],
   ['شبكة الطرق وحدود الأحياء', '<a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)', `${fmt(MD.network?.segments)} مقطعًا`, 'خريطة المخاطر'],
   ['أهداف الأمانة', 'التقارير السنوية لأمانة الأحساء (الإدارة العامة للشراكات والمسؤولية المجتمعية)', '2022 إلى 2025', 'هذه الصفحة'],
@@ -974,7 +974,9 @@ export const CREDITS = {
   data: [
     'خريطة الأساس وشبكة الطرق وحدود الأحياء: © <a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">مساهمو OpenStreetMap</a>، رخصة <a class="more" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.',
     'بلاغات 940 وتصاريح الحفريات: أمانة الأحساء، <a class="more" href="' + ODURL + '" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>.',
-    'المناخ اليومي: <a class="more" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 (CC BY 4.0). الارتفاعات: Copernicus DEM GLO-90 عبر Open-Meteo (CC BY 4.0).',
+    'المطر اليومي: <a class="more" href="https://www.chc.ucsb.edu/data/chirps3" target="_blank" rel="noopener">CHIRPS v3</a> (Climate Hazards Center, UC Santa Barbara)، CC BY 4.0.',
+    'ارتفاعات التوأم: produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90.',
+    'ارتفاعات خريطة المقاطع وطقس النموذج الأول: <a class="more" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (ERA5 وCopernicus DEM GLO-90، CC BY 4.0)، إلى أن تُستبدل.',
     'صور الأمثلة وتدريب الكاشف: VPP v5 (<a class="more" href="https://doi.org/10.17632/bb7b8vtwry.5" target="_blank" rel="noopener">doi:10.17632/bb7b8vtwry.5</a>)، وصورة الوضع الآمن: CPRID v4 (<a class="more" href="https://doi.org/10.17632/t576ydh9v8.4" target="_blank" rel="noopener">doi:10.17632/t576ydh9v8.4</a>)، رخصة CC BY 4.0.',
   ],
   code: [
@@ -1137,7 +1139,7 @@ function about() {
   const data = mk('shData', `<h2>البيانات والحوكمة</h2>
     <p class="sub">بيانات حقيقية فقط.</p>
     <details class="sh-more" id="shDataMore"><summary>التفاصيل: مصادر البيانات، الحوكمة، تصنيف كل معلومة، قاعدة البيانات المركزية، جودة البيانات، المصادر</summary>
-    <p class="sub" id="shDataSources">بيانات حقيقية فقط: بلاغات 940 وتصاريح الحفريات من المنصة الوطنية للبيانات المفتوحة (أمانة الأحساء)، وشبكة الطرق من OpenStreetMap، والمناخ من ERA5. لكل رقم مصدره، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</p></details>`);
+    <p class="sub" id="shDataSources">بيانات حقيقية فقط: بلاغات 940 وتصاريح الحفريات من المنصة الوطنية للبيانات المفتوحة (أمانة الأحساء)، وشبكة الطرق من OpenStreetMap، والمطر من CHIRPS v3. لكل رقم مصدره، وما لم يتوفر مكتوب «لا تتوفر بيانات بعد».</p></details>`);
   const dataFold = data.querySelector('#shDataMore');
   // the central database: one section, filled when its small JSON arrives; removed if it cannot load
   const central = mk('shCentral', '<p class="sub">جارٍ تحميل قاعدة البيانات المركزية…</p>');
