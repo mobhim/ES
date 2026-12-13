@@ -14,7 +14,7 @@ import { contourLevel } from '../js/contours.js';
 import {
   MODES, MEASURED_LABELS, BANDS, BAND_EDGES_MM, RAMP, HOLO, EMPTY_AR, NOT_MEASURED_AR, NO_SCALE_AR, SCALE_PENDING_AR, AT_LEAST_AR, BUILD_MS,
   bandOf, rampRgb, modeAllowed, firstMode, modeLabel, scaleConfirmed, scaleNote, noneText, decodePack,
-  isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR,
+  isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR, tapeText, acceptanceNote, TAPE_LABEL_AR, NOT_BLIND_AR,
   illustrativeField, cleanForDisplay, maskLoop, planDims, patchWeight, exaggeration, gridStepCm, displayModel, sectionAt,
   windowAround, shownMeasures, tableRows, coverageNote, calloutModel, buildPhase, qualityFor, stepDown, arAllowed, attribution,
 } from '../js/hologram3d-core.js';
@@ -66,7 +66,8 @@ test('each pack carries the owner\'s on-screen label for its source, and only th
   assert.equal(MODES.illustrative.label, 'تمثيل توضيحي، ليس قياسًا');
   assert.equal(MODES.estimated.label, 'تقدير تقريبي لفئة العمق، يؤكده المفتش');
   assert.equal(MODES.measured.label, undefined, 'the measured label depends on the source');
-  assert.deepEqual({ ...MEASURED_LABELS }, { stereo: 'قياس بكاميرا مجسّمة، يؤكده المفتش', rgbd: 'قياس بكاميرا عمق، يؤكده المفتش', video: 'قياس من فيديو، يؤكده المفتش' });
+  assert.deepEqual({ ...MEASURED_LABELS }, { stereo: 'قياس بكاميرا مجسّمة، يؤكده المفتش', rgbd: 'قياس بكاميرا عمق، يؤكده المفتش', video: 'قياس من فيديو، يؤكده المفتش',
+    lidar: 'قياس بمسح LiDAR من جوال، يؤكده المفتش' });
   for (const [method, label] of Object.entries(MEASURED_LABELS)) assert.equal(modeLabel(measuredPack({ method })), label);
   assert.equal(modeLabel(outlinePack()), 'تمثيل توضيحي، ليس قياسًا');
   assert.equal(modeLabel(outlinePack({ mode: 'estimated', band_pred: 'low' })), 'تقدير تقريبي لفئة العمق، يؤكده المفتش');
@@ -382,6 +383,61 @@ test('a synthetic test input is stamped on both views and on the sheet\'s pictur
   for (const f of ['js/hologram3d.js', 'js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d-view.js', 'js/hologram3d-stage.js', 'hologram-demo/index.html']) {
     assert.ok(!/test_measured|test_partial|test_pending|test_illustrative|test_estimated/.test(read(f)), `${f} names no fixture`);
   }
+});
+
+// A field scan pack as the pipeline writes it (ES-rased scripts/hologram/field_scan_check.mjs); the numbers are test inputs.
+const lidarPack = (over = {}) => measuredPack({ dataset: 'field', dataset_name: 'TEST INPUT', method: 'lidar', licence: 'OWNER', credit: 'TEST INPUT', doi: null,
+  scale_check: { status: 'confirmed', basis: 'lidar_tape' }, tape: { cm: 3, outside_mm: 0, agrees: true },
+  acceptance: { rule: 'robust-reference/1', blind: false, old_rule: { gate: 'rejected', reason: 'ring_noisy' } }, ...over });
+
+test('the owner\'s LiDAR scans: their own label, the tape reading beside the measured depth, and no number without an agreeing tape', () => {
+  const pack = lidarPack(), rows = tableRows(pack), keys = rows.map((r) => r.key);
+  assert.equal(modeLabel(pack), 'قياس بمسح LiDAR من جوال، يؤكده المفتش');
+  assert.equal(scaleNote(pack), 'المقياس من مسح LiDAR بالمتر، وعمقه مطابق لقراءة الشريط');
+  assert.equal(keys[keys.indexOf('max_depth') + 1], 'tape', 'the tape row comes right after the measured max depth');
+  assert.deepEqual(rows.find((r) => r.key === 'tape'), { key: 'tape', label: TAPE_LABEL_AR, value: '3', unit: 'سم', kind: 'tape' });
+  assert.equal(TAPE_LABEL_AR, 'قراءة الشريط');
+  assert.equal(tapeText(lidarPack({ tape: { cm: [3, 4], agrees: true } })), '3–4');
+  assert.equal(tapeText(lidarPack({ tape: { cm: 4.5, agrees: true } })), '4.5');
+  for (const bad of [undefined, {}, { cm: 0 }, { cm: '3' }, { cm: [4, 3] }, { cm: [3] }, { cm: NaN }]) assert.equal(tapeText(lidarPack({ tape: bad })), null);
+  const c = calloutModel(pack);
+  assert.deepEqual(c.tape, { label: TAPE_LABEL_AR, value: '3', unit: 'سم', atLeast: false }, 'the tape floats with the depth');
+  assert.equal(calloutModel(measuredPack()).tape, null, 'other sources have no tape');
+  assert.ok(!tableRows(measuredPack()).some((r) => r.key === 'tape'));
+  // never a number for a scan whose depth disagrees with its tape, or that has no tape reading
+  for (const tape of [{ cm: 3, agrees: false }, { cm: 3 }, undefined, { agrees: true }]) {
+    const p = lidarPack({ tape });
+    assert.equal(scaleConfirmed(p), false, JSON.stringify(tape));
+    assert.equal(shownMeasures(p), null);
+    assert.equal(calloutModel(p), null);
+    assert.ok(tableRows(p).slice(0, 7).every((r) => r.value === null && r.none === SCALE_PENDING_AR) && !tableRows(p).some((r) => r.key === 'tape'));
+  }
+  assert.equal(scaleConfirmed(measuredPack({ scale_check: { status: 'confirmed', basis: 'lidar_tape' }, tape: { cm: 3, agrees: true } })), false, 'the LiDAR basis is for LiDAR packs only');
+  // the page shows it: in the readout under the hologram, on the depth chip, in the table and on the PNG
+  const page = read('js/hologram3d.js');
+  assert.ok(page.includes("['max_depth', 'tape', 'length', 'width', 'band'].includes(r.key)"));
+  assert.ok(page.includes("...(c.tape ? [el('small', { class: 'h3-tape' }, `${c.tape.label} `, ...valueNodes(c.tape))] : [])"));
+  const f = decodePack(pack), m = displayModel(f, { cells: 64, contour: contourLevel }), sec = sectionAt(f, m, 0.5), g = fakeCtx();
+  drawSheet(g, 1240, 1754, { model: m, sec, plan: { cutJ: sec.j, lengthCm: 2, widthCm: 2 }, after: false, rows, modeLabel: modeLabel(pack),
+    id: pack.id, attr: attribution(pack), view: null, viewTitle: 'x', viewNote: '', viewMissing: 'x', scale: false, tableNote: '', logo: null });
+  assert.ok(g.texts.includes(TAPE_LABEL_AR) && g.texts.includes('3 سم'), 'the tape row is on the exported sheet');
+  // the owner's own data: no open licence and no link; the changes line says the place is not shown
+  const a = attribution(pack);
+  assert.deepEqual([a.licence, a.licenceUrl, a.sourceUrl], ['بيانات ميدانية للمالك، غير منشورة', null, null]);
+  assert.match(a.changes, /لا يُعرض موقع المسح/);
+  assert.ok(page.includes("a.licenceUrl ? el('a', { href: a.licenceUrl"), 'no link is drawn for a licence without one');
+});
+
+test('acceptance by the new reference rule is said as not blind, with the shipped rule\'s result beside it', () => {
+  assert.equal(NOT_BLIND_AR, 'غير أعمى (مضبوط على نفس المسوح)');
+  assert.equal(acceptanceNote(lidarPack()), `قبول هذا المسح بقاعدة السطح المرجعي الجديدة: ${NOT_BLIND_AR}. القاعدة المعتمدة في الموقع: مرفوض (حلقة الرصف مشوّشة).`);
+  assert.match(acceptanceNote(lidarPack({ acceptance: { rule: 'robust-reference/1', blind: false, old_rule: { gate: 'passed', reason: null } } })), /القاعدة المعتمدة في الموقع: مقبول\.$/);
+  for (const [reason, ar] of [['surface_noisy', 'سطح المسح مشوّش'], ['too_few_rings', 'حلقات القياس أقل من ثلاث'], ['depth_unstable', 'العمق غير ثابت بين الحلقات'], ['other', 'بوابة الجودة']]) {
+    assert.ok(acceptanceNote(lidarPack({ acceptance: { blind: false, old_rule: { gate: 'rejected', reason } } })).includes(`مرفوض (${ar})`));
+  }
+  for (const pack of [measuredPack(), outlinePack(), lidarPack({ acceptance: undefined }), lidarPack({ acceptance: { blind: true, old_rule: { gate: 'passed' } } }), lidarPack({ acceptance: { blind: false } })]) assert.equal(acceptanceNote(pack), '');
+  const page = read('js/hologram3d.js');
+  assert.ok(page.includes("accepted = shownMeasures(state.pack) ? acceptanceNote(state.pack) : ''") && page.includes('scaleNote(pack) && acceptanceNote(pack)'), 'on the sheet\'s note and under the hologram, with the values only');
 });
 
 test('partial reading: every size is a lower bound in words («على الأقل»), and the band is settled only upward', () => {

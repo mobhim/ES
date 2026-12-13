@@ -25,6 +25,7 @@ export const MEASURED_LABELS = Object.freeze({
   stereo: 'قياس بكاميرا مجسّمة، يؤكده المفتش',
   rgbd: 'قياس بكاميرا عمق، يؤكده المفتش',
   video: 'قياس من فيديو، يؤكده المفتش',
+  lidar: 'قياس بمسح LiDAR من جوال، يؤكده المفتش',     // the owner's own Al-Ahsa scans (owner, 2026-12-14)
 });
 /** The on-screen label of a pack: its source for a measured pack, the mode's sentence otherwise. */
 export function modeLabel(pack) {
@@ -41,9 +42,19 @@ export const AT_LEAST_AR = 'على الأقل';
  */
 const SCALE_BASIS_AR = {
   stereo_baseline: (sc) => (Number.isInteger(sc.baseline_mm) && sc.baseline_mm > 0 ? `المقياس مستنتج من قاعدة الكاميرا المجسّمة (${sc.baseline_mm} مم)` : ''),
+  // a phone LiDAR scan is exported in metres; it is shown only with the owner's tape reading beside it, and only
+  // when its depth agrees with that reading (a scan that disagrees with its tape shows no number at all)
+  lidar_tape: (sc, pack) => (pack.method === 'lidar' && pack.tape?.agrees === true && tapeText(pack) ? 'المقياس من مسح LiDAR بالمتر، وعمقه مطابق لقراءة الشريط' : ''),
 };
+/** The owner's tape reading of a field scan's depth, in cm: '9' or '3–4'. null when the pack has none. */
+export function tapeText(pack) {
+  const t = pack?.tape?.cm, ok = (x) => typeof x === 'number' && Number.isFinite(x) && x > 0;
+  if (ok(t)) return String(+t.toFixed(1));
+  if (Array.isArray(t) && t.length === 2 && ok(t[0]) && ok(t[1]) && t[0] < t[1]) return `${+t[0].toFixed(1)}–${+t[1].toFixed(1)}`;
+  return null;
+}
 /** The sentence that goes with a measured pack's values: where its scale comes from. '' when it has no stated basis. */
-export const scaleNote = (pack) => (pack?.mode === 'measured' && pack.scale_check?.status === 'confirmed' && SCALE_BASIS_AR[pack.scale_check.basis]?.(pack.scale_check)) || '';
+export const scaleNote = (pack) => (pack?.mode === 'measured' && pack.scale_check?.status === 'confirmed' && SCALE_BASIS_AR[pack.scale_check.basis]?.(pack.scale_check, pack)) || '';
 /** May this measured pack show numbers? Its scale check is confirmed AND the viewer can say on what basis. */
 export const scaleConfirmed = (pack) => scaleNote(pack) !== '';
 /**
@@ -539,6 +550,7 @@ const METHOD_AR = {
   stereo: 'كاميرا مجسّمة؛ العمق تحت مستوى الطريق المحيط بالحفرة',
   rgbd: 'كاميرا عمق؛ العمق تحت مستوى الطريق المحيط بالحفرة',
   video: 'فيديو بمرجع مقياس؛ العمق تحت مستوى الطريق المحيط بالحفرة',
+  lidar: 'مسح LiDAR من جوال (Scaniverse)؛ العمق تحت مستوى الرصف المحيط بالحفرة',
   outline: 'حدود آلية من الصورة (SAM 2.1)؛ الشكل توضيحي بلا عمق',
 };
 
@@ -546,8 +558,10 @@ const METHOD_AR = {
  * Rows of the sheet's data table. A measurement row has value = null when the pack may not show it, and the sheet
  * prints row.none for it («غير مقاس», or «بانتظار التحقق من المقياس»). atLeast marks a lower bound: the sheet
  * writes «على الأقل» after the unit. Source, method and date are not measurements and are always given.
- * [{ key, label, value, unit, kind: 'measure' | 'band' | 'meta', none?, atLeast?, band?, note? }]
+ * A field scan with the owner's tape reading gets one more row right after the measured max depth: «قراءة الشريط».
+ * [{ key, label, value, unit, kind: 'measure' | 'tape' | 'band' | 'meta', none?, atLeast?, band?, note? }]
  */
+export const TAPE_LABEL_AR = 'قراءة الشريط';
 export function tableRows(pack) {
   const m = shownMeasures(pack), none = noneText(pack), atLeast = !!m?.partial;
   const row = (key, label, x, text, unit) => ({ key, label, value: m && x != null ? text(x) : null, unit, kind: 'measure', none, atLeast: atLeast && m && x != null });
@@ -560,6 +574,7 @@ export function tableRows(pack) {
     row('width', 'العرض', m?.widthCm, cmText, 'سم'),
     row('area', 'المساحة', m?.areaCm2, (x) => num(x, x < 100 ? 1 : 0), 'سم²'),
     row('max_depth', 'أقصى عمق', m?.maxDepthMm, (x) => num(x), 'مم'),
+    ...(m && tapeText(pack) ? [{ key: 'tape', label: TAPE_LABEL_AR, value: tapeText(pack), unit: 'سم', kind: 'tape' }] : []),
     row('mean_depth', 'متوسط العمق', m?.meanDepthMm, (x) => num(x), 'مم'),
     row('volume', 'الحجم', m?.volumeL, (x) => num(x, x < 1 ? 3 : 2), 'لتر'),
     { key: 'band', label: 'فئة EXPRO', value: m ? bandText : est ? `تقدير: ${est.ar}` : null, unit: null, kind: 'band', none, band: m ? m.band : est,
@@ -581,13 +596,13 @@ export function coverageNote(pack) {
 /**
  * What the hologram's floating callouts say: the same strings as the sheet's table (they are made from its rows).
  * null when the pack may show no number (outline packs, an unconfirmed scale): nothing is floated then.
- * { depth, length, width: { label, value, unit, atLeast } | null, band: { band, text, note } }
+ * { depth, tape (field scans: the owner's tape reading, shown with the depth), length, width: { label, value, unit, atLeast } | null, band: { band, text, note } }
  */
 export function calloutModel(pack) {
   if (!shownMeasures(pack)) return null;
   const rows = Object.fromEntries(tableRows(pack).map((r) => [r.key, r]));
   const pick = (r) => (r.value == null ? null : { label: r.label, value: r.value, unit: r.unit, atLeast: !!r.atLeast });
-  return { depth: pick(rows.max_depth), length: pick(rows.length), width: pick(rows.width), band: { band: rows.band.band, text: rows.band.value, note: rows.band.note } };
+  return { depth: pick(rows.max_depth), tape: rows.tape ? pick(rows.tape) : null, length: pick(rows.length), width: pick(rows.width), band: { band: rows.band.band, text: rows.band.value, note: rows.band.note } };
 }
 
 export const BUILD_MS = 1500;
@@ -625,6 +640,7 @@ export const arAllowed = (pack, xrSupported) => !!xrSupported && scaleConfirmed(
 const LICENCES = {
   'CC-BY-4.0': { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
   MIT: { name: 'MIT', url: 'https://opensource.org/license/mit' },
+  OWNER: { name: 'بيانات ميدانية للمالك، غير منشورة', url: null },       // the owner's own scans: no open licence, no link
 };
 const CHANGES = {
   illustrative: 'قُصّت الصورة حول الحفرة، ورُسمت حدودها آليًا (SAM 2.1)، والشكل المجسّم توضيحي من الحدود وحدها.',
@@ -633,12 +649,25 @@ const CHANGES = {
 };
 
 /** Attribution of the dataset content on screen (CC BY needs credit, licence, source and the changes made). */
+const CHANGES_LIDAR = 'حُوّل المسح إلى سطح تحت مستوى الرصف المحيط بالحفرة، ونُعّم الرسم للعرض فقط؛ لا يُعرض موقع المسح ولا صورته.';
+const OLD_RULE_AR = { surface_noisy: 'سطح المسح مشوّش', ring_noisy: 'حلقة الرصف مشوّشة', too_few_rings: 'حلقات القياس أقل من ثلاث', depth_unstable: 'العمق غير ثابت بين الحلقات', no_ring: 'لا حلقة رصف حول الحفرة' };
+export const NOT_BLIND_AR = 'غير أعمى (مضبوط على نفس المسوح)';
+/**
+ * How a field scan came to be accepted, said on the sheet and under the hologram: the reference-surface rule that
+ * accepted it was tuned on these same scans, and the shipped rule's own result stands beside it. '' for other packs.
+ */
+export function acceptanceNote(pack) {
+  const a = pack?.acceptance;
+  if (pack?.mode !== 'measured' || !a || a.blind !== false || !a.old_rule) return '';
+  const old = a.old_rule.gate === 'passed' ? 'مقبول' : `مرفوض (${OLD_RULE_AR[a.old_rule.reason] || 'بوابة الجودة'})`;
+  return `قبول هذا المسح بقاعدة السطح المرجعي الجديدة: ${NOT_BLIND_AR}. القاعدة المعتمدة في الموقع: ${old}.`;
+}
 export function attribution(pack) {
   const lic = LICENCES[pack.licence];
   if (!lic || !pack.credit) throw new Error('pack without a licence or a credit: not shown');
   return {
     credit: pack.credit, licence: lic.name, licenceUrl: lic.url,
     sourceUrl: pack.doi ? `https://doi.org/${pack.doi}` : (pack.source_url || null),
-    changes: CHANGES[pack.mode],
+    changes: pack.method === 'lidar' ? CHANGES_LIDAR : CHANGES[pack.mode],
   };
 }

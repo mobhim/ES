@@ -17,7 +17,7 @@ import { drawPlan, drawSection, drawDepthScale, drawPhoto, drawSheet, DARK_INKS 
 import {
   MODES, EMPTY_AR, LOCKED_AR, NO_3D_AR, AT_LEAST_AR, modeAllowed, firstMode, decodePack, photoBytes, modeLabel, noneText,
   displayModel, sectionAt, tableRows, shownMeasures, calloutModel, coverageNote, qualityFor, arAllowed, attribution,
-  scaleNote, isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR,
+  scaleNote, isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR, acceptanceNote,
 } from './hologram3d-core.js';
 
 const DATA = new URL('../hologram-demo/hologram-data/', import.meta.url);
@@ -161,7 +161,8 @@ function tableNote() {
   if (shownMeasures(state.pack)) out.push(`${scaleNote(state.pack)}.`, 'الرسم مُنعَّم للعرض؛ الأرقام من القراءات غير المنعّمة. أقصى عمق: المئين 99 للقراءات داخل الحدود.');
   else if (state.pack.mode === 'measured') out.push(`القيم «${noneText(state.pack)}»: لا يظهر رقم قبل تأكيد مقياس هذا المصدر.`);
   else out.push(`القيم «${noneText(state.pack)}»: الحدود من صورة بلا عمق ولا مقياس.`);
-  const cover = coverageNote(state.pack);
+  const cover = coverageNote(state.pack), accepted = shownMeasures(state.pack) ? acceptanceNote(state.pack) : '';
+  if (accepted) out.push(accepted);
   if (cover) out.push(cover);
   if (f.noData > 0.01) out.push(`خلايا بلا قراءة: ${Math.round(f.noData * 100)}%، رُسمت من جوارها.`);
   if (state.voidSuspect) out.push('اشتباه تجويف تحت السطح: يحتاج فحصًا ميدانيًا.');
@@ -182,7 +183,7 @@ function valueCell(row) {
 function attributionNodes(a) {
   return [
     el('p', {}, 'البيانات: ', el('span', { dir: 'auto', text: a.credit }), '.'),
-    el('p', {}, 'الترخيص: ', el('a', { href: a.licenceUrl, rel: 'noopener noreferrer', target: '_blank', text: a.licence }),
+    el('p', {}, 'الترخيص: ', a.licenceUrl ? el('a', { href: a.licenceUrl, rel: 'noopener noreferrer', target: '_blank', text: a.licence }) : el('span', { text: a.licence }),
       a.sourceUrl ? ' · ' : '', a.sourceUrl ? el('a', { href: a.sourceUrl, rel: 'noopener noreferrer', target: '_blank', text: 'المصدر' }) : ''),
     el('p', { text: `التعديلات: ${a.changes}` }),
   ];
@@ -245,7 +246,8 @@ function buildCallouts() {
   state.callouts = c;
   if (!c) return;
   const value = (v) => el('b', {}, ...valueNodes(v));
-  chip('depth', el('small', { text: c.depth.label }), value(c.depth), el('span', { class: 'h3-band' }, shape(c.band.band), c.band.text));
+  chip('depth', el('small', { text: c.depth.label }), value(c.depth), ...(c.tape ? [el('small', { class: 'h3-tape' }, `${c.tape.label} `, ...valueNodes(c.tape))] : []),
+    el('span', { class: 'h3-band' }, shape(c.band.band), c.band.text));
   if (c.length) chip('length', el('small', { text: c.length.label }), value(c.length));
   if (c.width) chip('width', el('small', { text: c.width.label }), value(c.width));
   for (const mm of [25, 50]) if (state.stage.anchors[`ring${mm}`]) chip(`ring${mm}`, ltr(String(mm)), ' مم').classList.add('h3-tag');
@@ -301,12 +303,12 @@ function renderHoloPanels() {
   $('#h3HoloId').textContent = pack.id;
   $('#h3HoloFoot').textContent = m.measured && !state.after ? `${shapeNote(state.stage.exag)} · الشبكة ${m.gridCm} سم` : shapeNote(state.stage.exag);
   // the same values as the sheet's table, as text under the stage (and for a screen reader)
-  const rows = tableRows(pack).filter((r) => ['max_depth', 'length', 'width', 'band'].includes(r.key));
+  const rows = tableRows(pack).filter((r) => ['max_depth', 'tape', 'length', 'width', 'band'].includes(r.key));
   $('#h3HoloRead').replaceChildren(...rows.map((r) => el('div', { 'data-row': r.key }, el('dt', { text: r.label }), valueCell(r))));
-  $('#h3HoloNote').textContent = [scaleNote(pack) && `${scaleNote(pack)}.`, coverageNote(pack), state.voidSuspect ? 'اشتباه تجويف تحت السطح: يحتاج فحصًا ميدانيًا.' : '', state.arNote || ''].filter(Boolean).join(' ');
+  $('#h3HoloNote').textContent = [scaleNote(pack) && `${scaleNote(pack)}.`, scaleNote(pack) && acceptanceNote(pack), coverageNote(pack), state.voidSuspect ? 'اشتباه تجويف تحت السطح: يحتاج فحصًا ميدانيًا.' : '', state.arNote || ''].filter(Boolean).join(' ');
   const a = attribution(pack);
   $('#h3HoloInfo').replaceChildren('البيانات: ', el('span', { dir: 'auto', text: a.credit }), ' · ',
-    el('a', { href: a.licenceUrl, rel: 'noopener noreferrer', target: '_blank', text: a.licence }),
+    a.licenceUrl ? el('a', { href: a.licenceUrl, rel: 'noopener noreferrer', target: '_blank', text: a.licence }) : el('span', { text: a.licence }),
     ...(a.sourceUrl ? [' · ', el('a', { href: a.sourceUrl, rel: 'noopener noreferrer', target: '_blank', text: 'المصدر' })] : []));
   state.stage.renderer.domElement.setAttribute('aria-label', `${label}. اسحب للتدوير وقرّب بإصبعين.`);
 }
