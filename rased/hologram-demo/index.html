@@ -1,8 +1,8 @@
 <!doctype html>
-<!-- Hologram demo viewer: one report sheet per pothole. A demo route: NOT linked from the site, not in the service
-     worker, and it shows nothing without ./hologram-data/, which is never part of the site (ES-rased
-     scripts/hologram/serve_demo.py serves it from outside the repositories). Going live needs the owner's separate
-     approval. -->
+<!-- Hologram demo viewer: one pothole as a hologram (the default view) and as a report sheet, linked (same pack, same
+     section A–A, same values). A demo route: NOT linked from the site, not in the service worker, and it shows nothing
+     without ./hologram-data/, which is never part of the site (ES-rased scripts/hologram/serve_demo.py serves it from
+     outside the repositories). Going live needs the owner's separate approval. -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -27,7 +27,11 @@
   <p class="h3-locked" id="h3Locked" hidden></p>
   <p class="h3-empty" id="h3Empty" hidden>لا تتوفر بيانات بعد</p>
   <div id="h3Stage" hidden>
-    <div class="h3-ctl" aria-label="أدوات الورقة">
+    <div class="h3-group h3-screens" id="h3Screens" role="group" aria-label="طريقة العرض">
+      <button type="button" data-screen="holo" aria-pressed="true">هولوقرام</button>
+      <button type="button" data-screen="sheet" aria-pressed="false">ورقة تقرير</button>
+    </div>
+    <div class="h3-ctl" aria-label="أدوات العرض">
       <div class="h3-pick">
         <button type="button" id="h3Prev">السابق</button>
         <span id="h3Count"></span>
@@ -42,14 +46,39 @@
         <button type="button" data-view="lines" aria-pressed="false">سطح</button>
         <button type="button" data-view="photo" aria-pressed="false">صورة</button>
       </div>
-      <button type="button" id="h3Accent" aria-pressed="false">هولوقرام</button>
+      <button type="button" id="h3Blade" aria-pressed="false" aria-controls="h3HoloSide">مقطع <bdi dir="ltr">A–A</bdi></button>
       <button type="button" id="h3Reset">إعادة الزاوية</button>
+      <button type="button" id="h3Ar" hidden>واقع معزّز</button>
       <div class="h3-group h3-out" role="group" aria-label="تصدير الورقة">
         <button type="button" id="h3Png">تنزيل PNG</button>
         <button type="button" id="h3Print">طباعة / PDF</button>
       </div>
     </div>
-    <article class="h3-sheet" id="h3Sheet" aria-label="ورقة تقرير الحفرة">
+    <section class="h3-holo" id="h3Holo" data-theme="dark" aria-label="هولوقرام الحفرة">
+      <div class="h3-holo-main">
+        <div class="h3-holo-box" id="h3HoloBox">
+          <p class="h3-holo-label" id="h3HoloLabel" role="status"></p>
+          <div class="h3-callouts" id="h3Callouts" aria-hidden="true"></div>
+          <p class="h3-holo-foot" id="h3HoloFoot"></p>
+          <bdi class="h3-holo-id h3-mono" dir="ltr" id="h3HoloId"></bdi>
+        </div>
+        <aside class="h3-holo-side" id="h3HoloSide" aria-label="مقطع A–A عند الشفرة" hidden>
+          <h3>مقطع <bdi dir="ltr">A–A</bdi></h3>
+          <canvas id="h3HoloProfile" role="img" aria-label="مقطع عرضي للحفرة عند شفرة A–A" aria-describedby="h3HoloProfileNote"></canvas>
+          <p class="h3-sr" id="h3HoloProfileNote" role="status"></p>
+          <label class="h3-range" for="h3BladeAt">موضع المقطع</label>
+          <input type="range" id="h3BladeAt" min="0" max="100" step="1" value="50">
+        </aside>
+      </div>
+      <dl class="h3-holo-read" id="h3HoloRead" aria-label="القراءات"></dl>
+      <p class="h3-note" id="h3HoloNote"></p>
+      <p class="h3-note" id="h3HoloInfo"></p>
+      <div class="h3-ar-overlay" id="h3ArOverlay" hidden>
+        <p>وجّه الكاميرا إلى الأرض، ثم انقر لوضع المجسّم بحجمه الحقيقي.</p>
+        <button type="button" id="h3ArEnd">إنهاء</button>
+      </div>
+    </section>
+    <article class="h3-sheet" id="h3Sheet" aria-label="ورقة تقرير الحفرة" hidden>
       <header class="h3-head">
         <h2>ورقة تقرير حفرة</h2>
         <p class="h3-label" id="h3Label" role="status"></p>

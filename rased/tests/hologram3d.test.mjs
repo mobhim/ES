@@ -1,8 +1,10 @@
-// Hologram demo viewer (rased/hologram-demo/index.html), the report sheet: the three modes say what they are, an
-// illustrative or estimated pack can never carry a measurement, the estimated band stays locked until its registered
-// test passes, values are printed in the measured mode only («غير مقاس» otherwise), the drawings are cleaned for
-// display while every number stays the unsmoothed one, no level is shown in green, and the page is a demo route:
-// not linked from the site and without any data in the repository.
+// Hologram demo viewer (rased/hologram-demo/index.html), the hologram and its report sheet: every pack says what it
+// is (the measured label names its source), an illustrative or estimated pack can never carry a measurement, the
+// estimated band stays locked until its registered test passes, values are shown for a measured pack with a confirmed
+// scale only («غير مقاس» or «بانتظار التحقق من المقياس» otherwise), a partial reading is a lower bound («على الأقل»),
+// the hologram's callouts are the sheet's own strings, its build-in lasts 1.5 s, the drawings are cleaned for display
+// while every number stays the unsmoothed one, no level is shown in green, and the page is a demo route: not linked
+// from the site and without any data in the repository.
 // The packs built below are test inputs only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,11 +12,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { contourLevel } from '../js/contours.js';
 import {
-  MODES, BANDS, BAND_EDGES_MM, RAMP, EMPTY_AR, NOT_MEASURED_AR, NO_SCALE_AR, bandOf, rampRgb, modeAllowed, firstMode, decodePack,
+  MODES, MEASURED_LABELS, BANDS, BAND_EDGES_MM, RAMP, HOLO, EMPTY_AR, NOT_MEASURED_AR, NO_SCALE_AR, SCALE_PENDING_AR, AT_LEAST_AR, BUILD_MS,
+  bandOf, rampRgb, modeAllowed, firstMode, modeLabel, scaleConfirmed, noneText, decodePack,
   illustrativeField, cleanForDisplay, maskLoop, planDims, patchWeight, exaggeration, gridStepCm, displayModel, sectionAt,
-  windowAround, shownMeasures, tableRows, attribution,
+  windowAround, shownMeasures, tableRows, coverageNote, calloutModel, buildPhase, qualityFor, stepDown, arAllowed, attribution,
 } from '../js/hologram3d-core.js';
-import { drawPlan, drawSection, drawDepthScale, drawSheet } from '../js/hologram3d-draw.js';
+import { drawPlan, drawSection, drawDepthScale, drawSheet, DARK_INKS } from '../js/hologram3d-draw.js';
 
 const R = new URL('../', import.meta.url), ES = new URL('../../', import.meta.url);
 const read = (u, base = R) => readFileSync(new URL(u, base), 'utf8');
@@ -26,6 +29,7 @@ function measuredPack(over = {}) {
   for (let y = 1; y < 5; y++) for (let x = 2; x < 6; x++) { d[y * nx + x] = 300 + 10 * x; lab[y * nx + x] = 1; }   // 30.0 mm + x mm
   d[0] = -32768;                                                                                                   // no reading
   return { schema: 'sahood.hologram-pack/1', mode: 'measured', id: 't', dataset: 'pothrgbd', dataset_name: 'TEST INPUT', method: 'rgbd', made: '2026-12-13',
+    scale_check: { status: 'confirmed', date: '2026-12-13' },
     licence: 'CC-BY-4.0', credit: 'Yurdakul & Taşdemir 2025', doi: '10.21227/z8eq-sf60', nx, ny, cell_mm: 5, depth_01mm_b64: b64(d), label_b64: b64(lab),
     measures: { max_depth_mm: 35, mean_depth_mm: 33.5, area_cm2: 4, volume_l: 0.013, length_mm: 20, width_mm: 20, quality: 'ok', band: 'medium', near_edge: false, ring_sd_mm: 2 }, ...over };
 }
@@ -57,10 +61,16 @@ function fakeCtx() {
   });
 }
 
-test('each mode carries the owner\'s on-screen label, and only the measured mode shows numbers', () => {
+test('each pack carries the owner\'s on-screen label for its source, and only the measured mode shows numbers', () => {
   assert.equal(MODES.illustrative.label, 'تمثيل توضيحي، ليس قياسًا');
   assert.equal(MODES.estimated.label, 'تقدير تقريبي لفئة العمق، يؤكده المفتش');
-  assert.equal(MODES.measured.label, 'قياس بكاميرا عمق/فيديو، يؤكده المفتش');
+  assert.equal(MODES.measured.label, undefined, 'the measured label depends on the source');
+  assert.deepEqual({ ...MEASURED_LABELS }, { stereo: 'قياس بكاميرا مجسّمة، يؤكده المفتش', rgbd: 'قياس بكاميرا عمق، يؤكده المفتش', video: 'قياس من فيديو، يؤكده المفتش' });
+  for (const [method, label] of Object.entries(MEASURED_LABELS)) assert.equal(modeLabel(measuredPack({ method })), label);
+  assert.equal(modeLabel(outlinePack()), 'تمثيل توضيحي، ليس قياسًا');
+  assert.equal(modeLabel(outlinePack({ mode: 'estimated', band_pred: 'low' })), 'تقدير تقريبي لفئة العمق، يؤكده المفتش');
+  assert.throws(() => modeLabel(measuredPack({ method: 'outline' })), /known method/, 'a measured pack must name a measuring source');
+  assert.throws(() => decodePack(measuredPack({ method: undefined })), /known method/);
   assert.deepEqual(Object.entries(MODES).map(([k, m]) => [k, m.numbers, m.bands]), [['illustrative', false, false], ['estimated', false, true], ['measured', true, true]]);
   assert.equal(EMPTY_AR, 'لا تتوفر بيانات بعد');
   assert.equal(NOT_MEASURED_AR, 'غير مقاس');
@@ -81,7 +91,7 @@ test('brand colours only: no green anywhere in the viewer, and the depth gradien
     const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
     return (h * 60 + 360) % 360;
   };
-  for (const f of ['js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d-view.js', 'js/hologram3d.js', 'css/hologram3d.css']) {
+  for (const f of ['js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d-view.js', 'js/hologram3d-stage.js', 'js/hologram3d.js', 'css/hologram3d.css']) {
     const src = read(f);
     for (const m of src.matchAll(/(?:#|0x)([0-9a-fA-F]{6})\b/g)) {
       const [r, g, b] = [0, 2, 4].map((k) => parseInt(m[1].slice(k, k + 2), 16)), h = hue(r, g, b);
@@ -92,6 +102,12 @@ test('brand colours only: no green anywhere in the viewer, and the depth gradien
   const lum = (t) => { const [r, g, b] = rampRgb(t); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (let k = 1; k <= 20; k++) assert.ok(lum(k / 20) < lum((k - 1) / 20), `darker at ${k / 20}`);
   assert.deepEqual(RAMP.map(([, c]) => c), ['#E9DDC5', '#DFC7A2', '#6F4E33', '#2A1F17']);
+  // the hologram's light on the dark stage: sand under 25 mm, then the guide's dark-surface watch and high marks
+  assert.deepEqual([HOLO.sand, HOLO.medium, HOLO.high], ['#DFC7A2', '#E8B931', '#F08A3C']);
+  for (const [k, c] of Object.entries(HOLO)) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), h = hue(r, g, b); assert.ok(h === null || h < 70, `${k} ${c}`); }
+  const stage = read('js/hologram3d-stage.js');
+  assert.ok(stage.includes('uLow: col(HOLO.sand), uMed: col(HOLO.medium), uHigh: col(HOLO.high)'), 'band colours: sand under 25 mm, watch to 50 mm, high above');
+  assert.match(stage, /smoothstep\(24\.0, 26\.0, d\)[\s\S]{0,80}smoothstep\(49\.0, 51\.0, d\)/, 'the colour changes at 25 and 50 mm');
 });
 
 test('the estimated band is locked until its registered test passed', () => {
@@ -285,6 +301,121 @@ test('the exported sheet prints the same rows: «غير مقاس» for every val
   assert.ok(g.texts.some((s) => s.includes('AlElaiwi')) && g.texts.some((s) => s.includes('CC BY 4.0')), 'attribution in the title block');
 });
 
+test('scale gate: a measured pack shows no number until its source\'s scale check is confirmed', () => {
+  assert.equal(SCALE_PENDING_AR, 'بانتظار التحقق من المقياس');
+  for (const sc of [undefined, { status: 'pending' }, { status: 'Confirmed' }, { status: true }]) {
+    const pack = measuredPack({ scale_check: sc });
+    assert.equal(scaleConfirmed(pack), false);
+    assert.equal(noneText(pack), SCALE_PENDING_AR);
+    const f = decodePack(pack);
+    assert.deepEqual([f.pending, f.unitCm, f.depthMm], [true, null, undefined], 'the shape alone leaves the pack, unitless');
+    assert.ok(Math.max(...f.rel) === 1 && Math.min(...f.rel) === 0);
+    assert.equal(shownMeasures(pack), null);
+    assert.equal(calloutModel(pack), null, 'nothing floats over the hologram');
+    assert.equal(coverageNote(pack), '');
+    assert.equal(arAllowed(pack, true), false, 'no real-size AR without a confirmed scale');
+    const rows = tableRows(pack);
+    assert.ok(rows.slice(0, 7).every((r) => r.value === null && r.none === SCALE_PENDING_AR));
+    assert.ok(rows.slice(7).every((r) => typeof r.value === 'string' && r.value.length > 0), 'source, method and date still given');
+    const m = displayModel(f, { cells: 64, contour: contourLevel }), sec = sectionAt(f, m, 0.5);
+    assert.deepEqual([m.measured, m.cellCm, m.gridCm, m.exag3d], [false, null, null, null]);
+    const g = fakeCtx(), o = { none: noneText(pack) };
+    drawPlan(g, { x: 0, y: 0, w: 420, h: 300 }, m, { ...o, cutJ: sec.j, lengthCm: null, widthCm: null });
+    assert.equal(drawSection(g, { x: 0, y: 0, w: 420, h: 300 }, m, sec, o).note, `أعمق نقطة: ${SCALE_PENDING_AR}`);
+    assert.equal(g.texts.filter((s) => s === SCALE_PENDING_AR).length, 2, 'length and width');
+    assert.ok(!g.texts.some((s) => /\d/.test(s)), `no digit on a pending drawing: ${g.texts.join(' | ')}`);
+  }
+  assert.equal(scaleConfirmed(measuredPack()), true);
+  assert.equal(noneText(outlinePack()), NOT_MEASURED_AR);
+  assert.equal(scaleConfirmed({ ...outlinePack(), scale_check: { status: 'confirmed' } }), false, 'an outline has no scale to confirm');
+});
+
+test('partial reading: every size is a lower bound in words («على الأقل»), and the band is settled only upward', () => {
+  assert.equal(AT_LEAST_AR, 'على الأقل');
+  const part = (band, depth) => measuredPack({ measures: { ...measuredPack().measures, band, max_depth_mm: depth, partial: true, label_coverage: 0.64 } });
+  const rows = tableRows(part('medium', 35));
+  assert.ok(rows.slice(0, 6).every((r) => r.atLeast === true && r.value !== null));
+  assert.equal(rows[6].value, '25–50 مم على الأقل');
+  assert.equal(tableRows(part('low', 12))[6].value, 'غير محسومة: القراءة جزئية', 'a lower bound under 25 mm settles no band');
+  assert.equal(tableRows(part('high', 61))[6].value, 'أكثر من 50 مم', 'over 50 mm is the top band whatever is unread');
+  assert.equal(coverageNote(part('medium', 35)), 'تغطية القياس 64% من مساحة الحفرة: أجزاء من القاع بلا قراءة، فكل مقاس حدّ أدنى («على الأقل»).');
+  assert.equal(coverageNote(measuredPack()), '');
+  assert.ok(tableRows(measuredPack()).slice(0, 6).every((r) => r.atLeast === false));
+  const f = bowlField(), m = displayModel(f, { cells: 96, contour: contourLevel }), sec = sectionAt(f, m, 0.5), r = { x: 0, y: 0, w: 420, h: 300 };
+  let g = fakeCtx();
+  drawPlan(g, r, m, { cutJ: sec.j, lengthCm: 18.2, widthCm: 11.4, atLeast: true });
+  assert.ok(g.texts.includes('18.2 سم على الأقل') && g.texts.includes('11.4 سم على الأقل'), g.texts.join(' | '));
+  g = fakeCtx();
+  assert.equal(drawSection(g, r, m, sec, { atLeast: true }).note, 'أعمق نقطة في المقطع: 40 مم على الأقل');
+  for (const src of ['js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d.js', 'js/hologram3d-stage.js']) assert.doesNotMatch(read(src).replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''), /[≥≤]/, `${src}: a mirrored sign must not stand for «على الأقل»`);
+  g = fakeCtx();
+  const pack = part('medium', 35), pf = decodePack(pack), pm = displayModel(pf, { cells: 64, contour: contourLevel }), ps = sectionAt(pf, pm, 0.5);
+  drawSheet(g, 1240, 1754, { model: pm, sec: ps, plan: { cutJ: ps.j, lengthCm: 2, widthCm: 2, atLeast: true }, after: false, rows: tableRows(pack), modeLabel: modeLabel(pack),
+    id: pack.id, attr: attribution(pack), view: null, viewTitle: 'منظور ثلاثي الأبعاد', viewNote: '', viewMissing: 'x', scale: false, tableNote: coverageNote(pack), logo: null });
+  assert.ok(g.texts.includes('35 مم على الأقل') && g.texts.includes('25–50 مم على الأقل') && g.texts.includes(MEASURED_LABELS.rgbd), g.texts.join(' | ').slice(0, 600));
+});
+
+test('hologram callouts: the sheet\'s own strings, for a measured pack with a confirmed scale only', () => {
+  const pack = measuredPack(), c = calloutModel(pack), rows = Object.fromEntries(tableRows(pack).map((r) => [r.key, r]));
+  for (const [k, key] of [['depth', 'max_depth'], ['length', 'length'], ['width', 'width']]) assert.deepEqual(c[k], { label: rows[key].label, value: rows[key].value, unit: rows[key].unit, atLeast: false });
+  assert.deepEqual([c.depth.value, c.depth.unit, c.length.value, c.width.value], ['35', 'مم', '2.0', '2.0']);
+  assert.deepEqual([c.band.text, c.band.band.shape, c.band.note], ['25–50 مم', 'dot', null]);
+  const p = calloutModel(measuredPack({ measures: { ...pack.measures, partial: true, label_coverage: 0.7 } }));
+  assert.ok(p.depth.atLeast && p.length.atLeast && p.width.atLeast);
+  assert.equal(p.band.text, '25–50 مم على الأقل');
+  assert.equal(calloutModel(measuredPack({ measures: { ...pack.measures, length_mm: null, width_mm: null } })).length, null, 'a size that was not measured is not floated');
+  for (const o of [outlinePack(), outlinePack({ mode: 'estimated', band_pred: 'high' }), measuredPack({ scale_check: { status: 'pending' } })]) assert.equal(calloutModel(o), null, o.mode);
+  // the dark profile beside the blade uses the stage's inks, not the paper's
+  assert.deepEqual({ ...DARK_INKS }, { ink: HOLO.light, ink2: HOLO.text2, paper: HOLO.panel, hatch: HOLO.line });
+});
+
+test('build-in: 1.5 s in all; the beam leads, the surface rises behind it, then the 25 mm and the 50 mm rings and the callouts', () => {
+  assert.equal(BUILD_MS, 1500);
+  assert.deepEqual(buildPhase(0), { beam: 0, rise: 0, ring25: 0, ring50: 0, callouts: 0, done: false });
+  const end = { beam: 1, rise: 1, ring25: 1, ring50: 1, callouts: 1, done: true };
+  for (const ms of [1500, 1501, 9e9, Infinity, NaN]) assert.deepEqual(buildPhase(ms), end, `finished at ${ms}`);
+  assert.deepEqual(buildPhase(-50), buildPhase(0));
+  let prev = buildPhase(0);
+  for (let ms = 10; ms < 1500; ms += 10) {
+    const p = buildPhase(ms);
+    assert.equal(p.done, false);
+    for (const k of ['beam', 'rise', 'ring25', 'ring50', 'callouts']) { assert.ok(p[k] >= prev[k] - 1e-12 && p[k] >= 0 && p[k] <= 1, `${k} at ${ms}`); }
+    assert.ok(p.ring50 <= p.ring25, 'the 25 mm ring lights first');
+    if (p.ring25 > 0) assert.ok(p.rise === 1 && p.beam === 1, 'rings light only on the risen surface');
+    if (p.rise > 0) assert.ok(p.beam > 0, 'the surface rises behind the beam');
+    prev = p;
+  }
+  const last = buildPhase(1499);
+  assert.ok(last.ring25 === 1 && last.ring50 > 0.99 && last.callouts > 0.99, 'nothing jumps at the end');
+});
+
+test('phone quality: fewer cells; a weak phone starts without bloom; a low measured frame rate steps down once or twice', () => {
+  assert.deepEqual(qualityFor({ coarse: false, memory: 8, cores: 8, dpr: 2 }), { cells: 128, bloom: true, pixelRatio: 2 });
+  assert.deepEqual(qualityFor({ coarse: false, memory: 2, cores: 2, dpr: 1 }), { cells: 128, bloom: true, pixelRatio: 1 });
+  assert.deepEqual(qualityFor({ coarse: true, memory: 8, cores: 8, dpr: 3 }), { cells: 72, bloom: true, pixelRatio: 2 });
+  assert.deepEqual(qualityFor({ coarse: true, memory: 4, cores: 8, dpr: 3 }), { cells: 72, bloom: false, pixelRatio: 1.5 });
+  assert.deepEqual(qualityFor({ coarse: true, memory: 8, cores: 4, dpr: 1 }), { cells: 72, bloom: false, pixelRatio: 1 });
+  const q = { cells: 72, bloom: true, pixelRatio: 2 };
+  assert.equal(stepDown(q, 58), null);
+  assert.deepEqual(stepDown(q, 40), { cells: 72, bloom: false, pixelRatio: 2 }, 'the bloom goes first');
+  assert.equal(stepDown({ ...q, bloom: false }, 40), null);
+  assert.deepEqual(stepDown({ ...q, bloom: false }, 24), { cells: 72, bloom: false, pixelRatio: 1 });
+  assert.equal(stepDown({ cells: 72, bloom: false, pixelRatio: 1 }, 10), null, 'nothing left to drop');
+  for (const bad of [0, NaN, null, undefined]) assert.equal(stepDown(q, bad), null, 'no reading, no change');
+});
+
+test('AR at real size: only where the browser has it and the pack is a measurement with a confirmed scale', () => {
+  assert.equal(arAllowed(measuredPack(), true), true);
+  assert.equal(arAllowed(measuredPack(), false), false);
+  assert.equal(arAllowed(measuredPack(), undefined), false);
+  assert.equal(arAllowed(outlinePack(), true), false);
+  assert.equal(arAllowed(outlinePack({ mode: 'estimated', band_pred: 'high' }), true), false);
+  const stage = read('js/hologram3d-stage.js');
+  assert.match(stage, /isSessionSupported\('immersive-ar'\)/);
+  assert.match(stage, /if \(!this\.unitM\) throw new Error\('AR needs a measured surface'\)/);
+  assert.match(stage, /exag: 1, animate: false, dims: false/, 'real size: no vertical exaggeration in AR');
+});
+
 test('dataset content is shown only with its credit, licence and the changes made', () => {
   const a = attribution(measuredPack());
   assert.equal(a.licence, 'CC BY 4.0');
@@ -310,17 +441,36 @@ test('the page: its own CSP with the import-map hash, no inline code, the sheet\
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
   assert.match(html, /<p class="h3-empty" id="h3Empty" hidden>لا تتوفر بيانات بعد<\/p>/);
   for (const id of ['h3Sheet', 'h3Label', 'h3Plan', 'h3Grip', 'h3Section', 'h3Viewer', 'h3Scale', 'h3Photo', 'h3Table', 'h3Logo', 'h3Id', 'h3BlockMode', 'h3Info', 'h3No3d']) assert.ok(html.includes(`id="${id}"`), id);
-  for (const s of ['>مجسّم<', '>سطح<', '>صورة<', '>قبل<', '>بعد<', '>هولوقرام<', '>إعادة الزاوية<', '>تنزيل PNG<', '>طباعة / PDF<']) assert.ok(html.includes(s), s);
+  for (const id of ['h3Screens', 'h3Holo', 'h3HoloBox', 'h3HoloLabel', 'h3Callouts', 'h3HoloFoot', 'h3HoloId', 'h3HoloSide', 'h3HoloProfile', 'h3BladeAt', 'h3HoloRead', 'h3HoloNote', 'h3HoloInfo', 'h3Blade', 'h3Ar', 'h3ArOverlay']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const s of ['>مجسّم<', '>سطح<', '>صورة<', '>قبل<', '>بعد<', '>هولوقرام<', '>ورقة تقرير<', '>إعادة الزاوية<', '>تنزيل PNG<', '>طباعة / PDF<']) assert.ok(html.includes(s), s);
+  assert.ok(html.indexOf('data-screen="holo" aria-pressed="true"') > 0 && html.indexOf('data-screen="holo"') < html.indexOf('data-screen="sheet"'), 'the hologram is the view the page opens on');
+  assert.match(html, /<article class="h3-sheet" id="h3Sheet"[^>]* hidden>/);
+  assert.match(html, /<button type="button" id="h3Ar" hidden>/, 'AR stays hidden until the browser and the pack allow it');
   const js = read('js/hologram3d.js');
-  for (const dep of ["from './hologram3d-view.js'", "from './hologram3d-draw.js'", "from './surface.js'", "from './contours.js'", "from './hologram3d-core.js'"]) assert.ok(js.includes(dep), dep);
-  const view = read('js/hologram3d-view.js');
-  for (const dep of ["from 'three'", "from '../vendor/three/OrbitControls.js'", "from './hologram.js'", "from './contours.js'"]) assert.ok(view.includes(dep), dep);
-  assert.doesNotMatch(js + view, /from '\.\/viewer3d\.js'/, 'the site\'s own 3D view is left alone');
+  for (const dep of ["from './hologram3d-view.js'", "from './hologram3d-stage.js'", "from './hologram3d-draw.js'", "from './surface.js'", "from './contours.js'", "from './hologram3d-core.js'"]) assert.ok(js.includes(dep), dep);
+  const view = read('js/hologram3d-view.js'), stage = read('js/hologram3d-stage.js');
+  for (const dep of ["from 'three'", "from '../vendor/three/OrbitControls.js'", "from './contours.js'"]) { assert.ok(view.includes(dep), dep); assert.ok(stage.includes(dep), dep); }
+  assert.ok(stage.includes("from './hologram.js'"), 'the stage stands on the original hologram\'s ground');
+  assert.doesNotMatch(js + view + stage, /from '\.\/viewer3d\.js'/, 'the site\'s own 3D view is left alone');
+  // no new dependency: every import is three itself, the vendored OrbitControls or a file of the page
+  for (const src of [js, view, stage, read('js/hologram3d-draw.js'), read('js/hologram3d-core.js')]) {
+    for (const m of src.matchAll(/^(?:import|\} from)[^'\n]*'([^']+)'/gm)) assert.match(m[1], /^(three|\.\.\/vendor\/three\/OrbitControls\.js|\.\/(contours|surface|hologram|hologram3d-(core|draw|view|stage))\.js)$/, m[1]);
+  }
+  assert.doesNotMatch(stage, /EffectComposer|UnrealBloom|postprocessing|examples\/jsm/, 'the bloom is the stage\'s own three passes');
+  assert.doesNotMatch(stage, /PointsMaterial|new THREE\.Points|MeshPhong|MeshStandard|MeshPhysical/, 'one continuous mesh, no point cloud, no specular');
+  assert.match(stage, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
+  assert.match(stage, /if \(!animate \|\| RM\.matches\) \{ this\._applyBuild\(buildPhase\(Infinity\)\)/, 'reduced motion: the finished picture at once');
+  assert.match(stage, /this\.idle && this\.built && !RM\.matches/, 'no idle rotation under reduced motion');
+  assert.match(stage, /controls\.addEventListener\('start', \(\) => \{ this\.idle = false;/, 'the idle rotation stops on touch');
+  assert.match(stage, /FOV = 40/);
+  assert.match(stage, /SCAN_PERIOD_MS = 4200/);
+  assert.match(js, /\$\('#h3Ar'\)\.hidden = !\(holo && arAllowed\(state\.pack, state\.xr\)\)/, 'AR is offered through arAllowed only');
+  assert.match(js, /if \(!c\) return;/, 'no callout is built without calloutModel');
   assert.match(js, /catch \(e\) \{[^}]*state\.no3d = true/, 'a WebGL failure keeps the plan, the section and the table');
   assert.match(view, /MeshLambertMaterial/, 'soft shading without specular');
   assert.doesNotMatch(view, /MeshPhong|MeshStandard|MeshPhysical|PointsMaterial|new THREE\.Points/, 'no specular material and no point cloud');
   assert.match(view, /ELEVATION = \(35 \* Math\.PI\) \/ 180, FILL = 0\.6/);
-  for (const src of [js, view, read('js/hologram3d-draw.js'), read('js/hologram3d-core.js')]) assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|document\.write/);
+  for (const src of [js, view, stage, read('js/hologram3d-draw.js'), read('js/hologram3d-core.js')]) assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|document\.write/);
   const css = read('css/hologram3d.css');
   assert.match(css, /@media print\{\s*@page\{size:A4 portrait/);
   assert.match(css, /aspect-ratio:210\/297/);

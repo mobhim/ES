@@ -1,20 +1,26 @@
 // Hologram demo viewer (rased/hologram-demo/index.html; a demo route, not linked from the site).
-// One report sheet: plan view, section A–A and a 3D drawing, linked (dragging A–A on the plan redraws the section
-// and moves the cutting plane), a data table and a title block. Same controls as the Rased hologram: «مجسّم / سطح /
-// صورة», «قبل / بعد», «إعادة الزاوية», and an optional «هولوقرام» accent. Without WebGL 2 the sheet keeps the plan,
-// the section and the table. Reused from the page: contours.js (iso lines), surface.js (void cue), hologram.js
-// (its deep-brown ground), the vendored three.js and OrbitControls. viewer3d.js itself is not changed.
+// Two linked views of one pothole, on the same pack, the same section A–A and the same values:
+//   «هولوقرام» (opens first)  the hologram on its dark stage (hologram3d-stage.js): build-in, idle rotation, floating
+//                             callouts, the section blade with its live profile, the morph to the patched surface;
+//   «ورقة تقرير»              the report sheet: plan view, section A–A, a 3D drawing, a data table and a title block,
+//                             with PNG and PDF export.
+// Values float and print only for a measured pack whose scale check is confirmed; otherwise «غير مقاس» or
+// «بانتظار التحقق من المقياس». Without WebGL 2 the page opens the sheet with the plan, the section and the table.
+// Reused from the page: contours.js (iso lines), surface.js (void cue), hologram.js (its deep-brown ground), the
+// vendored three.js and OrbitControls. viewer3d.js itself is not changed.
 // Data: ./hologram-data/ next to the page. It is never part of the site; without it the page says «لا تتوفر بيانات بعد».
 import { contourLevel } from './contours.js';
 import { voidCue } from './surface.js';
 import { SheetView3D, SHADE_TOP_NO_SCALE } from './hologram3d-view.js';
-import { drawPlan, drawSection, drawDepthScale, drawPhoto, drawSheet } from './hologram3d-draw.js';
+import { HoloStage } from './hologram3d-stage.js';
+import { drawPlan, drawSection, drawDepthScale, drawPhoto, drawSheet, DARK_INKS } from './hologram3d-draw.js';
 import {
-  MODES, EMPTY_AR, LOCKED_AR, NO_3D_AR, NOT_MEASURED_AR, modeAllowed, firstMode, decodePack, photoBytes,
-  displayModel, sectionAt, tableRows, shownMeasures, attribution,
+  MODES, EMPTY_AR, LOCKED_AR, NO_3D_AR, AT_LEAST_AR, modeAllowed, firstMode, decodePack, photoBytes, modeLabel, noneText,
+  displayModel, sectionAt, tableRows, shownMeasures, calloutModel, coverageNote, qualityFor, arAllowed, attribution,
 } from './hologram3d-core.js';
 
 const DATA = new URL('../hologram-demo/hologram-data/', import.meta.url);
+const QS = new URLSearchParams(location.search);
 const $ = (q) => document.querySelector(q);
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -25,8 +31,12 @@ const el = (tag, attrs = {}, ...kids) => {
 const ltr = (s) => el('bdi', { dir: 'ltr', text: s });
 const PHONE = matchMedia('(max-width: 719px), (pointer: coarse)');
 const VIEW_TITLE = { solid: 'منظور ثلاثي الأبعاد', lines: 'منظور ثلاثي الأبعاد: خطوط السطح', photo: 'الصورة الأصلية والحدود' };
+const AFTER_AR = 'بعد الترقيع: تصوّر، ليس قياسًا.';
 
-const state = { index: null, mode: null, i: 0, pack: null, field: null, model: null, sec: null, photo: null, after: false, view: 'solid', accent: false, cut: 0.5, view3d: null, no3d: false, seq: 0, plan: null };
+const state = {
+  index: null, mode: null, i: 0, pack: null, field: null, model: null, sec: null, photo: null, after: false, view: 'solid', cut: 0.5,
+  screen: 'holo', blade: false, view3d: null, stage: null, stageKey: null, no3d: false, xr: false, seq: 0, plan: null, quality: null,
+};
 window.__holo3d = state;   // for the browser checks
 
 function webgl2Available() {
@@ -65,10 +75,25 @@ function pen(cv) {
   return { g, r: { x: 0, y: 0, w, h } };
 }
 
-// ---------------------------------------------------------------- the three drawings
+function shape(b) {
+  const s = el('span', { class: `h3-shape h3-${b.shape}`, 'aria-hidden': 'true' });
+  s.style.setProperty('--c', b.color);
+  return s;
+}
+
+/** A value with its unit as the page writes it: the number left to right, then the unit, then «على الأقل». */
+const valueNodes = (row) => [ltr(row.value), ` ${row.unit}${row.atLeast ? ` ${AT_LEAST_AR}` : ''}`];
+
+// ---------------------------------------------------------------- the sheet's three drawings
+/** What the 2D drawings may write: the measured sizes, a lower-bound mark, or the words that stand for a value. */
+function drawOptions() {
+  const m = shownMeasures(state.pack);
+  return { after: state.after, atLeast: !!m?.partial, none: noneText(state.pack) };
+}
+
 function planOptions() {
   const m = shownMeasures(state.pack);
-  return { after: state.after, cutJ: state.sec.j, lengthCm: m?.lengthCm ?? null, widthCm: m?.widthCm ?? null, northDeg: state.pack.north_deg };
+  return { ...drawOptions(), cutJ: state.sec.j, lengthCm: m?.lengthCm ?? null, widthCm: m?.widthCm ?? null, northDeg: state.pack.north_deg };
 }
 
 function renderPlan() {
@@ -82,7 +107,7 @@ function renderPlan() {
 
 function renderSection() {
   const { g, r } = pen($('#h3Section'));
-  const out = drawSection(g, r, state.model, state.sec, { after: state.after });
+  const out = drawSection(g, r, state.model, state.sec, drawOptions());
   $('#h3SecNote').textContent = out.note;
 }
 
@@ -94,12 +119,19 @@ function photoLoop() {
 }
 
 /** The depth scale belongs to the shaded drawing only: line drawings and the patched road carry no gradient. */
-const scaleShown = () => state.view === 'solid' && !state.accent && !state.after && !state.no3d;
+const scaleShown = () => state.view === 'solid' && !state.after && !state.no3d;
 function renderScale() {
   $('#h3Scale').hidden = !scaleShown();
   if (!scaleShown()) return;
   const { g, r } = pen($('#h3Scale'));
   drawDepthScale(g, r, state.model, { shadeTop: state.model.measured ? 1 : SHADE_TOP_NO_SCALE });
+}
+
+/** One line under a 3D picture: what its vertical scale is, or why it has none. */
+function shapeNote(exag) {
+  if (state.after) return AFTER_AR;
+  if (state.model.measured) return `مقياس رأسي ×${exag}`;
+  return state.field.pending ? `الشكل بلا مقياس: ${noneText(state.pack)}.` : 'شكل توضيحي بلا مقياس ولا عمق.';
 }
 
 function renderThird(keepView) {
@@ -108,7 +140,7 @@ function renderThird(keepView) {
   $('#h3Photo').hidden = !photo;
   renderScale();
   $('#h3ThreeTitle').textContent = VIEW_TITLE[state.view];
-  $('#h3ThreeNote').textContent = photo ? 'الحدود مرسومة آليًا فوق الصورة.' : state.after ? 'بعد الترقيع: تصوّر، ليس قياسًا.' : m.measured ? `مقياس رأسي ×${m.exag3d}` : 'شكل توضيحي بلا مقياس ولا عمق.';
+  $('#h3ThreeNote').textContent = photo ? 'الحدود مرسومة آليًا فوق الصورة.' : shapeNote(m.exag3d);
   if (photo) {
     const { g, r } = pen($('#h3Photo'));
     drawPhoto(g, r, state.photo, photoLoop());
@@ -116,82 +148,192 @@ function renderThird(keepView) {
   }
   if (state.no3d || !state.view3d) return;
   try {
-    state.shown = state.view3d.show(m, { after: state.after, style: state.view, accent: state.accent, keepView });
+    state.shown = state.view3d.show(m, { after: state.after, style: state.view, keepView });
     state.view3d.setCut(state.sec.j);
-    state.view3d.renderer.domElement.setAttribute('aria-label', `${MODES[state.mode].label}. اسحب للتدوير وقرّب بإصبعين.`);
-  } catch (e) { console.warn('3D view left out:', e.message); state.no3d = true; state.view3d = null; layoutNo3d(); }
-}
-
-function layoutNo3d() {
-  const flat = state.no3d;
-  $('#h3Sheet').classList.toggle('h3-flat', flat);       // without the 3D drawing the sheet is as tall as its content
-  $('#h3Three').hidden = flat;
-  $('#h3Views').hidden = flat; $('#h3Reset').hidden = flat; $('#h3Accent').hidden = flat;
-  $('#h3No3d').hidden = !flat;
-  if (flat) $('#h3No3d').textContent = NO_3D_AR;
+    state.view3d.renderer.domElement.setAttribute('aria-label', `${modeLabel(state.pack)}. اسحب للتدوير وقرّب بإصبعين.`);
+  } catch (e) { console.warn('3D view left out:', e.message); state.no3d = true; state.view3d = null; layout(); }
 }
 
 // ---------------------------------------------------------------- table and title block
-function shape(b) {
-  const s = el('span', { class: `h3-shape h3-${b.shape}`, 'aria-hidden': 'true' });
-  s.style.setProperty('--c', b.color);
-  return s;
-}
-
 function tableNote() {
   const f = state.field, out = [];
-  if (state.pack.mode === 'measured') out.push('الرسم مُنعَّم للعرض؛ الأرقام من القراءات غير المنعّمة. أقصى عمق: المئين 99 للقراءات داخل الحدود.');
-  else out.push(`القيم «${NOT_MEASURED_AR}»: الحدود من صورة بلا عمق ولا مقياس.`);
+  if (shownMeasures(state.pack)) out.push('الرسم مُنعَّم للعرض؛ الأرقام من القراءات غير المنعّمة. أقصى عمق: المئين 99 للقراءات داخل الحدود.');
+  else if (state.pack.mode === 'measured') out.push(`القيم «${noneText(state.pack)}»: لا يظهر رقم قبل تأكيد مقياس هذا المصدر.`);
+  else out.push(`القيم «${noneText(state.pack)}»: الحدود من صورة بلا عمق ولا مقياس.`);
+  const cover = coverageNote(state.pack);
+  if (cover) out.push(cover);
   if (f.noData > 0.01) out.push(`خلايا بلا قراءة: ${Math.round(f.noData * 100)}%، رُسمت من جوارها.`);
   if (state.voidSuspect) out.push('اشتباه تجويف تحت السطح: يحتاج فحصًا ميدانيًا.');
   return out.join(' ');
 }
 
-function renderPanels() {
-  const { pack, mode } = state, M = MODES[mode];
-  $('#h3Label').textContent = M.label;
-  $('#h3Label').dataset.mode = mode;
-  const dl = $('#h3Table');
-  dl.replaceChildren();
-  for (const row of tableRows(pack)) {
-    const dd = el('dd', { class: row.kind === 'meta' ? 'h3-meta' : null });
-    if (row.value == null) { dd.textContent = NOT_MEASURED_AR; dd.classList.add('h3-none'); }
-    else if (row.band) dd.append(shape(row.band), row.value);
-    else if (row.unit) dd.append(ltr(row.value), ` ${row.unit}`);
-    else if (row.mono) dd.append(el('bdi', { dir: 'ltr', class: 'h3-mono', text: row.value }));
-    else dd.append(el('span', { dir: 'auto', text: row.value }));
-    if (row.note) dd.append(el('small', { text: row.note }));
-    dl.append(el('div', { 'data-row': row.key }, el('dt', { text: row.label }), dd));
-  }
-  $('#h3TableNote').textContent = tableNote();
-  $('#h3Id').textContent = pack.id;
-  $('#h3BlockMode').textContent = M.label;
-  const a = attribution(pack);
-  $('#h3Info').replaceChildren(
+function valueCell(row) {
+  const dd = el('dd', { class: row.kind === 'meta' ? 'h3-meta' : null });
+  if (row.value == null) { dd.textContent = row.none; dd.classList.add('h3-none'); }
+  else if (row.band) dd.append(shape(row.band), row.value);
+  else if (row.unit) dd.append(...valueNodes(row));
+  else if (row.mono) dd.append(el('bdi', { dir: 'ltr', class: 'h3-mono', text: row.value }));
+  else dd.append(el('span', { dir: 'auto', text: row.value }));
+  if (row.note) dd.append(el('small', { text: row.note }));
+  return dd;
+}
+
+function attributionNodes(a) {
+  return [
     el('p', {}, 'البيانات: ', el('span', { dir: 'auto', text: a.credit }), '.'),
     el('p', {}, 'الترخيص: ', el('a', { href: a.licenceUrl, rel: 'noopener noreferrer', target: '_blank', text: a.licence }),
       a.sourceUrl ? ' · ' : '', a.sourceUrl ? el('a', { href: a.sourceUrl, rel: 'noopener noreferrer', target: '_blank', text: 'المصدر' }) : ''),
     el('p', { text: `التعديلات: ${a.changes}` }),
-  );
-  const list = state.index[mode];
-  $('#h3Count').replaceChildren(ltr(`${state.i + 1} / ${list.length}`));
-  $('#h3Prev').disabled = $('#h3Next').disabled = list.length < 2;
-  for (const b of document.querySelectorAll('#h3Views button')) { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)); if (b.dataset.view === 'photo') b.disabled = !state.photo; }
-  for (const b of document.querySelectorAll('#h3When button')) b.setAttribute('aria-pressed', String((b.dataset.when === 'after') === state.after));
-  $('#h3Accent').setAttribute('aria-pressed', String(state.accent));
-  $('#h3Accent').disabled = state.view === 'photo';
+  ];
 }
 
+function renderSheetPanels() {
+  const { pack } = state, label = modeLabel(pack);
+  $('#h3Label').textContent = label;
+  $('#h3Label').dataset.mode = state.mode;
+  const dl = $('#h3Table');
+  dl.replaceChildren();
+  for (const row of tableRows(pack)) dl.append(el('div', { 'data-row': row.key }, el('dt', { text: row.label }), valueCell(row)));
+  $('#h3TableNote').textContent = tableNote();
+  $('#h3Id').textContent = pack.id;
+  $('#h3BlockMode').textContent = label;
+  $('#h3Info').replaceChildren(...attributionNodes(attribution(pack)));
+  for (const b of document.querySelectorAll('#h3Views button')) { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)); if (b.dataset.view === 'photo') b.disabled = !state.photo; }
+}
+
+/** Controls both views share: the pack picker, «قبل / بعد», the view switch. */
+function renderShared() {
+  const list = state.index[state.mode];
+  $('#h3Count').replaceChildren(ltr(`${state.i + 1} / ${list.length}`));
+  $('#h3Prev').disabled = $('#h3Next').disabled = list.length < 2;
+  for (const b of document.querySelectorAll('#h3When button')) b.setAttribute('aria-pressed', String((b.dataset.when === 'after') === state.after));
+  for (const b of document.querySelectorAll('#h3Screens button')) { b.setAttribute('aria-pressed', String(b.dataset.screen === state.screen)); if (b.dataset.screen === 'holo') b.disabled = !state.stage; }
+  $('#h3Blade').setAttribute('aria-pressed', String(state.blade));
+}
+
+/** Which parts are on screen: one of the two views, its own controls, and the sheet without its 3D drawing. */
+function layout() {
+  const holo = state.screen === 'holo', flat = state.no3d;
+  $('#h3Holo').hidden = !holo;
+  $('#h3Sheet').hidden = holo;
+  $('#h3Views').hidden = holo || flat;
+  document.querySelector('.h3-out').hidden = holo;
+  $('#h3Blade').hidden = !holo;
+  $('#h3Reset').hidden = holo ? false : flat;
+  $('#h3Ar').hidden = !(holo && arAllowed(state.pack, state.xr));
+  $('#h3HoloSide').hidden = !state.blade;
+  $('#h3Sheet').classList.toggle('h3-flat', flat);       // without the 3D drawing the sheet is as tall as its content
+  $('#h3Three').hidden = flat;
+  $('#h3No3d').hidden = !flat;
+  if (flat) $('#h3No3d').textContent = NO_3D_AR;
+}
+
+// ---------------------------------------------------------------- the hologram
+function chip(name, ...kids) {
+  const c = el('div', { class: 'h3-chip', 'data-co': name }, ...kids);
+  c.style.opacity = '0';
+  $('#h3Callouts').append(c);
+  return c;
+}
+
+/** The floating callouts: numbers for a measured pack with a confirmed scale, and nothing at all otherwise. */
+function buildCallouts() {
+  $('#h3Callouts').replaceChildren();
+  const c = calloutModel(state.pack);
+  state.callouts = c;
+  if (!c) return;
+  const value = (v) => el('b', {}, ...valueNodes(v));
+  chip('depth', el('small', { text: c.depth.label }), value(c.depth), el('span', { class: 'h3-band' }, shape(c.band.band), c.band.text));
+  if (c.length) chip('length', el('small', { text: c.length.label }), value(c.length));
+  if (c.width) chip('width', el('small', { text: c.width.label }), value(c.width));
+  for (const mm of [25, 50]) if (state.stage.anchors[`ring${mm}`]) chip(`ring${mm}`, ltr(String(mm)), ' مم').classList.add('h3-tag');
+}
+
+/**
+ * Called by the stage after each frame: every chip follows its anchor and hides with the «بعد» picture. A ring tag
+ * sits on one of its ring's four ends: it keeps its place while that covers no callout, else moves to the next free
+ * end, and is put away for the moment when none is free.
+ */
+function placeCallouts(anchors) {
+  const st = state.stage, fade = (st.phase?.callouts ?? 1) * (1 - (st._after?.v ?? 0)), taken = [];
+  const box = (c, a) => {                                  // the chip's box from its anchor (offsets as in .h3-chip)
+    const w = c._w || (c._w = c.offsetWidth), h = c._h || (c._h = c.offsetHeight);
+    return c.dataset.co === 'depth' ? [a.x - w / 2, a.y - h - 4, w, h] : [a.x - w / 2, a.y - h / 2, w, h];
+  };
+  const free = (r) => !taken.some((b) => r[0] < b[0] + b[2] + 3 && b[0] < r[0] + r[2] + 3 && r[1] < b[1] + b[3] + 3 && b[1] < r[1] + r[3] + 3);
+  for (const c of $('#h3Callouts').children) {             // the callouts come first in the document, then the ring tags
+    const name = c.dataset.co, ring = c.classList.contains('h3-tag');
+    const k = (ring ? st.phase?.[name] ?? 1 : 1) * fade;
+    let a = anchors[name];
+    if (ring && k > 0.02) {
+      const ends = [c._end || name, name, `${name}_1`, `${name}_2`, `${name}_3`].filter((n) => anchors[n]?.shown);
+      c._end = ends.find((n) => free(box(c, anchors[n])));
+      a = c._end ? anchors[c._end] : null;
+    }
+    const on = !!a && a.shown && k > 0.02;
+    c.style.opacity = on ? String(Math.min(1, k)) : '0';
+    if (!on) continue;
+    taken.push(box(c, a));
+    c.style.transform = `translate(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px)`;
+  }
+}
+
+function renderProfile() {
+  if (!state.blade || state.screen !== 'holo') return;
+  const { g, r } = pen($('#h3HoloProfile'));
+  const out = drawSection(g, r, state.model, state.sec, { ...drawOptions(), inks: DARK_INKS });
+  $('#h3HoloProfileNote').textContent = out.note;
+  $('#h3BladeAt').value = String(Math.round(state.sec.t * 100));
+}
+
+function renderHoloPanels() {
+  const { pack, model: m } = state, label = modeLabel(pack);
+  $('#h3HoloLabel').textContent = label;
+  $('#h3HoloId').textContent = pack.id;
+  $('#h3HoloFoot').textContent = m.measured && !state.after ? `${shapeNote(state.stage.exag)} · الشبكة ${m.gridCm} سم` : shapeNote(state.stage.exag);
+  // the same values as the sheet's table, as text under the stage (and for a screen reader)
+  const rows = tableRows(pack).filter((r) => ['max_depth', 'length', 'width', 'band'].includes(r.key));
+  $('#h3HoloRead').replaceChildren(...rows.map((r) => el('div', { 'data-row': r.key }, el('dt', { text: r.label }), valueCell(r))));
+  $('#h3HoloNote').textContent = [coverageNote(pack), state.voidSuspect ? 'اشتباه تجويف تحت السطح: يحتاج فحصًا ميدانيًا.' : '', state.arNote || ''].filter(Boolean).join(' ');
+  const a = attribution(pack);
+  $('#h3HoloInfo').replaceChildren('البيانات: ', el('span', { dir: 'auto', text: a.credit }), ' · ',
+    el('a', { href: a.licenceUrl, rel: 'noopener noreferrer', target: '_blank', text: a.licence }),
+    ...(a.sourceUrl ? [' · ', el('a', { href: a.sourceUrl, rel: 'noopener noreferrer', target: '_blank', text: 'المصدر' })] : []));
+  state.stage.renderer.domElement.setAttribute('aria-label', `${label}. اسحب للتدوير وقرّب بإصبعين.`);
+}
+
+function renderHolo() {
+  const st = state.stage, key = `${state.mode}/${state.pack.id}/${st.quality.cells}`;
+  if (state.stageKey !== key) {
+    state.stageKey = key;
+    state.holoShown = st.show(state.model, { after: state.after, cutJ: state.sec.j, dims: !!calloutModel(state.pack) });
+    buildCallouts();
+    st.setBlade(state.blade, false);
+  } else { st.setAfter(state.after); st.setCut(state.sec.j); }
+  renderHoloPanels();
+  renderProfile();
+}
+
+// ---------------------------------------------------------------- one render for whichever view is on screen
 function render(keepView = false) {
   state.sec = sectionAt(state.field, state.model, state.cut);
-  layoutNo3d();
-  renderPanels();
+  layout();
+  renderShared();
+  if (state.screen === 'holo') { renderHolo(); return; }
+  renderSheetPanels();
   renderPlan();
   renderSection();
   renderThird(keepView);
 }
 
-// ---------------------------------------------------------------- the section line A–A
+function setScreen(screen) {
+  if (screen === 'holo' && !state.stage) return;
+  state.screen = screen;
+  if (state.model) render(true);
+  else layout();
+}
+
+// ---------------------------------------------------------------- the section line A–A (one position for both views)
 let cutFrame = 0;
 function setCut(t) {
   state.cut = Math.max(0, Math.min(1, t));
@@ -200,6 +342,7 @@ function setCut(t) {
     cutFrame = 0;
     if (!state.model) return;
     state.sec = sectionAt(state.field, state.model, state.cut);
+    if (state.screen === 'holo') { state.stage.setCut(state.sec.j); renderProfile(); return; }
     renderPlan(); renderSection();
     state.view3d?.setCut(state.sec.j);
   });
@@ -222,9 +365,24 @@ function bindGrip() {
   });
 }
 
-// ---------------------------------------------------------------- export
-/** Paper gets a still of the 3D drawing as it stands (same angle, same accent), taken before the print layout. */
+// ---------------------------------------------------------------- AR (hidden where the browser has none)
+async function startAr() {
+  state.arNote = '';
+  try {
+    $('#h3ArOverlay').hidden = false;
+    await state.stage.startAR(state.model, $('#h3ArOverlay'), () => { $('#h3ArOverlay').hidden = true; buildCallouts(); render(true); });
+  } catch (e) {
+    console.warn('AR not started:', e.message);
+    $('#h3ArOverlay').hidden = true;
+    state.arNote = 'تعذّر بدء الواقع المعزّز على هذا الجهاز.';
+  }
+  renderHoloPanels();
+}
+
+// ---------------------------------------------------------------- export (the sheet)
+/** Paper gets a still of the 3D drawing as it stands, taken before the print layout. */
 function prepareStill() {
+  if (state.screen !== 'sheet' && state.model) { setScreen('sheet'); state.view3d?.resize(); }   // paper is always the sheet
   const still = $('#h3Still'), src = state.view !== 'photo' && state.view3d && !state.no3d ? state.view3d.snapshot() : null;
   still.hidden = !src;
   if (!src) return;
@@ -252,7 +410,7 @@ function sheetCanvas() {
     drawPhoto(g, { x: 0, y: 0, w: 1100, h: 620 }, state.photo, photoLoop());
   } else if (state.view3d && !state.no3d) view = state.view3d.snapshot();
   drawSheet(cv.getContext('2d'), W, H, {
-    model: m, sec: state.sec, plan: planOptions(), after: state.after, rows: tableRows(state.pack), modeLabel: MODES[state.mode].label,
+    model: m, sec: state.sec, plan: planOptions(), after: state.after, rows: tableRows(state.pack), modeLabel: modeLabel(state.pack),
     id: state.pack.id, attr: attribution(state.pack), view, viewTitle: VIEW_TITLE[state.view], viewNote: $('#h3ThreeNote').textContent,
     viewMissing: NO_3D_AR, scale: scaleShown() && !!view, shadeTop: m.measured ? 1 : SHADE_TOP_NO_SCALE,
     tableNote: tableNote(), logo,
@@ -279,14 +437,14 @@ async function openItem() {
   attribution(pack);                                   // a pack without a credit or a licence is not shown
   const photo = await photoCanvas(pack);
   if (seq !== state.seq) return;
-  const model = displayModel(field, { cells: PHONE.matches ? 72 : 128, contour: contourLevel, coarse: PHONE.matches });
+  const model = displayModel(field, { cells: state.quality.cells, contour: contourLevel, coarse: PHONE.matches });
   let suspect = false;
-  if (!field.unitCm && Array.isArray(pack.box) && photo) {
+  if (!field.unitCm && !field.pending && Array.isArray(pack.box) && photo) {
     const [x0, y0, x1, y1] = pack.box, g = photo.getContext('2d', { willReadFrequently: true });
     try { suspect = !!voidCue(g.getImageData(0, 0, photo.width, photo.height), { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }).suspect; } catch { suspect = false; }
   }
   if (!photo && state.view === 'photo') state.view = 'solid';
-  Object.assign(state, { pack, field, model, photo, voidSuspect: suspect, after: false, cut: model.deepest.j / (model.gh - 1) });
+  Object.assign(state, { pack, field, model, photo, voidSuspect: suspect, after: false, arNote: '', cut: model.deepest.j / (model.gh - 1) });
   if (state.view3d) state.view3d.cutJ = null;
   render(false);
 }
@@ -298,9 +456,9 @@ function fail(e) {
   $('#h3Empty').textContent = EMPTY_AR;
 }
 
-function setMode(mode) {
+function setMode(mode, key = null) {
   if (!modeAllowed(mode, state.index)) return;
-  Object.assign(state, { mode, i: 0 });
+  Object.assign(state, { mode, i: Math.max(0, state.index[mode].findIndex((e) => e.key === key)) });
   for (const b of document.querySelectorAll('#h3Modes button')) b.setAttribute('aria-current', b.dataset.mode === mode ? 'true' : 'false');
   openItem().catch(fail);
 }
@@ -321,9 +479,14 @@ function buildModes() {
 
 async function init() {
   state.no3d = !webgl2Available();
+  state.quality = qualityFor({ coarse: PHONE.matches, memory: navigator.deviceMemory || 4, cores: navigator.hardwareConcurrency || 4, dpr: window.devicePixelRatio || 1 });
+  // test hooks, like the original's ?holo=force: ?bloom=on|off fixes the bloom whatever the frame rate
+  const forced = QS.get('bloom');
+  if (forced === 'on' || forced === 'off') state.quality.bloom = forced === 'on';
   try { state.index = await getJson('index.json'); } catch (e) { buildModes(); return fail(e); }
   buildModes();
-  const first = firstMode(state.index);
+  // ?mode=measured&id=<key> opens one pack directly (a link to one pothole; also used by the browser checks)
+  const first = modeAllowed(QS.get('mode'), state.index) ? QS.get('mode') : firstMode(state.index);
   if (!first) return fail(new Error('index without data'));
   // canvas text uses the page's fonts: have them ready before the first drawing
   await Promise.all(['400 12px Inter', '600 12px Inter', '400 12px "IBM Plex Sans Arabic"', '500 12px "IBM Plex Sans Arabic"', '600 12px "IBM Plex Sans Arabic"', '400 12px "IBM Plex Mono"']
@@ -331,23 +494,35 @@ async function init() {
   await loadLogo();
   $('#h3Stage').hidden = false;
   if (!state.no3d) {
-    try { state.view3d = new SheetView3D($('#h3Viewer')); } catch (e) { console.warn('3D view left out:', e.message); state.view3d = null; state.no3d = true; }
+    try {
+      state.stage = new HoloStage($('#h3HoloBox'), state.quality);
+      state.stage.lockQuality = forced === 'on' || forced === 'off';
+      state.stage.onFrame = placeCallouts;
+      state.view3d = new SheetView3D($('#h3Viewer'));
+    } catch (e) { console.warn('3D left out:', e.message); state.stage = null; state.view3d = null; state.no3d = true; }
   }
+  state.screen = state.stage && QS.get('view') !== 'sheet' ? 'holo' : 'sheet';
+  state.xr = !!state.stage && await HoloStage.arSupported();
   const step = (d) => () => { const n = state.index[state.mode].length; state.i = (state.i + d + n) % n; openItem().catch(fail); };
   $('#h3Prev').addEventListener('click', step(-1));
   $('#h3Next').addEventListener('click', step(1));
-  for (const b of document.querySelectorAll('#h3Views button')) b.addEventListener('click', () => { state.view = b.dataset.view; renderPanels(); renderThird(true); });
+  for (const b of document.querySelectorAll('#h3Screens button')) b.addEventListener('click', () => setScreen(b.dataset.screen));
+  for (const b of document.querySelectorAll('#h3Views button')) b.addEventListener('click', () => { state.view = b.dataset.view; renderSheetPanels(); renderThird(true); });
   for (const b of document.querySelectorAll('#h3When button')) b.addEventListener('click', () => { state.after = b.dataset.when === 'after'; render(true); });
-  $('#h3Accent').addEventListener('click', () => { state.accent = !state.accent; renderPanels(); renderThird(true); });
-  $('#h3Reset').addEventListener('click', () => state.view3d?.resetView());
+  $('#h3Blade').addEventListener('click', () => { state.blade = !state.blade; layout(); renderShared(); state.stage.setBlade(state.blade); renderProfile(); });
+  $('#h3BladeAt').addEventListener('input', (e) => setCut(Number(e.target.value) / 100));
+  $('#h3Reset').addEventListener('click', () => (state.screen === 'holo' ? state.stage.resetView() : state.view3d?.resetView()));
+  $('#h3Ar').addEventListener('click', startAr);
+  $('#h3ArEnd').addEventListener('click', () => state.stage?.arSession?.end());
   $('#h3Png').addEventListener('click', downloadPng);
   $('#h3Print').addEventListener('click', () => { prepareStill(); window.print(); });
   bindGrip();
   let resize = 0;
-  const redraw = () => { cancelAnimationFrame(resize); resize = requestAnimationFrame(() => { if (!state.model) return; renderPlan(); renderSection(); if (state.view === 'photo') renderThird(true); else renderScale(); }); };
+  const redraw = () => { cancelAnimationFrame(resize); resize = requestAnimationFrame(() => { if (!state.model || state.screen !== 'sheet') return; renderPlan(); renderSection(); if (state.view === 'photo') renderThird(true); else renderScale(); }); };
   new ResizeObserver(redraw).observe($('#h3Sheet'));
+  new ResizeObserver(() => renderProfile()).observe($('#h3HoloSide'));
   window.addEventListener('beforeprint', prepareStill);
-  setMode(first);
+  setMode(first, QS.get('id'));
 }
 
 init().then(() => { document.documentElement.dataset.ready = '1'; });

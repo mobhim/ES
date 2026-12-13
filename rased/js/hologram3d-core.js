@@ -1,12 +1,15 @@
 // Hologram demo viewer, pure part (no DOM, no three.js): modes and their on-screen labels, EXPRO depth bands,
-// height-field packs, the display model of the report sheet (one regular grid, cleaned for drawing), the closed
-// outline, plan dimensions, the section A–A, the data table and attribution lines.
+// height-field packs, the display model (one regular grid, cleaned for drawing), the closed outline, plan
+// dimensions, the section A–A, the data table, the hologram's callouts and build-in timeline, attribution lines.
 //
 // Three modes, and what each may show:
 //   illustrative  a VPP outline with a unitless schematic dip. No depth number, no band: every value «غير مقاس».
 //   estimated     the same shape with an estimated depth band. Allowed only when the registered test passed
 //                 (ES-rased docs/hologram/REGISTER.md, R-3D-01): index.register.passed === true.
-//   measured      a height field measured by a depth camera, a stereo rig or a scaled video reconstruction.
+//   measured      a height field measured by a depth camera, a stereo rig or a scaled video reconstruction. Its label
+//                 names the source. Its values appear only when the pack's scale check is «confirmed» (ES-rased
+//                 docs/hologram/SCALE_CHECK.md); until then every value reads «بانتظار التحقق من المقياس» and the
+//                 shape is drawn without any unit. A pack with partial coverage shows its sizes as «… على الأقل».
 // Drawing and measuring are kept apart: displayModel() cleans and smooths a copy for the drawings only; every number
 // on the sheet comes from the pack's measures or from the unsmoothed readings (sectionAt).
 // The data never ships with the site: the page reads ./hologram-data/, which exists only on a local demo server.
@@ -14,8 +17,27 @@
 export const MODES = Object.freeze({
   illustrative: { ar: 'توضيحي', label: 'تمثيل توضيحي، ليس قياسًا', numbers: false, bands: false },
   estimated: { ar: 'فئة تقديرية', label: 'تقدير تقريبي لفئة العمق، يؤكده المفتش', numbers: false, bands: true },
-  measured: { ar: 'مقاس', label: 'قياس بكاميرا عمق/فيديو، يؤكده المفتش', numbers: true, bands: true },
+  measured: { ar: 'مقاس', numbers: true, bands: true },
 });
+// A measured pack's label says how it was measured (owner, 2026-12-13). A pack with another method is refused.
+export const MEASURED_LABELS = Object.freeze({
+  stereo: 'قياس بكاميرا مجسّمة، يؤكده المفتش',
+  rgbd: 'قياس بكاميرا عمق، يؤكده المفتش',
+  video: 'قياس من فيديو، يؤكده المفتش',
+});
+/** The on-screen label of a pack: its source for a measured pack, the mode's sentence otherwise. */
+export function modeLabel(pack) {
+  if (pack?.mode !== 'measured') return MODES[pack.mode].label;
+  const l = MEASURED_LABELS[pack.method];
+  if (!l) throw new Error('measured pack without a known method');
+  return l;
+}
+export const SCALE_PENDING_AR = 'بانتظار التحقق من المقياس';
+export const AT_LEAST_AR = 'على الأقل';
+/** Has this measured pack's scale been checked? (scale_check comes from the measuring step.) */
+export const scaleConfirmed = (pack) => pack?.mode === 'measured' && pack.scale_check?.status === 'confirmed';
+/** What stands where a value may not be shown. */
+export const noneText = (pack) => (pack?.mode === 'measured' && !scaleConfirmed(pack) ? SCALE_PENDING_AR : NOT_MEASURED_AR);
 export const EMPTY_AR = 'لا تتوفر بيانات بعد';
 export const LOCKED_AR = 'غير مفعّل: لم يجتز التقدير اختباره المسجّل.';
 export const NO_3D_AR = 'العرض ثلاثي الأبعاد غير متاح في هذا المتصفح؛ يظهر المسقط والمقطع والجدول.';
@@ -43,6 +65,10 @@ export const HATCH = '#A99A6E';        // section hatching
 export const PATCH_COLOR = '#6F4E33';  // the «after» patch (Adobe)
 // Depth gradient, darker = deeper: road tone, Poster Sand, Adobe, Qasr Brown.
 export const RAMP = Object.freeze([[0, '#E9DDC5'], [0.18, '#DFC7A2'], [0.62, '#6F4E33'], [1, '#2A1F17']]);
+// The hologram's light on its dark stage (SAHOOD rules §8 and §10, dark mode): neutral sand below 25 mm, the
+// «مراقبة» mark's colour from 25 to 50 mm, the «مرتفع» mark's colour above 50 mm; the rings carry their value in
+// words, so no level is told by colour alone. Without a scale everything is neutral sand.
+export const HOLO = Object.freeze({ light: '#F1E8D7', sand: '#DFC7A2', text2: '#BDB1A6', low: '#B8AFA3', medium: '#E8B931', high: '#F08A3C', panel: '#1D150F', line: '#524032' });
 
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const RAMP_RGB = RAMP.map(([t, h]) => [t, hex(h)]);
@@ -99,11 +125,20 @@ export function decodePack(pack) {
     const raw = bytes(pack.depth_01mm_b64), lab = bytes(pack.label_b64);
     if (!(nx > 3 && ny > 3) || raw.length !== nx * ny * 2 || lab.length !== nx * ny || !(pack.cell_mm > 0)) throw new Error('measured pack: wrong size');
     if (pack.measures?.quality !== 'ok' || !(pack.measures.max_depth_mm > 0)) throw new Error('measured pack without an accepted measurement');
+    modeLabel(pack);                                       // a measured pack must name its source
     const dv = new DataView(raw.buffer), depthMm = new Float32Array(nx * ny);
     let nan = 0;
     for (let i = 0; i < nx * ny; i++) {
       const q = dv.getInt16(i * 2, true);
       if (q === -32768) { depthMm[i] = NaN; nan++; } else depthMm[i] = q / 10;
+    }
+    if (!scaleConfirmed(pack)) {
+      // scale not confirmed: the shape alone, unitless (0 at road level, 1 at its deepest); no reading leaves here
+      const clean = cleanForDisplay(depthMm, nx, ny), rel = new Float32Array(nx * ny);
+      let top = 0;
+      for (let i = 0; i < clean.length; i++) if (lab[i] && clean[i] > top) top = clean[i];
+      if (top > 0) for (let i = 0; i < rel.length; i++) rel[i] = Math.max(0, Math.min(1, clean[i] / top));
+      return { mode: 'measured', pending: true, w: nx, h: ny, unitCm: null, rel, mask: lab, noData: nan / (nx * ny) };
     }
     return { mode: 'measured', w: nx, h: ny, unitCm: pack.cell_mm / 10, depthMm, mask: lab, noData: nan / (nx * ny) };
   }
@@ -468,15 +503,17 @@ const num = (v, d = 0) => Number(v).toLocaleString('en-US', { minimumFractionDig
 /** A length for the sheet, in cm: one decimal under 20 cm. */
 export const cmText = (cm) => num(cm, cm < 20 ? 1 : 0);
 
-/** Numbers a mode may put on screen. Only a measured pack has any. */
+/** Numbers a pack may put on screen. Only a measured pack whose scale is confirmed has any. */
 export function shownMeasures(pack) {
-  if (pack.mode !== 'measured') return null;
+  if (!scaleConfirmed(pack)) return null;
   const m = pack.measures, band = BANDS.find((b) => b.key === m.band);
   return {
     maxDepthMm: m.max_depth_mm, meanDepthMm: m.mean_depth_mm ?? null, areaCm2: m.area_cm2 ?? null, volumeL: m.volume_l ?? null,
     lengthCm: m.length_mm != null ? m.length_mm / 10 : null, widthCm: m.width_mm != null ? m.width_mm / 10 : null, band,
     // within 5 mm of 25 or 50 mm the band is not settled by this measurement
     nearEdge: !!m.near_edge, ringSdMm: m.ring_sd_mm,
+    // part of the outline has no reading (stereo finds nothing on a dark floor): every size is then a lower bound
+    partial: !!m.partial, coverage: m.label_coverage ?? null,
   };
 }
 
@@ -488,28 +525,84 @@ const METHOD_AR = {
 };
 
 /**
- * Rows of the sheet's data table. A measurement row has value = null outside the measured mode, and the sheet
- * prints «غير مقاس» for it. Source, method and date are not measurements and are always given.
- * [{ key, label, value, unit, kind: 'measure' | 'band' | 'meta', band?, note? }]
+ * Rows of the sheet's data table. A measurement row has value = null when the pack may not show it, and the sheet
+ * prints row.none for it («غير مقاس», or «بانتظار التحقق من المقياس»). atLeast marks a lower bound: the sheet
+ * writes «على الأقل» after the unit. Source, method and date are not measurements and are always given.
+ * [{ key, label, value, unit, kind: 'measure' | 'band' | 'meta', none?, atLeast?, band?, note? }]
  */
 export function tableRows(pack) {
-  const m = shownMeasures(pack), v = (x, text) => (m && x != null ? text(x) : null);
+  const m = shownMeasures(pack), none = noneText(pack), atLeast = !!m?.partial;
+  const row = (key, label, x, text, unit) => ({ key, label, value: m && x != null ? text(x) : null, unit, kind: 'measure', none, atLeast: atLeast && m && x != null });
   const est = pack.mode === 'estimated' ? BANDS.find((b) => b.key === pack.band_pred) : null;
   const lic = LICENCES[pack.licence];
+  // a lower-bound depth settles the band only upward: «25–50 مم على الأقل»; below 25 mm it settles nothing
+  const bandText = !m ? null : !m.partial ? m.band.ar : m.band.key === 'low' ? 'غير محسومة: القراءة جزئية' : m.band.key === 'high' ? m.band.ar : `${m.band.ar} ${AT_LEAST_AR}`;
   return [
-    { key: 'length', label: 'الطول', value: v(m?.lengthCm, cmText), unit: 'سم', kind: 'measure' },
-    { key: 'width', label: 'العرض', value: v(m?.widthCm, cmText), unit: 'سم', kind: 'measure' },
-    { key: 'area', label: 'المساحة', value: v(m?.areaCm2, (x) => num(x, x < 100 ? 1 : 0)), unit: 'سم²', kind: 'measure' },
-    { key: 'max_depth', label: 'أقصى عمق', value: v(m?.maxDepthMm, (x) => num(x)), unit: 'مم', kind: 'measure' },
-    { key: 'mean_depth', label: 'متوسط العمق', value: v(m?.meanDepthMm, (x) => num(x)), unit: 'مم', kind: 'measure' },
-    { key: 'volume', label: 'الحجم', value: v(m?.volumeL, (x) => num(x, x < 1 ? 3 : 2)), unit: 'لتر', kind: 'measure' },
-    { key: 'band', label: 'فئة EXPRO', value: m ? m.band.ar : est ? `تقدير: ${est.ar}` : null, unit: null, kind: 'band', band: m ? m.band : est,
+    row('length', 'الطول', m?.lengthCm, cmText, 'سم'),
+    row('width', 'العرض', m?.widthCm, cmText, 'سم'),
+    row('area', 'المساحة', m?.areaCm2, (x) => num(x, x < 100 ? 1 : 0), 'سم²'),
+    row('max_depth', 'أقصى عمق', m?.maxDepthMm, (x) => num(x), 'مم'),
+    row('mean_depth', 'متوسط العمق', m?.meanDepthMm, (x) => num(x), 'مم'),
+    row('volume', 'الحجم', m?.volumeL, (x) => num(x, x < 1 ? 3 : 2), 'لتر'),
+    { key: 'band', label: 'فئة EXPRO', value: m ? bandText : est ? `تقدير: ${est.ar}` : null, unit: null, kind: 'band', none, band: m ? m.band : est,
       note: m?.nearEdge ? 'على الحد بين فئتين: يُتحقق بالمسطرة' : null },
     { key: 'source', label: 'المصدر والترخيص', value: `${pack.dataset_name || pack.dataset || NOT_RECORDED_AR} · ${lic ? lic.name : NOT_RECORDED_AR}`, unit: null, kind: 'meta' },
     { key: 'method', label: 'الطريقة', value: METHOD_AR[pack.method] || (pack.mode === 'measured' ? (pack.source_ar || NOT_RECORDED_AR) : METHOD_AR.outline), unit: null, kind: 'meta' },
     { key: 'date', label: 'تاريخ المعالجة', value: /^\d{4}-\d{2}-\d{2}$/.test(pack.made || '') ? pack.made : NOT_RECORDED_AR, unit: null, kind: 'meta', mono: true },
   ];
 }
+
+/** One line about partial coverage for the sheet's note, or '' (measured packs with a confirmed scale only). */
+export function coverageNote(pack) {
+  const m = shownMeasures(pack);
+  if (!m?.partial || m.coverage == null) return '';
+  return `تغطية القياس ${Math.round(m.coverage * 100)}% من مساحة الحفرة: أجزاء من القاع بلا قراءة، فكل مقاس حدّ أدنى («${AT_LEAST_AR}»).`;
+}
+
+// ---------------------------------------------------------------- the hologram
+/**
+ * What the hologram's floating callouts say: the same strings as the sheet's table (they are made from its rows).
+ * null when the pack may show no number (outline packs, an unconfirmed scale): nothing is floated then.
+ * { depth, length, width: { label, value, unit, atLeast } | null, band: { band, text, note } }
+ */
+export function calloutModel(pack) {
+  if (!shownMeasures(pack)) return null;
+  const rows = Object.fromEntries(tableRows(pack).map((r) => [r.key, r]));
+  const pick = (r) => (r.value == null ? null : { label: r.label, value: r.value, unit: r.unit, atLeast: !!r.atLeast });
+  return { depth: pick(rows.max_depth), length: pick(rows.length), width: pick(rows.width), band: { band: rows.band.band, text: rows.band.value, note: rows.band.note } };
+}
+
+export const BUILD_MS = 1500;
+const clamp01 = (t) => Math.max(0, Math.min(1, t));
+/**
+ * The build-in, `ms` after it starts (1.5 s in all): the scan beam crosses the plate, the surface rises behind it,
+ * then the 25 mm and the 50 mm rings light up and the callouts fade in. Past the end, or under reduced motion
+ * (ms = Infinity), it is the finished picture.
+ */
+export function buildPhase(ms) {
+  if (!(ms < BUILD_MS)) return { beam: 1, rise: 1, ring25: 1, ring50: 1, callouts: 1, done: true };
+  const t = Math.max(0, ms), b = clamp01(t / 800), r = clamp01((t - 300) / 800);
+  return {
+    beam: b * b * (3 - 2 * b), rise: 1 - (1 - r) ** 3,
+    ring25: clamp01((t - 1100) / 220), ring50: clamp01((t - 1200) / 300), callouts: clamp01((t - 1150) / 350), done: false,
+  };
+}
+
+/** Drawing quality of the hologram for a device: grid cells, bloom, pixel ratio. A weak phone starts without bloom. */
+export function qualityFor({ coarse = false, memory = 4, cores = 4, dpr = 1 } = {}) {
+  const weak = coarse && (memory <= 4 || cores <= 4);
+  return { cells: coarse ? 72 : 128, bloom: !weak, pixelRatio: Math.min(weak ? 1.5 : 2, dpr || 1) };
+}
+/** One step down when the measured frame rate is low: first the bloom, then the pixel ratio. null = keep. */
+export function stepDown(q, fps) {
+  if (!(fps > 0)) return null;
+  if (q.bloom && fps < 45) return { ...q, bloom: false };
+  if (q.pixelRatio > 1 && fps < 30) return { ...q, pixelRatio: 1 };
+  return null;
+}
+
+/** AR places the hologram at real size, so it is offered for a measured pack with a confirmed scale only. */
+export const arAllowed = (pack, xrSupported) => !!xrSupported && scaleConfirmed(pack);
 
 const LICENCES = {
   'CC-BY-4.0': { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },

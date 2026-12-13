@@ -4,7 +4,7 @@
 // scale the drawings say «غير مقاس» / «بلا مقياس» where a number would be.
 import { contourLevel } from './contours.js';
 import {
-  INK, INK_2, PAPER, GROUND, STONE, HATCH, BAND_EDGES_MM, NOT_MEASURED_AR, NO_SCALE_AR, NOT_RECORDED_AR,
+  INK, INK_2, PAPER, GROUND, STONE, HATCH, HOLO, BAND_EDGES_MM, NOT_MEASURED_AR, NO_SCALE_AR, NOT_RECORDED_AR, AT_LEAST_AR,
   rampRgb, chainLoops, cmText,
 } from './hologram3d-core.js';
 
@@ -50,15 +50,18 @@ function barCm(spanCm, share = 0.3) {
   return [100, 50, 20, 10, 5, 2, 1, 0.5].find((x) => x <= share * spanCm) || 0.5;
 }
 
-function scaleBar(g, xRight, y, pxPerCm, spanCm) {
+function scaleBar(g, xRight, y, pxPerCm, spanCm, ink = INK) {
   const cm = barCm(spanCm), len = cm * pxPerCm, x0 = xRight - len;
   g.save();
-  g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = LINE; g.setLineDash([]);
+  g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = LINE; g.setLineDash([]);
   g.fillRect(x0, y - 3, len / 2, 3);
   g.strokeRect(x0, y - 3, len, 3);
   g.restore();
-  label(g, `${num(cm, cm < 1 ? 1 : 0)} سم`, x0 - 6, y, { color: INK });
+  label(g, `${num(cm, cm < 1 ? 1 : 0)} سم`, x0 - 6, y, { color: ink });
 }
+
+/** The section drawn light on the hologram's dark panel (the same drawing, other inks). */
+export const DARK_INKS = Object.freeze({ ink: HOLO.light, ink2: HOLO.text2, paper: HOLO.panel, hatch: HOLO.line });
 
 function tracePath(g, pts, X, Y, close = true) {
   g.beginPath();
@@ -144,7 +147,7 @@ export function drawPlan(g, r, m, o = {}) {
   if (d) {
     const P = (a, b) => [X(d.c[0] + d.u[0] * a + d.v[0] * b), Y(d.c[1] + d.u[1] * a + d.v[1] * b)];
     const sv = d.v[0] * 0.3 + d.v[1] > 0 ? 1 : -1, su = d.u[0] + d.u[1] * 0.3 > 0 ? 1 : -1;
-    const txt = (cm) => (cm != null ? `${cmText(cm)} سم` : NOT_MEASURED_AR);
+    const txt = (cm) => (cm != null ? `${cmText(cm)} سم${o.atLeast ? ` ${AT_LEAST_AR}` : ''}` : (o.none || NOT_MEASURED_AR));
     const vEdge = sv > 0 ? d.lv[1] : d.lv[0], uEdge = su > 0 ? d.lu[1] : d.lu[0];
     dimension(g, P(d.lu[0], vEdge), P(d.lu[1], vEdge), [d.v[0] * sv, d.v[1] * sv], txt(o.lengthCm));
     dimension(g, P(uEdge, d.lv[0]), P(uEdge, d.lv[1]), [d.u[0] * su, d.u[1] * su], txt(o.widthCm));
@@ -183,6 +186,7 @@ export function drawPlan(g, r, m, o = {}) {
  * road level is a thin datum; 25 and 50 mm are dashed and labelled; the deepest reading of the cut has a leader.
  */
 export function drawSection(g, r, m, sec, o = {}) {
+  const T = { ink: INK, ink2: INK_2, paper: PAPER, hatch: HATCH, ...o.inks };
   const padL = 48, padR = 20, padT = 46, padB = 30;
   const aw = r.w - padL - padR, ah = r.h - padT - padB;
   let sx, dpx, range;                                   // px per display cell; px per depth unit; drawn depth range
@@ -199,52 +203,55 @@ export function drawSection(g, r, m, sec, o = {}) {
   const surface = () => sec.pts.forEach((p, k) => (k ? g.lineTo(X(p.i), Y(shown(p))) : g.moveTo(X(p.i), Y(shown(p)))));
   g.save();
   g.lineJoin = 'round';
-  hatch(g, () => { g.beginPath(); surface(); g.lineTo(x0 + pw, yBot); g.lineTo(x0, yBot); g.closePath(); }, { x: x0, y: yRoad - 8, w: pw, h: yBot - yRoad + 8 });
+  hatch(g, () => { g.beginPath(); surface(); g.lineTo(x0 + pw, yBot); g.lineTo(x0, yBot); g.closePath(); }, { x: x0, y: yRoad - 8, w: pw, h: yBot - yRoad + 8 }, { color: T.hatch });
   const ins = sec.pts.filter((p) => p.inside), pat = sec.pts.filter((p) => p.patch > 0.5);
   if (o.after && pat.length > 1) {                       // the patch: the old void, cross-hatched, under a level surface
     const trace = () => pat.forEach((p, k) => (k ? g.lineTo(X(p.i), Y(Math.max(0, p.z))) : g.moveTo(X(p.i), Y(Math.max(0, p.z)))));
     const old = () => { g.beginPath(); trace(); g.lineTo(X(pat[pat.length - 1].i), yRoad); g.lineTo(X(pat[0].i), yRoad); g.closePath(); };
-    g.save(); old(); g.fillStyle = PAPER; g.fill(); g.restore();
-    hatch(g, old, { x: x0, y: yRoad, w: pw, h: yBot - yRoad }, { gap: 5, color: INK_2, cross: true });
-    g.strokeStyle = INK_2; g.lineWidth = THIN; g.setLineDash([3, 3]);
+    g.save(); old(); g.fillStyle = T.paper; g.fill(); g.restore();
+    hatch(g, old, { x: x0, y: yRoad, w: pw, h: yBot - yRoad }, { gap: 5, color: T.ink2, cross: true });
+    g.strokeStyle = T.ink2; g.lineWidth = THIN; g.setLineDash([3, 3]);
     g.beginPath(); trace(); g.stroke();
   }
   if (m.measured) {                                      // EXPRO band limits
-    g.strokeStyle = INK_2; g.lineWidth = THIN;
+    g.strokeStyle = T.ink2; g.lineWidth = THIN;
     for (const mm of BAND_EDGES_MM) {
       const y = Math.round(Y(mm)) + 0.5;
       g.setLineDash(DASH[mm]); g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + pw, y); g.stroke();
-      label(g, `${mm} مم`, x0 - 6, y, { base: 'middle', color: INK });
+      label(g, `${mm} مم`, x0 - 6, y, { base: 'middle', color: T.ink });
     }
-    label(g, '0', x0 - 6, yRoad, { base: 'middle' });
+    label(g, '0', x0 - 6, yRoad, { base: 'middle', color: T.ink2 });
   }
-  g.setLineDash([]); g.strokeStyle = INK_2; g.lineWidth = THIN;                    // road level, the datum
+  g.setLineDash([]); g.strokeStyle = T.ink2; g.lineWidth = THIN;                    // road level, the datum
   g.beginPath(); g.moveTo(x0, yRoad); g.lineTo(x0 + pw, yRoad); g.stroke();
-  g.strokeStyle = INK; g.lineWidth = STRONG; g.beginPath(); surface(); g.stroke();   // the cut surface
-  label(g, 'A', x0 - 10, yRoad - 7, { size: 12, weight: 600, color: INK, align: 'center' });
-  label(g, 'A', x0 + pw + 10, yRoad - 7, { size: 12, weight: 600, color: INK, align: 'center' });
+  g.strokeStyle = T.ink; g.lineWidth = STRONG; g.beginPath(); surface(); g.stroke();   // the cut surface
+  label(g, 'A', x0 - 10, yRoad - 7, { size: 12, weight: 600, color: T.ink, align: 'center' });
+  label(g, 'A', x0 + pw + 10, yRoad - 7, { size: 12, weight: 600, color: T.ink, align: 'center' });
   // the deepest point of this cut, with a leader up to clear space above the road
   let note;
   if (o.after) note = 'بعد الترقيع: تصوّر، ليس قياسًا';
   else if (!sec.crosses) note = 'المقطع خارج حدود الحفرة';
   else {
     let i, text;
-    if (sec.deepest) { i = sec.deepest.i; text = `أعمق نقطة في المقطع: ${num(Math.max(0, sec.deepest.mm))} مم`; }
-    else { const p = ins.reduce((a, b) => (b.z > a.z ? b : a), ins[0]); i = p.i; text = `أعمق نقطة: ${NOT_MEASURED_AR}`; }
+    if (sec.deepest) { i = sec.deepest.i; text = `أعمق نقطة في المقطع: ${num(Math.max(0, sec.deepest.mm))} مم${o.atLeast ? ` ${AT_LEAST_AR}` : ''}`; }
+    else { const p = ins.reduce((a, b) => (b.z > a.z ? b : a), ins[0]); i = p.i; text = `أعمق نقطة: ${o.none || NOT_MEASURED_AR}`; }
     const k = Math.max(0, Math.min(m.gw - 2, Math.floor(i))), f = i - k;
     const z = sec.pts[k].z * (1 - f) + sec.pts[k + 1].z * f, px = X(i), py = Y(Math.max(0, z));
     const dir = px < x0 + pw / 2 ? 1 : -1, ey = yRoad - 28;
-    g.fillStyle = INK; g.beginPath(); g.arc(px, py, 2.6, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = INK; g.lineWidth = THIN; g.beginPath(); g.moveTo(px, py); g.lineTo(px, ey); g.lineTo(px + dir * 8, ey); g.stroke();
-    label(g, text, px + dir * 12, ey, { color: INK, weight: 500, base: 'middle', align: dir > 0 ? 'left' : 'right' });
+    g.fillStyle = T.ink; g.beginPath(); g.arc(px, py, 2.6, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = T.ink; g.lineWidth = THIN; g.beginPath(); g.moveTo(px, py); g.lineTo(px, ey); g.lineTo(px + dir * 8, ey); g.stroke();
+    // the text keeps inside the drawing, whichever side of the leader it starts on
+    g.font = font(11, 500);
+    const tw = g.measureText(text).width, tx = Math.max(r.x + 4, Math.min(r.x + r.w - 4 - tw, dir > 0 ? px + 12 : px - 12 - tw));
+    label(g, text, tx, ey, { color: T.ink, weight: 500, base: 'middle', align: 'left' });
     note = text;
   }
-  if (o.after || !sec.crosses) label(g, note, x0 + pw / 2, yRoad - 28, { color: INK, weight: 500, base: 'middle', align: 'center' });
-  label(g, 'مستوى الطريق', x0 + pw - 4, yRoad - 12, { align: 'right', size: 10 });     // clear of small bumps above the road
+  if (o.after || !sec.crosses) label(g, note, x0 + pw / 2, yRoad - 28, { color: T.ink, weight: 500, base: 'middle', align: 'center' });
+  label(g, 'مستوى الطريق', x0 + pw - 4, yRoad - 12, { align: 'right', size: 10, color: T.ink2 });     // clear of small bumps above the road
   if (m.measured) {
-    label(g, `مقياس رأسي ×${m.exagSection}`, x0, yBot + 16, { align: 'left', color: INK });
-    scaleBar(g, x0 + pw, yBot + 16, sx / m.cellCm, (m.gw - 1) * m.cellCm);
-  } else label(g, NO_SCALE_AR, x0, yBot + 16, { align: 'left', color: INK });
+    label(g, `مقياس رأسي ×${m.exagSection}`, x0, yBot + 16, { align: 'left', color: T.ink });
+    scaleBar(g, x0 + pw, yBot + 16, sx / m.cellCm, (m.gw - 1) * m.cellCm, T.ink);
+  } else label(g, NO_SCALE_AR, x0, yBot + 16, { align: 'left', color: T.ink });
   g.restore();
   return { note, yRoad, x0, pw };
 }
@@ -341,7 +348,7 @@ export function drawSheet(g, W, H, d) {
   title('مسقط أفقي', W - M, y); title('مقطع A–A', M + half, y);
   y += 8 * u;
   scaled((r) => drawPlan(g, r, d.model, d.plan), { x: W - M - half, y, w: half, h: rh });
-  scaled((r) => drawSection(g, r, d.model, d.sec, { after: d.after }), { x: M, y, w: half, h: rh });
+  scaled((r) => drawSection(g, r, d.model, d.sec, { after: d.after, atLeast: d.plan?.atLeast, none: d.plan?.none }), { x: M, y, w: half, h: rh });
   y += rh + 10 * u; rule(y);
   // table and title block heights first, so the third drawing takes what is left
   g.font = font(10.5 * u);
@@ -368,9 +375,9 @@ export function drawSheet(g, W, H, d) {
     g.strokeStyle = STONE; g.lineWidth = u; g.beginPath(); g.moveTo(xr - colW, yy + rowH); g.lineTo(xr, yy + rowH); g.stroke();
     label(g, row.label, xr, yy + 17 * u, { size: 11.5 * u });
     const vx = xr - 118 * u;
-    if (row.value == null) label(g, NOT_MEASURED_AR, vx, yy + 17 * u, { size: 11.5 * u });
+    if (row.value == null) label(g, row.none || NOT_MEASURED_AR, vx, yy + 17 * u, { size: 11.5 * u });
     else {
-      const text = row.unit ? `${row.value} ${row.unit}` : row.value;
+      const text = row.unit ? `${row.value} ${row.unit}${row.atLeast ? ` ${AT_LEAST_AR}` : ''}` : row.value;
       g.font = font(12 * u, row.kind === 'meta' ? 400 : 600);
       const max = colW - 124 * u - (row.band ? 18 * u : 0);
       if (row.band) bandShape(g, row.band, vx - 7 * u, yy + 12 * u);

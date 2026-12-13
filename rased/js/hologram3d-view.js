@@ -3,31 +3,14 @@
 // thin 25 and 50 mm contour lines, a faint road grid draped on the surface, one closed rim line at road level and
 // a thin cutting plane at the section A–A. Axonometric (orthographic) camera: three-quarter view at 35 degrees
 // with the pothole filling about 60% of the frame; «إعادة الزاوية» returns to exactly that view.
-// Frames are drawn on demand; only the optional hologram accent animates (slowly, and not under reduced motion).
+// Frames are drawn on demand and nothing animates: the glowing, moving picture is the hologram (hologram3d-stage.js).
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
 import { contourLevel } from './contours.js';
-import { HOLO_BG } from './hologram.js';
 import { INK, INK_2, PAPER, GROUND, PATCH_COLOR, BAND_EDGES_MM, rampRgb, windowAround } from './hologram3d-core.js';
 
-const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const AZIMUTH = (-38 * Math.PI) / 180, ELEVATION = (35 * Math.PI) / 180, FILL = 0.6;
-const SCAN_PERIOD_MS = 7000;
 export const SHADE_TOP_NO_SCALE = 0.62;     // the unitless bowl uses the gradient's lighter part only
-
-const GLOW_VERT = /* glsl */`
-uniform float uScanX, uScanW, uScanOn;
-varying float vGlow;
-void main() {
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  float d = (position.x - uScanX) / uScanW;
-  vGlow = uScanOn * exp(-d * d);
-}`;
-const GLOW_FRAG = /* glsl */`
-uniform vec3 uColor;
-uniform float uOpacity;
-varying float vGlow;
-void main() { gl_FragColor = vec4(uColor * (1.0 + 1.4 * vGlow), uOpacity * (0.6 + 0.4 * vGlow)); }`;
 
 export class SheetView3D {
   constructor(host) {
@@ -51,14 +34,9 @@ export class SheetView3D {
     this.scene.add(sun);
     this.group = new THREE.Group();
     this.scene.add(this.group);
-    this.glow = [];
-    this._frame = 0; this._loop = 0; this.visible = true; this.frames = 0;
+    this._frame = 0; this.frames = 0;
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(host);
-    this._io = new IntersectionObserver((es) => { this.visible = es.some((e) => e.isIntersecting); this._syncLoop(); });
-    this._io.observe(host);
-    document.addEventListener('visibilitychange', () => this._syncLoop());
-    RM.addEventListener?.('change', () => this._syncLoop());
   }
 
   resize() {
@@ -82,47 +60,17 @@ export class SheetView3D {
   }
 
   requestRender() {
-    if (this._frame || this._loop) return;
+    if (this._frame) return;
     this._frame = requestAnimationFrame(() => { this._frame = 0; this.render(); });
   }
 
   render() { this.frames++; this.renderer.render(this.scene, this.camera); }
 
-  _syncLoop() {
-    const run = !!this.accent && this.glow.length > 0 && !RM.matches && this.visible && !document.hidden;
-    if (run && !this._loop) {
-      const t0 = performance.now();
-      const tick = (now) => {
-        this._loop = requestAnimationFrame(tick);
-        this._scan(((now - t0) % SCAN_PERIOD_MS) / SCAN_PERIOD_MS, true);
-        this.render();
-      };
-      this._loop = requestAnimationFrame(tick);
-    } else if (!run && this._loop) {
-      cancelAnimationFrame(this._loop); this._loop = 0;
-      this._scan(0, false);
-      this.requestRender();
-    }
-  }
-
-  _scan(phase, on) {
-    if (!this.span) return;
-    const x = -this.span.w * 0.6 + phase * this.span.w * 1.2;
-    for (const mat of this.glow) { mat.uniforms.uScanX.value = x; mat.uniforms.uScanOn.value = on ? 1 : 0; }
-  }
-
   _lines(name, arr, color, opacity, loop = false) {
     if (!arr.length) return null;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-    let mat;
-    if (this.accent) {
-      mat = new THREE.ShaderMaterial({
-        vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity }, uScanX: { value: 0 }, uScanW: { value: this.span.w * 0.07 }, uScanOn: { value: 0 } },
-      });
-      this.glow.push(mat);
-    } else mat = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+    const mat = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
     const obj = loop ? new THREE.LineLoop(geo, mat) : new THREE.LineSegments(geo, mat);
     obj.name = name;
     this.group.add(obj);
@@ -131,12 +79,12 @@ export class SheetView3D {
 
   /**
    * @param {object} m core.displayModel()
-   * @param {{ after?: boolean, style?: 'solid'|'lines', accent?: boolean, keepView?: boolean }} o
+   * @param {{ after?: boolean, style?: 'solid'|'lines', keepView?: boolean }} o
    */
   show(m, o = {}) {
     const keep = o.keepView && this.home ? { p: this.camera.position.clone(), t: this.controls.target.clone(), z: this.camera.zoom } : null;
     this.clear();
-    this.accent = !!o.accent; this.style = o.style === 'lines' ? 'lines' : 'solid'; this.after = !!o.after; this.model = m;
+    this.style = o.style === 'lines' ? 'lines' : 'solid'; this.after = !!o.after; this.model = m;
     const win = windowAround(m, 0.12), nx = win.i1 - win.i0 + 1, ny = win.j1 - win.j0 + 1;
     const cu = m.cellCm ?? 1, W = (nx - 1) * cu, D = (ny - 1) * cu;
     // depth of a display cell in world units (cm when measured; otherwise a share of the outline's width)
@@ -153,12 +101,11 @@ export class SheetView3D {
 
     // the surface: one indexed grid, smooth normals
     const pos = new Float32Array(nx * ny * 3), col = new Float32Array(nx * ny * 3), c = new THREE.Color();
-    const dark = this.accent, patch = new THREE.Color(PATCH_COLOR), road = new THREE.Color(GROUND), shadeTop = m.measured ? 1 : SHADE_TOP_NO_SCALE;
+    const patch = new THREE.Color(PATCH_COLOR), road = new THREE.Color(GROUND), shadeTop = m.measured ? 1 : SHADE_TOP_NO_SCALE;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, cell = (j + win.j0) * m.gw + i + win.i0, z = zAt(i, j);
       pos[k * 3] = wx(i); pos[k * 3 + 1] = -dy * z; pos[k * 3 + 2] = wz(j);
-      if (dark) c.set(0x241913);
-      else if (this.after) c.copy(road).lerp(patch, THREE.MathUtils.smoothstep(m.patch[cell], 0.3, 0.7));
+      if (this.after) c.copy(road).lerp(patch, THREE.MathUtils.smoothstep(m.patch[cell], 0.3, 0.7));
       else { const rgb = rampRgb(m.measured ? z / m.zTop : m.inside[cell] ? 0.1 + (shadeTop - 0.1) * z : 0); c.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace); }
       col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     }
@@ -171,7 +118,7 @@ export class SheetView3D {
     geo.computeVertexNormals();
     // pushed back a little in depth, so the lines drawn on the surface are never broken by it
     const base = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2 };
-    const paper = dark ? HOLO_BG : PAPER;
+    const paper = PAPER;
     this.mesh = new THREE.Mesh(geo, this.style === 'lines'
       ? new THREE.MeshBasicMaterial({ ...base, color: paper })                 // hidden-line drawing: the surface only hides
       : new THREE.MeshLambertMaterial({ ...base, vertexColors: true }));
@@ -195,12 +142,12 @@ export class SheetView3D {
     const wg = new THREE.BufferGeometry();
     wg.setAttribute('position', new THREE.Float32BufferAttribute(wall, 3));
     wg.computeVertexNormals();
-    const skirt = new THREE.Mesh(wg, this.style === 'lines' ? new THREE.MeshBasicMaterial({ ...base, color: paper }) : new THREE.MeshLambertMaterial({ ...base, color: dark ? 0x1d140f : 0xdccbad }));
+    const skirt = new THREE.Mesh(wg, this.style === 'lines' ? new THREE.MeshBasicMaterial({ ...base, color: paper }) : new THREE.MeshLambertMaterial({ ...base, color: 0xdccbad }));
     skirt.name = 'block_walls';
     this.group.add(skirt);
     Object.assign(this, { _yBase: yBase });
 
-    const lineInk = dark ? 0xdfc7a2 : new THREE.Color(INK).getHex(), lineSoft = dark ? 0xe8b931 : new THREE.Color(INK_2).getHex();
+    const lineInk = new THREE.Color(INK).getHex(), lineSoft = new THREE.Color(INK_2).getHex();
     // road grid draped on the surface: for scale when measured, as plain wires in the «سطح» drawing
     const lines = this.style === 'lines';
     let stepCells = 0;
@@ -237,14 +184,14 @@ export class SheetView3D {
       const [i2, j2] = corners[(k + 1) % 4];
       blockEdges.push(wx(i), -dy * zAt(i, j), wz(j), wx(i), yBase, wz(j), wx(i), yBase, wz(j), wx(i2), yBase, wz(j2));
     });
-    this._lines('block_edges', blockEdges, lineInk, dark ? 0.7 : 0.8);
+    this._lines('block_edges', blockEdges, lineInk, 0.8);
 
     // cutting plane at A–A: a thin sheet and the cut line on the surface
     const top = size * 0.03, bottom = yBase;
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.Float32BufferAttribute([wx(0), top, 0, wx(nx - 1), top, 0, wx(nx - 1), bottom, 0, wx(0), bottom, 0], 3));
     pg.setIndex([0, 1, 2, 0, 2, 3]);
-    this.cutPlane = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: dark ? 0xdfc7a2 : new THREE.Color(INK).getHex(), transparent: true, opacity: dark ? 0.12 : 0.09, side: THREE.DoubleSide, depthWrite: false }));
+    this.cutPlane = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: lineInk, transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false }));
     this.cutPlane.name = 'cut_plane';
     const eg = new THREE.BufferGeometry();
     eg.setAttribute('position', new THREE.Float32BufferAttribute([wx(0), bottom, 0, wx(0), top, 0, wx(nx - 1), top, 0, wx(nx - 1), bottom, 0], 3));
@@ -278,8 +225,6 @@ export class SheetView3D {
     this._frustum();
     if (keep) { this.camera.position.copy(keep.p); this.controls.target.copy(keep.t); this.camera.zoom = keep.z; this.camera.updateProjectionMatrix(); this.controls.update(); }
     else this.resetView();
-    this._scan(0, false);
-    this._syncLoop();
     this.render();
     return { vertices: nx * ny, triangles: idx.length / 3 };
   }
@@ -321,6 +266,6 @@ export class SheetView3D {
       this.group.remove(o);
       o.traverse((n) => { n.geometry?.dispose(); n.material?.dispose?.(); });
     }
-    this.glow = []; this.mesh = null; this.cutLine = null; this.cutPlane = null;
+    this.mesh = null; this.cutLine = null; this.cutPlane = null;
   }
 }
