@@ -7,9 +7,10 @@
 //   estimated     the same shape with an estimated depth band. Allowed only when the registered test passed
 //                 (ES-rased docs/hologram/REGISTER.md, R-3D-01): index.register.passed === true.
 //   measured      a height field measured by a depth camera, a stereo rig or a scaled video reconstruction. Its label
-//                 names the source. Its values appear only when the pack's scale check is «confirmed» (ES-rased
-//                 docs/hologram/SCALE_CHECK.md); until then every value reads «بانتظار التحقق من المقياس» and the
-//                 shape is drawn without any unit. A pack with partial coverage shows its sizes as «… على الأقل».
+//                 names the source. Its values appear only when the pack's scale check is «confirmed» on a basis
+//                 the viewer can state (ES-rased docs/hologram/SCALE_CHECK.md), and that sentence goes with them;
+//                 until then every value reads «بانتظار التحقق من المقياس» and the shape is drawn without any
+//                 unit. A pack with partial coverage shows its sizes as «… على الأقل».
 // Drawing and measuring are kept apart: displayModel() cleans and smooths a copy for the drawings only; every number
 // on the sheet comes from the pack's measures or from the unsmoothed readings (sectionAt).
 // The data never ships with the site: the page reads ./hologram-data/, which exists only on a local demo server.
@@ -34,8 +35,25 @@ export function modeLabel(pack) {
 }
 export const SCALE_PENDING_AR = 'بانتظار التحقق من المقياس';
 export const AT_LEAST_AR = 'على الأقل';
-/** Has this measured pack's scale been checked? (scale_check comes from the measuring step.) */
-export const scaleConfirmed = (pack) => pack?.mode === 'measured' && pack.scale_check?.status === 'confirmed';
+/**
+ * How a confirmed scale was established, in the words shown beside the values (owner, 2026-12-13;
+ * docs/hologram/SCALE_CHECK.md). stereo_baseline: the clouds' own baseline against the camera maker's.
+ */
+const SCALE_BASIS_AR = {
+  stereo_baseline: (sc) => (Number.isInteger(sc.baseline_mm) && sc.baseline_mm > 0 ? `المقياس مستنتج من قاعدة الكاميرا المجسّمة (${sc.baseline_mm} مم)` : ''),
+};
+/** The sentence that goes with a measured pack's values: where its scale comes from. '' when it has no stated basis. */
+export const scaleNote = (pack) => (pack?.mode === 'measured' && pack.scale_check?.status === 'confirmed' && SCALE_BASIS_AR[pack.scale_check.basis]?.(pack.scale_check)) || '';
+/** May this measured pack show numbers? Its scale check is confirmed AND the viewer can say on what basis. */
+export const scaleConfirmed = (pack) => scaleNote(pack) !== '';
+/**
+ * A synthetic fixture of the browser probe (make_test_packs.py), never data: stamped on the hologram, on the sheet and
+ * on the sheet's picture, and never exported or printed from the page's buttons.
+ */
+export const TEST_INPUT_AR = 'مدخل اختبار · ليس بيانات ولا قياسًا';
+export const NO_EXPORT_TEST_AR = 'مدخل اختبار: لا يُصدَّر ولا يُطبع.';
+export const isTestInput = (pack) => !!pack && (pack.test_input === true || pack.scale_check?.test_input === true || pack.dataset === 'test');
+export const exportAllowed = (pack) => !!pack && !isTestInput(pack);
 /** What stands where a value may not be shown. */
 export const noneText = (pack) => (pack?.mode === 'measured' && !scaleConfirmed(pack) ? SCALE_PENDING_AR : NOT_MEASURED_AR);
 export const EMPTY_AR = 'لا تتوفر بيانات بعد';

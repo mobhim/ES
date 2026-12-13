@@ -9,11 +9,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { contourLevel } from '../js/contours.js';
 import {
   MODES, MEASURED_LABELS, BANDS, BAND_EDGES_MM, RAMP, HOLO, EMPTY_AR, NOT_MEASURED_AR, NO_SCALE_AR, SCALE_PENDING_AR, AT_LEAST_AR, BUILD_MS,
-  bandOf, rampRgb, modeAllowed, firstMode, modeLabel, scaleConfirmed, noneText, decodePack,
+  bandOf, rampRgb, modeAllowed, firstMode, modeLabel, scaleConfirmed, scaleNote, noneText, decodePack,
+  isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR,
   illustrativeField, cleanForDisplay, maskLoop, planDims, patchWeight, exaggeration, gridStepCm, displayModel, sectionAt,
   windowAround, shownMeasures, tableRows, coverageNote, calloutModel, buildPhase, qualityFor, stepDown, arAllowed, attribution,
 } from '../js/hologram3d-core.js';
@@ -29,7 +30,7 @@ function measuredPack(over = {}) {
   for (let y = 1; y < 5; y++) for (let x = 2; x < 6; x++) { d[y * nx + x] = 300 + 10 * x; lab[y * nx + x] = 1; }   // 30.0 mm + x mm
   d[0] = -32768;                                                                                                   // no reading
   return { schema: 'sahood.hologram-pack/1', mode: 'measured', id: 't', dataset: 'pothrgbd', dataset_name: 'TEST INPUT', method: 'rgbd', made: '2026-12-13',
-    scale_check: { status: 'confirmed', date: '2026-12-13' },
+    scale_check: { status: 'confirmed', basis: 'stereo_baseline', baseline_mm: 120, decided: '2026-12-13', by: 'owner' },
     licence: 'CC-BY-4.0', credit: 'Yurdakul & Taşdemir 2025', doi: '10.21227/z8eq-sf60', nx, ny, cell_mm: 5, depth_01mm_b64: b64(d), label_b64: b64(lab),
     measures: { max_depth_mm: 35, mean_depth_mm: 33.5, area_cm2: 4, volume_l: 0.013, length_mm: 20, width_mm: 20, quality: 'ok', band: 'medium', near_edge: false, ring_sd_mm: 2 }, ...over };
 }
@@ -303,9 +304,12 @@ test('the exported sheet prints the same rows: «غير مقاس» for every val
 
 test('scale gate: a measured pack shows no number until its source\'s scale check is confirmed', () => {
   assert.equal(SCALE_PENDING_AR, 'بانتظار التحقق من المقياس');
-  for (const sc of [undefined, { status: 'pending' }, { status: 'Confirmed' }, { status: true }]) {
+  // «confirmed» without a basis the viewer can state is not enough either: no stated basis, no number
+  for (const sc of [undefined, { status: 'pending' }, { status: 'Confirmed' }, { status: true }, { status: 'confirmed' }, { status: 'confirmed', basis: 'other' },
+    { status: 'confirmed', basis: 'stereo_baseline' }, { status: 'confirmed', basis: 'stereo_baseline', baseline_mm: '120' }, { status: 'pending', basis: 'stereo_baseline', baseline_mm: 120 }]) {
     const pack = measuredPack({ scale_check: sc });
     assert.equal(scaleConfirmed(pack), false);
+    assert.equal(scaleNote(pack), '');
     assert.equal(noneText(pack), SCALE_PENDING_AR);
     const f = decodePack(pack);
     assert.deepEqual([f.pending, f.unitCm, f.depthMm], [true, null, undefined], 'the shape alone leaves the pack, unitless');
@@ -328,6 +332,56 @@ test('scale gate: a measured pack shows no number until its source\'s scale chec
   assert.equal(scaleConfirmed(measuredPack()), true);
   assert.equal(noneText(outlinePack()), NOT_MEASURED_AR);
   assert.equal(scaleConfirmed({ ...outlinePack(), scale_check: { status: 'confirmed' } }), false, 'an outline has no scale to confirm');
+});
+
+test('accepted scale (owner, 2026-12-13): values are shown with the sentence that says where the scale comes from', () => {
+  const NOTE = 'المقياس مستنتج من قاعدة الكاميرا المجسّمة (120 مم)';
+  const pack = measuredPack();
+  assert.equal(scaleNote(pack), NOTE);
+  assert.equal(scaleConfirmed(pack), true);
+  assert.equal(scaleNote(outlinePack()), '', 'an outline has no scale');
+  // the page writes it with the values on both views, and the exported sheet carries the sheet's note
+  const page = read('js/hologram3d.js');
+  assert.ok(page.includes("if (shownMeasures(state.pack)) out.push(`${scaleNote(state.pack)}.`"), 'first sentence of the sheet\'s note');
+  assert.ok(page.includes("$('#h3HoloNote').textContent = [scaleNote(pack) && `${scaleNote(pack)}.`"), 'under the hologram\'s readout');
+  assert.ok(page.includes('tableNote: tableNote(), logo'), 'the PNG sheet prints the same note');
+  const f = decodePack(pack), m = displayModel(f, { cells: 64, contour: contourLevel }), sec = sectionAt(f, m, 0.5), g = fakeCtx();
+  drawSheet(g, 1240, 1754, { model: m, sec, plan: { cutJ: sec.j, lengthCm: 2, widthCm: 2 }, after: false, rows: tableRows(pack), modeLabel: modeLabel(pack),
+    id: pack.id, attr: attribution(pack), view: null, viewTitle: 'x', viewNote: '', viewMissing: 'x', scale: false, tableNote: `${NOTE}.`, logo: null });
+  assert.ok(g.texts.some((s) => s.includes(NOTE)), 'on the exported sheet');
+  assert.ok(!g.texts.includes(TEST_INPUT_AR), 'and no test stamp on a pack that is not a test input');
+});
+
+test('a synthetic test input is stamped on both views and on the sheet\'s picture, and is never exported or printed', () => {
+  assert.equal(TEST_INPUT_AR, 'مدخل اختبار · ليس بيانات ولا قياسًا');
+  for (const over of [{ test_input: true }, { dataset: 'test' }, { scale_check: { ...measuredPack().scale_check, test_input: true } }]) {
+    assert.equal(isTestInput(measuredPack(over)), true);
+    assert.equal(exportAllowed(measuredPack(over)), false);
+  }
+  assert.equal(isTestInput(outlinePack({ test_input: true })), true);
+  for (const pack of [measuredPack(), outlinePack(), measuredPack({ test_input: 'true' }), measuredPack({ test_input: 1 })]) {
+    assert.equal(isTestInput(pack), false);
+    assert.equal(exportAllowed(pack), true);
+  }
+  assert.equal(exportAllowed(null), false);
+  const page = read('js/hologram3d.js'), html = read('hologram-demo/index.html');
+  assert.match(page, /function downloadPng\(\) \{\n  if \(!exportAllowed\(state\.pack\)\) return;/, 'no PNG of a test input');
+  assert.ok(page.includes("$('#h3Print').addEventListener('click', () => { if (!exportAllowed(state.pack)) return; prepareStill(); window.print(); });"), 'no print of a test input');
+  assert.ok(page.includes("for (const id of ['#h3Png', '#h3Print']) { $(id).disabled = test; $(id).title = test ? NO_EXPORT_TEST_AR : ''; }"));
+  assert.ok(page.includes('  stampTestInput(state.pack);\n}'), 'set with the shared controls: with or without 3D');
+  assert.equal(NO_EXPORT_TEST_AR, 'مدخل اختبار: لا يُصدَّر ولا يُطبع.');
+  for (const id of ['h3HoloTest', 'h3SheetTest']) assert.match(html, new RegExp(`<p class="h3-test[^"]*" id="${id}" hidden></p>`));
+  // the sheet's picture (what the probe reads back) says so across the sheet and in the title block
+  const pack = measuredPack({ test_input: true }), f = decodePack(pack), m = displayModel(f, { cells: 64, contour: contourLevel }), sec = sectionAt(f, m, 0.5), g = fakeCtx();
+  drawSheet(g, 1240, 1754, { model: m, sec, plan: { cutJ: sec.j, lengthCm: 2, widthCm: 2 }, after: false, rows: tableRows(pack), modeLabel: modeLabel(pack),
+    id: pack.id, attr: attribution(pack), view: null, viewTitle: 'x', viewNote: '', viewMissing: 'x', scale: false, tableNote: '', logo: null, testInput: TEST_INPUT_AR });
+  assert.equal(g.texts.filter((s) => s === TEST_INPUT_AR).length, 2, 'across the sheet and in the title block');
+  assert.ok(!g.texts.includes('عرض تجريبي، ليس للنشر'));
+  // no fixture in the site repository: the demo folder holds the page alone, and no page script names a test pack
+  assert.deepEqual(readdirSync(new URL('hologram-demo/', R)), ['index.html']);
+  for (const f of ['js/hologram3d.js', 'js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d-view.js', 'js/hologram3d-stage.js', 'hologram-demo/index.html']) {
+    assert.ok(!/test_measured|test_partial|test_pending|test_illustrative|test_estimated/.test(read(f)), `${f} names no fixture`);
+  }
 });
 
 test('partial reading: every size is a lower bound in words («على الأقل»), and the band is settled only upward', () => {

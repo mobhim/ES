@@ -17,6 +17,7 @@ import { drawPlan, drawSection, drawDepthScale, drawPhoto, drawSheet, DARK_INKS 
 import {
   MODES, EMPTY_AR, LOCKED_AR, NO_3D_AR, AT_LEAST_AR, modeAllowed, firstMode, decodePack, photoBytes, modeLabel, noneText,
   displayModel, sectionAt, tableRows, shownMeasures, calloutModel, coverageNote, qualityFor, arAllowed, attribution,
+  scaleNote, isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR,
 } from './hologram3d-core.js';
 
 const DATA = new URL('../hologram-demo/hologram-data/', import.meta.url);
@@ -157,7 +158,7 @@ function renderThird(keepView) {
 // ---------------------------------------------------------------- table and title block
 function tableNote() {
   const f = state.field, out = [];
-  if (shownMeasures(state.pack)) out.push('الرسم مُنعَّم للعرض؛ الأرقام من القراءات غير المنعّمة. أقصى عمق: المئين 99 للقراءات داخل الحدود.');
+  if (shownMeasures(state.pack)) out.push(`${scaleNote(state.pack)}.`, 'الرسم مُنعَّم للعرض؛ الأرقام من القراءات غير المنعّمة. أقصى عمق: المئين 99 للقراءات داخل الحدود.');
   else if (state.pack.mode === 'measured') out.push(`القيم «${noneText(state.pack)}»: لا يظهر رقم قبل تأكيد مقياس هذا المصدر.`);
   else out.push(`القيم «${noneText(state.pack)}»: الحدود من صورة بلا عمق ولا مقياس.`);
   const cover = coverageNote(state.pack);
@@ -209,6 +210,7 @@ function renderShared() {
   for (const b of document.querySelectorAll('#h3When button')) b.setAttribute('aria-pressed', String((b.dataset.when === 'after') === state.after));
   for (const b of document.querySelectorAll('#h3Screens button')) { b.setAttribute('aria-pressed', String(b.dataset.screen === state.screen)); if (b.dataset.screen === 'holo') b.disabled = !state.stage; }
   $('#h3Blade').setAttribute('aria-pressed', String(state.blade));
+  stampTestInput(state.pack);
 }
 
 /** Which parts are on screen: one of the two views, its own controls, and the sheet without its 3D drawing. */
@@ -286,6 +288,13 @@ function renderProfile() {
   $('#h3BladeAt').value = String(Math.round(state.sec.t * 100));
 }
 
+/** A test input says so on both views, and its sheet is neither exported nor printed from the buttons. */
+function stampTestInput(pack) {
+  const test = isTestInput(pack);
+  for (const id of ['#h3HoloTest', '#h3SheetTest']) { $(id).hidden = !test; $(id).textContent = test ? TEST_INPUT_AR : ''; }
+  for (const id of ['#h3Png', '#h3Print']) { $(id).disabled = test; $(id).title = test ? NO_EXPORT_TEST_AR : ''; }
+}
+
 function renderHoloPanels() {
   const { pack, model: m } = state, label = modeLabel(pack);
   $('#h3HoloLabel').textContent = label;
@@ -294,7 +303,7 @@ function renderHoloPanels() {
   // the same values as the sheet's table, as text under the stage (and for a screen reader)
   const rows = tableRows(pack).filter((r) => ['max_depth', 'length', 'width', 'band'].includes(r.key));
   $('#h3HoloRead').replaceChildren(...rows.map((r) => el('div', { 'data-row': r.key }, el('dt', { text: r.label }), valueCell(r))));
-  $('#h3HoloNote').textContent = [coverageNote(pack), state.voidSuspect ? 'اشتباه تجويف تحت السطح: يحتاج فحصًا ميدانيًا.' : '', state.arNote || ''].filter(Boolean).join(' ');
+  $('#h3HoloNote').textContent = [scaleNote(pack) && `${scaleNote(pack)}.`, coverageNote(pack), state.voidSuspect ? 'اشتباه تجويف تحت السطح: يحتاج فحصًا ميدانيًا.' : '', state.arNote || ''].filter(Boolean).join(' ');
   const a = attribution(pack);
   $('#h3HoloInfo').replaceChildren('البيانات: ', el('span', { dir: 'auto', text: a.credit }), ' · ',
     el('a', { href: a.licenceUrl, rel: 'noopener noreferrer', target: '_blank', text: a.licence }),
@@ -413,13 +422,14 @@ function sheetCanvas() {
     model: m, sec: state.sec, plan: planOptions(), after: state.after, rows: tableRows(state.pack), modeLabel: modeLabel(state.pack),
     id: state.pack.id, attr: attribution(state.pack), view, viewTitle: VIEW_TITLE[state.view], viewNote: $('#h3ThreeNote').textContent,
     viewMissing: NO_3D_AR, scale: scaleShown() && !!view, shadeTop: m.measured ? 1 : SHADE_TOP_NO_SCALE,
-    tableNote: tableNote(), logo,
+    tableNote: tableNote(), logo, testInput: isTestInput(state.pack) ? TEST_INPUT_AR : '',
   });
   return cv;
 }
 state.sheetCanvas = sheetCanvas;
 
 function downloadPng() {
+  if (!exportAllowed(state.pack)) return;                  // a test input is never exported
   sheetCanvas().toBlob((blob) => {
     if (!blob) return;
     const a = el('a', { href: URL.createObjectURL(blob), download: `sahood-pothole-${state.pack.id}-${state.mode}.png` });
@@ -515,7 +525,7 @@ async function init() {
   $('#h3Ar').addEventListener('click', startAr);
   $('#h3ArEnd').addEventListener('click', () => state.stage?.arSession?.end());
   $('#h3Png').addEventListener('click', downloadPng);
-  $('#h3Print').addEventListener('click', () => { prepareStill(); window.print(); });
+  $('#h3Print').addEventListener('click', () => { if (!exportAllowed(state.pack)) return; prepareStill(); window.print(); });
   bindGrip();
   let resize = 0;
   const redraw = () => { cancelAnimationFrame(resize); resize = requestAnimationFrame(() => { if (!state.model || state.screen !== 'sheet') return; renderPlan(); renderSection(); if (state.view === 'photo') renderThird(true); else renderScale(); }); };

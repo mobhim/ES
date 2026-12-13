@@ -324,7 +324,8 @@ function bandShape(g, band, x, y) {
 /**
  * The whole sheet on one canvas (A4 portrait proportions), for the PNG export.
  * d: { model, sec, plan: {...drawPlan options}, after, rows, modeLabel, id, attr, view (canvas of the third
- *      drawing, or null), viewTitle, viewNote, logo (image or null), shadeTop }
+ *      drawing, or null), viewTitle, viewNote, logo (image or null), shadeTop,
+ *      testInput: '' or the stamp of a synthetic test input, written across the sheet and in its title block }
  */
 export function drawSheet(g, W, H, d) {
   const M = Math.round(W * 0.045), cw = W - 2 * M, u = W / 880;      // u: the screen sheet's px at this size
@@ -352,7 +353,7 @@ export function drawSheet(g, W, H, d) {
   y += rh + 10 * u; rule(y);
   // table and title block heights first, so the third drawing takes what is left
   g.font = font(10.5 * u);
-  const noteLines = d.tableNote ? wrap(g, d.tableNote, cw).slice(0, 3) : [];
+  const noteLines = d.tableNote ? wrap(g, d.tableNote, cw).slice(0, 4) : [];
   // heights below: the third drawing 22 + 8 + viewH + 10, the table 22 + 10 + rows + 2 + its note lines + 8
   const rowH = 25 * u, tableH = Math.ceil(d.rows.length / 2) * rowH + (42 + 14 * noteLines.length) * u, blockH = 118 * u;
   const viewH = d.view ? H - M - blockH - tableH - y - 40 * u : 26 * u;
@@ -405,7 +406,7 @@ export function drawSheet(g, W, H, d) {
   label(g, d.id, lx, by + 42 * u, { size: 12 * u, color: INK, face: mono(12 * u) });
   label(g, 'نوع العرض', lx, by + 64 * u, { size: 10.5 * u });
   label(g, d.modeLabel, lx, by + 82 * u, { size: 12 * u, weight: 600, color: INK });
-  label(g, 'عرض تجريبي، ليس للنشر', lx, by + 102 * u, { size: 10.5 * u });
+  label(g, d.testInput || 'عرض تجريبي، ليس للنشر', lx, by + 102 * u, { size: 10.5 * u, weight: d.testInput ? 600 : 400, color: d.testInput ? INK : INK_2 });
   const ax = lx - 250 * u;
   g.beginPath(); g.moveTo(ax + 10 * u, by + 10 * u); g.lineTo(ax + 10 * u, H - M - 6 * u); g.stroke();
   g.font = font(10.5 * u);
@@ -413,5 +414,12 @@ export function drawSheet(g, W, H, d) {
     .flatMap((s) => wrap(g, s, ax - M - 6 * u))
     .map((s) => (/[A-Za-z0-9)][,;.:]$/.test(s) ? `${s}\u200E` : s));      // a Latin line keeps its last mark at its end
   lines.slice(0, 7).forEach((s, k) => label(g, s, ax, by + (22 + k * 14.5) * u, { size: 10.5 * u }));
+  if (d.testInput) {                                      // a synthetic test input: said across the whole sheet
+    g.save();
+    g.translate(W / 2, H / 2); g.rotate(-Math.PI / 5);
+    g.globalAlpha = 0.2;
+    label(g, d.testInput, 0, 0, { size: 54 * u, weight: 600, color: INK, align: 'center', base: 'middle' });
+    g.restore();
+  }
   g.restore();
 }
