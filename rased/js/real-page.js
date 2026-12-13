@@ -583,17 +583,26 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
  */
 // one decimal at the ends (never «100%» or «0%», and no «>» that RTL text would flip)
 const pcR = (x) => (x >= 0.99 || x < 0.01 ? `${Math.min(99.9, Math.max(0.1, x * 100)).toFixed(1)}%` : `${Math.round(x * 100)}%`);
+// rain uplift in percentage points, signed; the sign stays before the number inside an LTR isolate
+const ptR = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(1)}`;
 export function postRainHtml(doc, n = 5, more = 15) {
   const b = doc?.b; if (!b?.rows?.length) return '';
-  const row = (r) => `<tr><td>${esc(r.h)}<span class="sh-dim"> · ${esc(r.m)}</span></td><td class="sh-n">${pcR(r.p)}</td><td class="sh-n"><bdi dir="ltr">${pcR(r.lo)}–${pcR(r.hi)}</bdi></td></tr>
-      <tr class="sh-pr-why"><td colspan="3" class="sh-dim">${r.reasons_ar.map(esc).join('؛ ')}</td></tr>`;
-  const table = (rs) => `<div class="tw"><table><thead><tr><th>الحي</th><th>الاحتمال</th><th>النطاق</th></tr></thead><tbody>${rs.map(row).join('')}</tbody></table></div>`;
+  // Ranked and highlighted by rain uplift (owner, 2026-12-14); the probability after rain is secondary.
+  // a list, not a table: the side panel is narrow and its tables do not wrap
+  const row = (r) => `<li style="margin-bottom:.6em">${esc(r.h)}<span class="sh-dim"> · ${esc(r.m)}</span>
+        <b style="display:block">${esc(b.uplift_title_ar)}: <bdi dir="ltr">${ptR(r.u)}</bdi> نقطة <span class="sh-dim">(<bdi dir="ltr">${ptR(r.u_lo)} … ${ptR(r.u_hi)}</bdi>)</span></b>
+        <span class="sh-dim" style="display:block">الاحتمال بعد المطر ${pcR(r.p)} (<bdi dir="ltr">${pcR(r.lo)}–${pcR(r.hi)}</bdi>)، وبلا مطر ${pcR(r.p0)}</span>
+        <span class="sh-dim sh-pr-why" style="display:block">${r.reasons_ar.map(esc).join('؛ ')}</span></li>`;
+  const table = (rs, start = 1) => `<ol class="sh-pr-list" start="${start}" style="padding-inline-start:1.4em">${rs.map(row).join('')}</ol>`;
   const top = b.rows.slice(0, n), next = b.rows.slice(n, n + more);
-  return `<div class="sh-fc" id="shPostRain"><h4>${esc(b.title_ar)}</h4>
+  return `<div class="sh-fc" id="shPostRain"><h4>${esc(b.title_ar)}: ${esc(b.uplift_title_ar)}</h4>
     <p class="sh-dim" id="shPrWhat">${esc(b.what_ar)} ${esc(b.event_ar)}</p>
+    <p class="sh-dim" id="shPrUplift">${esc(b.uplift_def_ar)} ${esc(b.uplift_summary_ar)}</p>
+    <h4 style="margin-bottom:.3em">الأحياء حسب ${esc(b.uplift_title_ar)}، ثم احتمالها وأهم ثلاثة أسباب</h4>
     ${table(top)}
-    <p class="sh-dim">تحت كل حي أهم ثلاثة أسباب. ${esc(b.reasons_note_ar)} ${esc(b.range_ar)}</p>
-    ${next.length ? `<details class="sh-more" id="shPrMore"><summary>أحياء أكثر (${fmt(n + 1)} إلى ${fmt(n + next.length)} من ${fmt(b.hoods)} حيًا لها بلاغ طرق سابق)</summary>${table(next)}</details>` : ''}
+    <p class="sh-warn" id="shPrDisplay">${esc(b.uplift_disclosure_ar)}</p>
+    <p class="sh-dim">${esc(b.reasons_note_ar)} ${esc(b.range_ar)}</p>
+    ${next.length ? `<details class="sh-more" id="shPrMore"><summary>أحياء أكثر (${fmt(n + 1)} إلى ${fmt(n + next.length)} من ${fmt(b.hoods)} حيًا لها بلاغ طرق سابق)</summary>${table(next, n + 1)}</details>` : ''}
     <p class="sh-verdict" id="shPrTest">${esc(b.test_ar)}</p>
     <h4>حدود يجب معرفتها</h4>
     <ul class="sh-plain sh-dim" id="shPrLimits">${b.limits_ar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>

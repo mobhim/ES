@@ -23,20 +23,26 @@ test('published file: (a) no win, (b) rows with range and three reasons, no (c)'
     assert.ok(r.lo <= r.p && r.p <= r.hi && r.lo >= 0 && r.hi <= 1, r.h);
     assert.equal(r.reasons_ar.length, 3, r.h);
   }
-  for (let i = 1; i < b.rows.length; i++) assert.ok(b.rows[i - 1].p >= b.rows[i].p, 'sorted');
+  for (let i = 1; i < b.rows.length; i++) assert.ok(b.rows[i - 1].u >= b.rows[i].u, 'ranked by rain uplift');
+  for (const r of b.rows) {
+    assert.ok(r.u_lo <= r.u && r.u <= r.u_hi, `uplift range ${r.h}`);
+    assert.ok(Math.abs(r.p - r.p0 - r.u) < 2e-4, `uplift = p - p(no rain) ${r.h}`);
+  }
   assert.ok(b.test.ci[0] > 0 && b.test.brier_model < b.test.brier_best, 'the register pass, as stored');
   assert.equal(b.test.events, 7);
 });
 
 test('card: limits visible (7 rain days; worse than the baseline for potholes), range, reasons, licence line', () => {
   const h = postRainHtml(V2);
-  assert.match(h, /<h4>خطر بعد المطر<\/h4>/);
+  assert.match(h, /<h4>خطر بعد المطر: زيادة الخطر بسبب المطر<\/h4>/);
+  assert.match(h, /id="shPrDisplay">ترتيب الأحياء حسب الزيادة اختيار عرض، ولم يكن جزءًا من الاختبار المسجّل مسبقًا/);
+  assert.match(h, /لا أثر سببي مثبت/);
   const lim = /<ul class="sh-plain sh-dim" id="shPrLimits">(.*?)<\/ul>/s.exec(h)[1];
   assert.match(lim, /7 أيام مطر فقط في الاختبار/);
   assert.match(lim, /على بلاغات الحفر تحديدًا كان النموذج أسوأ من خط المقارنة/);
-  assert.match(h, /النطاق: من 10% إلى 90%/);
+  assert.match(h, /النطاقات: من 10% إلى 90%/);
   assert.match(h, /أهم ثلاثة أسباب/);
-  assert.equal((h.match(/class="sh-pr-why"/g) || []).length, 20, 'top 5 shown + 15 folded, each with its reasons');
+  assert.equal((h.match(/sh-pr-why/g) || []).length, 20, 'top 5 shown + 15 folded, each with its reasons');
   assert.match(h, /id="shPrLicence">مشتق من بلاغات 940 .*منصة بلدي \(وزارة البلديات والإسكان\).*رخصة المشاع الإبداعي \(لم يُحدَّد نوعها\).*لا يعني اعتمادًا.*href="data\/real\/LICENSE-open-data\.txt"/s);
   assert.equal(postRainHtml(null), '');
 });
