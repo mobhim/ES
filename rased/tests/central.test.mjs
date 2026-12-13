@@ -34,10 +34,10 @@ test('central database: tables that wait for the Amanah are present and empty, w
 
 test('central database: climate has a named public source and covers the report period', () => {
   const c = DB.sources.find((s) => s.source_id === 'climate');
-  assert.match(c.publisher, /Open-Meteo/); assert.match(c.publisher, /ERA5/); assert.match(c.url, /archive-api\.open-meteo\.com/);
+  assert.match(c.publisher, /CHIRPS v3/); assert.match(c.url, /chc\.ucsb\.edu/); assert.doesNotMatch(c.publisher, /Open-Meteo/);
   assert.ok(DB.climate.from <= '2025-01-01' && DB.climate.to >= '2026-09-30');
   assert.equal(DB.climate.months_2025_2026.length, 21);
-  for (const m of DB.climate.months_2025_2026) assert.ok(m.rain_mm >= 0 && m.tmax_mean_c > 10 && m.tmax_mean_c < 55);
+  for (const m of DB.climate.months_2025_2026) assert.ok(m.rain_mm >= 0 && (m.tmax_mean_c === null || (m.tmax_mean_c > 10 && m.tmax_mean_c < 55)));   // null until ERA5-Land
 });
 
 test('central database on the page: tables, empty state, class rules, climate source', () => {
@@ -46,7 +46,7 @@ test('central database on the page: tables, empty state, class rules, climate so
   assert.ok(h.includes(T.report_940.rows.toLocaleString('en-US')));
   assert.equal((h.match(/class="sh-empty"/g) || []).length, 4);
   assert.match(h, /لا تُنشأ أسماء مقاولين/);
-  assert.match(h, /Open-Meteo/);
+  assert.match(h, /CHIRPS v3/); assert.match(h, /chc\.ucsb\.edu/);
   for (const c of DB.asset_classes.filter((x) => x.class_id !== 'other')) assert.ok(h.includes(c.rule_ar.replace(/&/g, '&amp;')), c.class_id);
 });
 

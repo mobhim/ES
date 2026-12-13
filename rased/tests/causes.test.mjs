@@ -65,7 +65,7 @@ test('recurring patterns: chronic neighbourhoods per class, from the file', () =
 
 test('climate: a named source, the findings as measured (also where there is no relation), eighteen months', () => {
   const c = DOC.climate, h = climateHtml(DOC);
-  assert.match(c.source_ar, /Open-Meteo/); assert.equal(c.months.length, 18);
+  assert.match(c.source_ar, /CHIRPS v3/); assert.equal(c.months.length, 18);
   assert.ok(c.relation.flood.spearman_rain > 0.5 && Math.abs(c.relation.road.spearman_rain) < 0.3);
   assert.match(h, /لا ترتبط بالمطر شهريًا/); assert.match(h, /وليست سببًا مثبتًا لحي بعينه/);
   assert.equal((h.match(/<tr[^>]*><td>/g) || []).length, 18);
