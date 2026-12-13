@@ -43,9 +43,14 @@ export const AT_LEAST_AR = 'على الأقل';
 const SCALE_BASIS_AR = {
   stereo_baseline: (sc) => (Number.isInteger(sc.baseline_mm) && sc.baseline_mm > 0 ? `المقياس مستنتج من قاعدة الكاميرا المجسّمة (${sc.baseline_mm} مم)` : ''),
   // a phone LiDAR scan is exported in metres; it is shown only with the owner's tape reading beside it, and only
-  // when its depth agrees with that reading (a scan that disagrees with its tape shows no number at all)
-  lidar_tape: (sc, pack) => (pack.method === 'lidar' && pack.tape?.agrees === true && tapeText(pack) ? 'المقياس من مسح LiDAR بالمتر، وعمقه مطابق لقراءة الشريط' : ''),
+  // when its depth is within 1 cm of that reading (owner, 2026-12-14: the sentence and the tolerance; the tape itself
+  // is good to about ± 5 mm). A scan that disagrees with its tape, or does not say how far it is from it, shows no
+  // number at all, so the «± 1 سم» in the sentence is true of every pack that carries it.
+  lidar_tape: (sc, pack) => (pack.method === 'lidar' && pack.tape?.agrees === true && tapeText(pack) && tapeWithin(pack) ? 'المقياس من مسح LiDAR بالمتر، وعمقه مطابق لقراءة الشريط (± 1 سم)' : ''),
 };
+/** Tolerance of a field scan's depth against its tape reading, in mm (owner, 2026-12-14). */
+export const TAPE_TOLERANCE_MM = 10;
+const tapeWithin = (pack) => Number.isFinite(pack?.tape?.outside_mm) && Math.abs(pack.tape.outside_mm) <= TAPE_TOLERANCE_MM;
 /** The owner's tape reading of a field scan's depth, in cm: '9' or '3–4'. null when the pack has none. */
 export function tapeText(pack) {
   const t = pack?.tape?.cm, ok = (x) => typeof x === 'number' && Number.isFinite(x) && x > 0;

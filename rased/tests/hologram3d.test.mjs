@@ -393,7 +393,9 @@ const lidarPack = (over = {}) => measuredPack({ dataset: 'field', dataset_name: 
 test('the owner\'s LiDAR scans: their own label, the tape reading beside the measured depth, and no number without an agreeing tape', () => {
   const pack = lidarPack(), rows = tableRows(pack), keys = rows.map((r) => r.key);
   assert.equal(modeLabel(pack), 'قياس بمسح LiDAR من جوال، يؤكده المفتش');
-  assert.equal(scaleNote(pack), 'المقياس من مسح LiDAR بالمتر، وعمقه مطابق لقراءة الشريط');
+  assert.equal(scaleNote(pack), 'المقياس من مسح LiDAR بالمتر، وعمقه مطابق لقراءة الشريط (± 1 سم)', 'the owner\'s sentence (2026-12-14)');
+  // within 1 cm of the tape value or range, either side
+  for (const tape of [{ cm: [3, 4], outside_mm: 3, agrees: true }, { cm: 9, outside_mm: -10, agrees: true }, { cm: 3, outside_mm: 10, agrees: true }]) assert.equal(scaleConfirmed(lidarPack({ tape })), true, JSON.stringify(tape));
   assert.equal(keys[keys.indexOf('max_depth') + 1], 'tape', 'the tape row comes right after the measured max depth');
   assert.deepEqual(rows.find((r) => r.key === 'tape'), { key: 'tape', label: TAPE_LABEL_AR, value: '3', unit: 'سم', kind: 'tape' });
   assert.equal(TAPE_LABEL_AR, 'قراءة الشريط');
@@ -404,15 +406,17 @@ test('the owner\'s LiDAR scans: their own label, the tape reading beside the mea
   assert.deepEqual(c.tape, { label: TAPE_LABEL_AR, value: '3', unit: 'سم', atLeast: false }, 'the tape floats with the depth');
   assert.equal(calloutModel(measuredPack()).tape, null, 'other sources have no tape');
   assert.ok(!tableRows(measuredPack()).some((r) => r.key === 'tape'));
-  // never a number for a scan whose depth disagrees with its tape, or that has no tape reading
-  for (const tape of [{ cm: 3, agrees: false }, { cm: 3 }, undefined, { agrees: true }]) {
+  // never a number for a scan whose depth disagrees with its tape, that has no tape reading, that does not say how
+  // far it is from its tape, or that claims to agree from more than 1 cm away
+  for (const tape of [{ cm: 3, outside_mm: -58.8, agrees: false }, { cm: 3, outside_mm: 0 }, undefined, { outside_mm: 0, agrees: true }, { cm: 3, agrees: true },
+    { cm: 3, outside_mm: 10.1, agrees: true }, { cm: [3, 4], outside_mm: -12, agrees: true }, { cm: 3, outside_mm: '0', agrees: true }]) {
     const p = lidarPack({ tape });
     assert.equal(scaleConfirmed(p), false, JSON.stringify(tape));
     assert.equal(shownMeasures(p), null);
     assert.equal(calloutModel(p), null);
     assert.ok(tableRows(p).slice(0, 7).every((r) => r.value === null && r.none === SCALE_PENDING_AR) && !tableRows(p).some((r) => r.key === 'tape'));
   }
-  assert.equal(scaleConfirmed(measuredPack({ scale_check: { status: 'confirmed', basis: 'lidar_tape' }, tape: { cm: 3, agrees: true } })), false, 'the LiDAR basis is for LiDAR packs only');
+  assert.equal(scaleConfirmed(measuredPack({ scale_check: { status: 'confirmed', basis: 'lidar_tape' }, tape: { cm: 3, outside_mm: 0, agrees: true } })), false, 'the LiDAR basis is for LiDAR packs only');
   // the page shows it: in the readout under the hologram, on the depth chip, in the table and on the PNG
   const page = read('js/hologram3d.js');
   assert.ok(page.includes("['max_depth', 'tape', 'length', 'width', 'band'].includes(r.key)"));
