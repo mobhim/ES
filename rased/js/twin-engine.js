@@ -296,7 +296,7 @@ export function rootCauses(asset, reps, flags, nearby, ctx, cfg) {
   if (asset.rel_elev_m != null && asset.rel_elev_m <= rc.low_lying_m) {
     out.push({ key: 'water', ar: 'موضع منخفض قد يتجمّع فيه الماء', evidence: [
       { source: 'Copernicus DEM 90 م', ar: `الأصل أخفض من محيطه بـ${pyNum(Math.abs(r(asset.rel_elev_m, 1)))} م` },
-      { source: 'Open-Meteo ERA5', ar: `أشهر المطر: ${ctx.climate.rainy_months.join('، ')}` }] });
+      { source: 'CHIRPS v3', ar: `أشهر المطر: ${ctx.climate.rainy_months.join('، ')}` }] });
   }
   if (rc.heavy_classes.includes(asset.cls) && (reps.length || voids.length)) {
     out.push({ key: 'traffic', ar: 'طريق رئيسي بحمل مروري أعلى غالبًا', evidence: [{ source: 'OpenStreetMap', ar: `تصنيف الطريق ${asset.cls} (الحمل الفعلي غير مقيس)` }] });
@@ -326,7 +326,7 @@ export function repairWindow(asset, reps, ctx, cfg) {
   if (!sev || sev === 'below') return missing('لا ضرر مصنّف مفتوح على الأصل، فلا نافذة إصلاح مطلوبة.');
   const w = cfg.params.window, rain = nextRainStart(ctx);
   const out = { available: true, rain, rainy_months: ctx.climate.rainy_months, climate_source: ctx.climate.source };
-  if (rain.in_season) out.rain_ar = 'موسم الأمطار قائم الآن (حسب متوسط ERA5)، فالإصلاح في أقرب أيام جافة.';
+  if (rain.in_season) out.rain_ar = 'موسم الأمطار قائم الآن (حسب أمطار CHIRPS v3)، فالإصلاح في أقرب أيام جافة.';
   else if (rain.start) {
     out.before_rain_by = iso(day(rain.start) - w.safety_margin_days * 864e5);
     out.rain_ar = `قبل بداية موسم الأمطار (${rain.start}) بأسبوع.`;

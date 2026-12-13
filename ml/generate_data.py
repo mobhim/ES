@@ -80,7 +80,7 @@ if os.path.exists(hp):
 A["area"] = [h if isinstance(h, str) else d for h, d in zip(A.hood, A.district)]
 seq = A.groupby(["road", "area"]).cumcount() + 1
 A["name"] = [f"{r}، {a} (مقطع {k})" for r, a, k in zip(A.road, A.area, seq)]
-# --- الارتفاع (حقيقي، SRTM): انخفاض المقطع عن محيطه ضمن 800 م يدل على تجمّع مياه الأمطار ---
+# --- الارتفاع (حقيقي، Copernicus DEM GLO-90): انخفاض المقطع عن محيطه ضمن 800 م يدل على تجمّع مياه الأمطار ---
 ep = os.path.join(DATA, "elevation.csv"); A["elev"] = np.nan; A["rel_elev"] = 0.0
 if os.path.exists(ep):
     A["elev"] = A.asset_id.map(pd.read_csv(ep).set_index("asset_id").elev)

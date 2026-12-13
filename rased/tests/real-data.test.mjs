@@ -49,6 +49,17 @@ test('open data in MODEL reproduces the published totals', () => {
   }
 });
 
+test('elevation: Copernicus DEM GLO-90 for every segment; the map shows it in whole metres; low spots by the published rule', () => {
+  assert.equal(MODEL.geo.elev_source, 'Copernicus DEM GLO-90');
+  assert.match(MODEL.note_ar, /Copernicus DEM GLO-90/); assert.doesNotMatch(MODEL.note_ar, /Open-Meteo/);
+  const ev = readFileSync(new URL('data/elevation.csv', ES), 'utf8').trim().split(/\r?\n/).slice(1).map((l) => Number(l.split(',')[1]));
+  assert.equal(ev.length, 5383); assert.equal(MODEL.geo.elev_n, 5383);
+  assert.equal(Math.round(Math.min(...ev)), MODEL.geo.elev_min); assert.equal(Math.round(Math.max(...ev)), MODEL.geo.elev_max);
+  for (const r of SEGS.rows) assert.ok(Number.isInteger(r[7]) && r[7] >= MODEL.geo.elev_min && r[7] <= MODEL.geo.elev_max);
+  assert.ok(MODEL.geo.low_spots > 0 && MODEL.geo.low_spots < 5383);
+  assert.doesNotMatch(readFileSync(new URL('ml/fetch_geo.py', ES), 'utf8'), /api\.open-meteo\.com/);
+});
+
 test('window.SEGS: geometry and names only; no simulated risk, probability or PCI; no «بدون اسم»', () => {
   assert.equal(SEGS.rows.length, 5383);
   for (const r of SEGS.rows) { assert.equal(r[1], 0); assert.equal(r[2], null); assert.equal(r[3], null); }
