@@ -520,7 +520,7 @@ function sidewalkHtml(all, fc, linkOf) {
     </div></div>`;
 }
 
-export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IMPACT, why = WHY) {
+export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IMPACT, why = WHY, v2 = V2) {
   const fc = fcDoc(all, cls) || fcDoc(all, 'road');
   if (!fc) return `<div class="sh-fc" id="shForecast"><h4>توقع الربع التالي</h4><p class="sh-dim">لا تتوفر بيانات بعد.</p></div>`;
   if (fc.class === 'sidewalk') return sidewalkHtml(all, fc, linkOf);
@@ -549,6 +549,7 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
     <div class="sh-fcq" id="shFcQuality"><h4>ما دقة الترتيب؟</h4>
       <div class="sh-fckv"><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% ترتيبًا كانت فعلًا في أعلى 20%</div><div><b>${pct(p.wape)}</b>خطأ العدد (WAPE)</div></div>
       <p class="sh-verdict">${verdict}</p>
+      ${road && v2?.a?.text_ar ? `<p class="sh-verdict" id="shFcV2">${esc(v2.a.text_ar)}. <span class="sh-dim">${esc(v2.a.note_ar || '')}</span></p>` : ''}
       ${impactAr ? `<p class="sh-dim" id="shFcCoverage">${esc(impactAr)}</p>` : ''}
       <details class="sh-more" id="shFcMore"><summary>التفاصيل: طريقة الترتيب والاختبار، المقارنة كاملة، الحدود</summary>
       <p class="sh-dim" id="shFcPurpose">${esc(all.purpose_ar || '')}</p>
@@ -575,6 +576,33 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
 }
 
 /**
+ * «خطر بعد المطر» on the risk map's side panel (owner, 2026-12-14): the post-rain model that passed register v2 (target b),
+ * from data/real/forecast-v2-940.json (ES-rased scripts/forecast2/publish_site.py). Each neighbourhood: probability,
+ * uncertainty range, top-3 reasons; beside them the test result and the limits (7 rain days; worse than the baseline for
+ * potholes). The 940 licence line (B-04 conditions) travels with it. Nothing when the file did not load.
+ */
+// one decimal at the ends (never «100%» or «0%», and no «>» that RTL text would flip)
+const pcR = (x) => (x >= 0.99 || x < 0.01 ? `${Math.min(99.9, Math.max(0.1, x * 100)).toFixed(1)}%` : `${Math.round(x * 100)}%`);
+export function postRainHtml(doc, n = 5, more = 15) {
+  const b = doc?.b; if (!b?.rows?.length) return '';
+  const row = (r) => `<tr><td>${esc(r.h)}<span class="sh-dim"> · ${esc(r.m)}</span></td><td class="sh-n">${pcR(r.p)}</td><td class="sh-n"><bdi dir="ltr">${pcR(r.lo)}–${pcR(r.hi)}</bdi></td></tr>
+      <tr class="sh-pr-why"><td colspan="3" class="sh-dim">${r.reasons_ar.map(esc).join('؛ ')}</td></tr>`;
+  const table = (rs) => `<div class="tw"><table><thead><tr><th>الحي</th><th>الاحتمال</th><th>النطاق</th></tr></thead><tbody>${rs.map(row).join('')}</tbody></table></div>`;
+  const top = b.rows.slice(0, n), next = b.rows.slice(n, n + more);
+  return `<div class="sh-fc" id="shPostRain"><h4>${esc(b.title_ar)}</h4>
+    <p class="sh-dim" id="shPrWhat">${esc(b.what_ar)} ${esc(b.event_ar)}</p>
+    ${table(top)}
+    <p class="sh-dim">تحت كل حي أهم ثلاثة أسباب. ${esc(b.reasons_note_ar)} ${esc(b.range_ar)}</p>
+    ${next.length ? `<details class="sh-more" id="shPrMore"><summary>أحياء أكثر (${fmt(n + 1)} إلى ${fmt(n + next.length)} من ${fmt(b.hoods)} حيًا لها بلاغ طرق سابق)</summary>${table(next)}</details>` : ''}
+    <p class="sh-verdict" id="shPrTest">${esc(b.test_ar)}</p>
+    <h4>حدود يجب معرفتها</h4>
+    <ul class="sh-plain sh-dim" id="shPrLimits">${b.limits_ar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p class="sh-dim" id="shPrMethod">${esc(b.method_ar)}</p>
+    <p class="sh-dim" id="shPrLicence">${esc(doc.licence.attribution_ar)} <a class="more" href="${esc(doc.licence.notice)}" target="_blank" rel="noopener">نص الرخصة وشروطها</a>.</p>
+  </div>`;
+}
+
+/**
  * «قاعدة البيانات المركزية» on «عن المنظومة»: the linked tables with their real row counts, the tables that wait for
  * the Amanah's records (shown empty, with what fills them), and how asset classes come from the 940 categories
  * (data/real/central-db.json, built by ES-rased scripts/central/build_db.py; schema in docs/DATA_MODEL.md).
@@ -597,7 +625,7 @@ export function centralHtml(db) {
     <p class="sh-dim">المناخ: ${esc(cm.name_ar)}، ${fmt(db.climate.days)} يومًا من ${db.climate.from} إلى ${db.climate.to}. المصدر: <a class="more" href="${esc(cm.url)}" target="_blank" rel="noopener">${esc(cm.publisher)}</a> (${esc(cm.licence)})؛ ${esc(cm.note_ar)}.</p>`;
 }
 
-let dpMuni = 'الهفوف', fcCls = 'road', IMPACT = null, WHY = null;
+let dpMuni = 'الهفوف', fcCls = 'road', IMPACT = null, WHY = null, V2 = null;
 function dp() {
   const box = $('#dp'); if (!box || !O) return;
   const v = O.munis[dpMuni]; if (!v) return;
@@ -619,7 +647,8 @@ function dp() {
         const k = keyOf(r.osm);
         return `<tr><td>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(r.hood)}</button>` : esc(r.hood)}<span class="sh-dim"> · ${esc(r.muni)}</span></td><td class="sh-n">${fmt(r.last)}</td><td class="sh-n">${fmt(r.mean)}</td><td class="sh-n">+${fmt(r.up)}</td></tr>`;
       }).join('')}</tbody></table></div></div>
-    ${forecastHtml(api?.forecast?.() ?? null, (h) => h.k, fcCls)}`;
+    ${forecastHtml(api?.forecast?.() ?? null, (h) => h.k, fcCls)}
+    ${postRainHtml(V2)}`;
   done(box);
 }
 function wireDp() {
@@ -633,6 +662,7 @@ function wireDp() {
   addEventListener('twinmap:ready', dp);
   loadJSON(new URL('../../data/real/impact-coverage-940.json', import.meta.url).href).then((d) => { IMPACT = d; dp(); }).catch(() => {});
   loadJSON(new URL('../../data/real/forecast-why-940.json', import.meta.url).href).then((d) => { WHY = d; dp(); }).catch(() => {});
+  loadJSON(new URL('../../data/real/forecast-v2-940.json', import.meta.url).href).then((d) => { V2 = d; dp(); }).catch(() => {});
 }
 
 /**
@@ -958,22 +988,28 @@ export const TRACK = [
   ['النماذج التنبؤية لتوزيع الموارد', 'توقع بلاغات الطرق لكل حي في الربع التالي بنطاق وفئة ودرجة أولوية، مختبَر على أرباع لم يرها؛ أرقام الاختبار على خريطة المخاطر. اختُبرت نماذج تعلّم آلة متعددة على أرباع لم تدخل التدريب، ونُشر الأدق، وهو المتوسط التاريخي.', 'التنبؤ مقطعًا مقطعًا حين تصل البلاغات بإحداثياتها.'],
   ['دعم القرار المبني على البيانات', 'خريطة المخاطر ببلاغات 940، وعلاقة الحفريات بالبلاغات، وجودة البيانات معلنة، ومصدر لكل رقم.', 'ربط سجلات الصيانة والعقود لقياس أثر كل قرار.'],
 ];
+/** B-04 (owner, 2026-12-14): Balady/MOMRAH open data on the Saudi Open Data Platform are under «a Creative Commons licence»
+ *  whose variant is not stated. Conditions: credit Balady/MOMRAH and the portal, ship the licence statement and the
+ *  usage conditions with derived data (data/real/LICENSE-open-data.txt), no implied official endorsement. */
+export const OD_LICENCE_AR = `بيانات <a class="more" href="https://balady.gov.sa/ar/about-balady/open-data" target="_blank" rel="noopener">منصة بلدي (وزارة البلديات والإسكان)</a>، رخصة المشاع الإبداعي (لم يُحدَّد نوعها)، و<a class="more" href="data/real/LICENSE-open-data.txt" target="_blank" rel="noopener">نص الرخصة وشروطها</a>؛ ولا يعني ذلك اعتمادًا رسميًا`;
 export const SOURCES = [
-  ['بلاغات 940', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى سبتمبر 2026، 7 أرباع على مستوى الحي', 'النظرة العامة، خريطة المخاطر، لماذا تتكرر؟، وزمن الإغلاق في هذه الصفحة'],
-  ['تصاريح الحفريات', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>`, 'يناير 2025 إلى يونيو 2026', 'خريطة المخاطر، لماذا تتكرر؟'],
-  ['المطر اليومي', '<a class="more" href="https://www.chc.ucsb.edu/data/chirps3" target="_blank" rel="noopener">CHIRPS v3</a>، مركز مخاطر المناخ بجامعة كاليفورنيا سانتا باربرا (CC BY 4.0)، متوسط 56 خلية على واحة الأحساء؛ الحرارة العظمى بانتظار ERA5-Land', 'يناير 2023 إلى أكتوبر 2026، يوميًا', 'قاعدة البيانات المركزية في هذه الصفحة'],
+  ['بلاغات 940', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>؛ ${OD_LICENCE_AR}`, 'يناير 2025 إلى سبتمبر 2026، 7 أرباع على مستوى الحي', 'النظرة العامة، خريطة المخاطر، خطر بعد المطر، لماذا تتكرر؟، وزمن الإغلاق في هذه الصفحة'],
+  ['تصاريح الحفريات', `أمانة الأحساء، <a class="more" href="${ODURL}" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>؛ ${OD_LICENCE_AR}`, 'يناير 2025 إلى يونيو 2026', 'خريطة المخاطر، لماذا تتكرر؟'],
+  ['المطر اليومي', '<a class="more" href="https://www.chc.ucsb.edu/data/chirps3" target="_blank" rel="noopener">CHIRPS v3</a>، مركز مخاطر المناخ بجامعة كاليفورنيا سانتا باربرا (CC BY 4.0)، متوسط 56 خلية على واحة الأحساء؛ الحرارة: ERA5-Land (كوبرنيكوس، CC BY 4.0) في اختبار الحر المسجّل مسبقًا فقط، ولا تُعرض قيمها', 'يناير 2023 إلى أكتوبر 2026، يوميًا', 'قاعدة البيانات المركزية في هذه الصفحة'],
   ['حدود البلديات والأحياء ومحاور الشوارع', `أمانة الأحساء، <a class="more" href="${GISURL}" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>`, 'تحديث آني', 'خلفية خريطة المخاطر'],
   ['شبكة الطرق وحدود الأحياء', '<a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)', `${fmt(MD.network?.segments)} مقطعًا`, 'خريطة المخاطر'],
   ['أهداف الأمانة', 'التقارير السنوية لأمانة الأحساء (الإدارة العامة للشراكات والمسؤولية المجتمعية)', '2022 إلى 2025', 'هذه الصفحة'],
   ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];
 
-/** «الإسناد والتراخيص» on «عن» (licence fix, owner, 2026-12-09): facts from the licence audit's inventory only; no licence
- *  is named where the audit could not read one (the 940 open data). Folded, so the about page's word budget holds. */
+/** «الإسناد والتراخيص» on «عن» (licence fix, owner, 2026-12-09): facts from the licence audit's inventory only. The 940
+ *  open data: B-04 resolved with conditions (owner, 2026-12-14; CC variant unstated), see OD_LICENCE_AR. Folded, so the
+ *  about page's word budget holds. */
 export const CREDITS = {
   data: [
     'خريطة الأساس وشبكة الطرق وحدود الأحياء: © <a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">مساهمو OpenStreetMap</a>، رخصة <a class="more" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.',
-    'بلاغات 940 وتصاريح الحفريات: أمانة الأحساء، <a class="more" href="' + ODURL + '" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>.',
+    'بلاغات 940 وتصاريح الحفريات: أمانة الأحساء، <a class="more" href="' + ODURL + '" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>؛ ' + OD_LICENCE_AR + ' من الوزارة أو الأمانة.',
+    'الحرارة في اختبار الحر: ERA5-Land (Copernicus Climate Change Service، CC BY 4.0؛ Muñoz Sabater 2019، doi:10.24381/cds.e2161bac). Contains modified Copernicus Climate Change Service information [2026]. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.',
     'المطر اليومي: <a class="more" href="https://www.chc.ucsb.edu/data/chirps3" target="_blank" rel="noopener">CHIRPS v3</a> (Climate Hazards Center, UC Santa Barbara)، CC BY 4.0.',
     'الارتفاعات (التوأم وخريطة المقاطع)، Copernicus DEM GLO-90: produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90.',
     'ملف الطقس القديم data/weather.csv (لا يدخل في أي رقم معروض): <a class="more" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>، أرشيف ERA5 (CC BY 4.0).',
