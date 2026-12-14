@@ -27,6 +27,9 @@
   confirms the box. Not tested with inspectors.
 - **Size and time:** 68.1 MB of models on first use (v13: 41.4 MB). Per photo, desktop (Apple M5, 1 WASM thread) 1.83 s
   vs v13's 1.11 s; with the CPU slowed 4x by emulation 7.9 s vs 4.6 s. **Not measured on a phone.**
-- **In the browser:** the post-processing matches the Python reference exactly, but the browser runtime (onnxruntime-web)
-  does not reproduce the scored detector outputs exactly: the photo-level call agreed on 188 of 192 checked cases (97.9%).
-  ES-rased docs/detector/E5_PARITY.md.
+- **In the browser:** the detector in the browser can differ slightly from the evaluated pipeline, and **the published
+  figures are for the evaluated pipeline**. The post-processing matches the Python reference exactly, but the browser
+  runtime (onnxruntime-web) does not reproduce the scored detector outputs exactly: the suggestion (photo-level call) agreed
+  on 188 of 192 parity cases (97.9%). On 2,709 validation photos (not the test set) the page's image precision as stored was
+  91.5% vs 92.0% (-0.42 pp, 95% CI -0.81 to -0.03: measurably lower); upright precision and recall in both views were not
+  measurably lower. ES-rased docs/detector/E5_PARITY.md.

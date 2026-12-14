@@ -36,7 +36,7 @@ d806d15740149afea34e28401bef5a659de9270583ca70b95dd3bfe6bcddb02a  models/rased-d
 # Rased pothole detector v14 (2026-12-14): RF-DETR medium E4 (Apache-2.0) trained on VPP v5 (CC BY 4.0) + E5 post-processing
 # (js/detector-post.js): DINOv2-small feature model (Meta, Apache-2.0, INT8 export) and two logistic heads; register Entry 2 amendment 5
 8cabf52c61130fc97a7e5da5e3685ccf44841c0c53d6f881189369b136603cca  models/rased-detector-v14/LICENSE
-2cf0bf8f99386998829f4b3f11aae7f7612aa89c3a916affeef9cf7d6a9ddd53  models/rased-detector-v14/NOTICE.md
+2eb5ff178aba9ec499bd67ee7379758aed9f44ce193d546e0bc91f1d04c7efc3  models/rased-detector-v14/NOTICE.md
 d806d15740149afea34e28401bef5a659de9270583ca70b95dd3bfe6bcddb02a  models/rased-detector-v14/config.json
 79065c91e7aebf0df70dea7633b6ed2ebcec7d41ee3bc0818eb036f1640604bb  models/rased-detector-v14/manifest.json
 c227bb5b4d43fdf1561849af4227dc799fcb26a34d0b93710d840896fb66f5b9  models/rased-detector-v14/post/verifier.json

@@ -13,8 +13,10 @@ export const HELD_OUT_SHORT_AR = '390 منها تشترك في رقم البلا
 /** v14: the full held-out test in both orientations, with box precision under 0.70 said plainly. */
 const pct2 = (x) => (x == null ? '—' : `${(x * 100).toFixed(2)}%`);
 function v14Line(ev) {
+  // owner condition 1a (2026-12-14): the in-browser detector can differ slightly from the evaluated pipeline (E5_PARITY.md)
+  const page = ev.page_path?.ar ? ` ${ev.page_path.ar}` : '';
   const u = ev.full.upright, st = ev.full.stored;
-  return `على صور بلدي المنشورة (اختبار VPP، ${n(ev.test.images)} صورة): يكتشف ${pct2(u.image_recall)} من صور الحفر القائمة و${pct2(st.image_recall)} بالاتجاه المحفوظ (v13: ${pct2(u.v13.image_recall)} و${pct2(st.v13.image_recall)})، ودقة مربعاته ${st.box_precision.toFixed(3)}، أقل من 0.70؛ ${HELD_OUT_V14_AR}`;
+  return `على صور بلدي المنشورة (اختبار VPP، ${n(ev.test.images)} صورة): يكتشف ${pct2(u.image_recall)} من صور الحفر القائمة و${pct2(st.image_recall)} بالاتجاه المحفوظ (v13: ${pct2(u.v13.image_recall)} و${pct2(st.v13.image_recall)})، ودقة مربعاته ${st.box_precision.toFixed(3)}، أقل من 0.70؛ ${HELD_OUT_V14_AR}${page}`;
 }
 export const HELD_OUT_V14_AR = '390 منها تشترك في رقم البلاغ مع صور التدريب.';
 export const FIELD_NOT_RERUN_AR = 'لم يُعَد الاختبار الميداني على هذا الإصدار بعد.';

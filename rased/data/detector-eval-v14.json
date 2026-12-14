@@ -306,12 +306,59 @@
   },
   "en": "per photo, desktop (1 thread) 1.83 s vs v13 1.11 s; CPU slowed 4x by emulation 7.9 s vs 4.6 s. Not measured on a phone."
  },
- "latency_ar": "زمن الفحص للصورة على حاسوب بخيط واحد 1.8 ث (v13: 1.1)، وبمعالج أبطأ 4 مرات بالمحاكاة 7.9 ث (v13: 4.6). لم يُقس على هاتف. وعلى الصفحة نفسها يتطابق حكم الصورة مع التشغيل المقيس في 188 من 192 حالة فُحصت.",
+ "latency_ar": "زمن الفحص للصورة على حاسوب بخيط واحد 1.8 ث (v13: 1.1)، وبمعالج أبطأ 4 مرات بالمحاكاة 7.9 ث (v13: 4.6). لم يُقس على هاتف. قد يختلف الكاشف في المتصفح قليلًا عن التشغيل المقيس: تطابق اقتراحه للصورة في 188 من 192 حالة فُحصت، والأرقام المنشورة هنا للتشغيل المقيس.",
  "page_path": {
   "cases": 192,
   "image_call_agrees": 188,
   "postprocess_identical": 192,
-  "en": "the page runs the same files in the browser runtime (onnxruntime-web), which does not reproduce the scored native-runtime outputs exactly: on 192 checked cases (96 test photos, both views) the photo-level call agreed on 188 (97.9%); the post-processing alone matched exactly (ES-rased docs/detector/E5_PARITY.md).",
-  "ar": "وعلى الصفحة نفسها يتطابق حكم الصورة مع التشغيل المقيس في 188 من 192 حالة فُحصت."
+  "en": "the detector in the browser can differ slightly from the evaluated pipeline. The page runs the same files in the browser runtime (onnxruntime-web), which does not reproduce the scored native-runtime outputs exactly: on the 192-case parity set (96 test photos, both views) the suggestion (photo-level call) agreed on 188 (97.9%); the post-processing alone matched exactly. On 2,709 validation photos (never the test set), the page's image precision as stored was 91.5% vs 92.0% (difference -0.42 pp, 95% CI -0.81 to -0.03: measurably lower); upright precision and recall in both views were not measurably lower. The published figures are for the evaluated pipeline (ES-rased docs/detector/E5_PARITY.md).",
+  "ar": "قد يختلف الكاشف في المتصفح قليلًا عن التشغيل المقيس: تطابق اقتراحه للصورة في 188 من 192 حالة فُحصت، والأرقام المنشورة هنا للتشغيل المقيس.",
+  "validation": {
+   "photos": 2709,
+   "set": "validation, both halves; never the frozen test set",
+   "threshold": 0.3,
+   "stored": {
+    "img_P": {
+     "evaluated": 0.9197,
+     "page": 0.9154,
+     "diff": -0.0042,
+     "ci95": [
+      -0.0081,
+      -0.0003
+     ]
+    },
+    "img_R": {
+     "evaluated": 0.935,
+     "page": 0.9322,
+     "diff": -0.0028,
+     "ci95": [
+      -0.0082,
+      0.0027
+     ]
+    }
+   },
+   "upright": {
+    "img_P": {
+     "evaluated": 0.9204,
+     "page": 0.9175,
+     "diff": -0.0029,
+     "ci95": [
+      -0.0064,
+      0.0004
+     ]
+    },
+    "img_R": {
+     "evaluated": 0.9256,
+     "page": 0.9272,
+     "diff": 0.0017,
+     "ci95": [
+      -0.0034,
+      0.0069
+     ]
+    }
+   },
+   "measurably_lower": "stored image precision only",
+   "score_sha256": "27df0562…4973acda"
+  }
  }
 }

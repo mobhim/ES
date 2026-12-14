@@ -56,3 +56,18 @@ test('no confirmation-half figure (72.6% / 73.9% box precision) anywhere in the 
   walk(root);
   assert.deepEqual(bad, []);
 });
+
+test('owner condition 1a: the in-browser detector can differ from the evaluated pipeline, said in the summary and the detail', () => {
+  const s = 'قد يختلف الكاشف في المتصفح قليلًا عن التشغيل المقيس: تطابق اقتراحه للصورة في 188 من 192 حالة فُحصت، والأرقام المنشورة هنا للتشغيل المقيس.';
+  assert.equal(D.page_path.ar, s);
+  assert.equal(D.page_path.image_call_agrees, 188);
+  assert.equal(D.page_path.cases, 192);
+  assert.ok(txt(specsSummaryHtml(D, FC)).includes(s));
+  assert.ok(txt(detectorEvalHtml(D)).includes(s));
+  assert.match(D.page_path.en, /published figures are for the evaluated pipeline/);
+  // the validation check (condition 1b) is reported as measured: stored image precision measurably lower
+  const v = D.page_path.validation;
+  assert.equal(v.photos, 2709);
+  assert.ok(v.stored.img_P.ci95[1] < 0 && v.measurably_lower === 'stored image precision only');
+  for (const [view, m] of [['stored', 'img_R'], ['upright', 'img_P'], ['upright', 'img_R']]) assert.ok(v[view][m].ci95[1] >= 0, `${view} ${m}`);
+});
