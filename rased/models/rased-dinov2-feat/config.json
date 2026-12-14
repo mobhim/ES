@@ -1,0 +1,1 @@
+{"model_type":"dinov2_feat","note":"Not a transformers model: loaded as a plain encoder session by js/detector-post.js (crop -> feat [N,768])."}

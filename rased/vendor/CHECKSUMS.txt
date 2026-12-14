@@ -33,3 +33,16 @@ b05b1e5974db30b6b36fb80ae87fbb40f071f1c9c9520c9ccd1fceb2a5057e07  models/lpd-yun
 d806d15740149afea34e28401bef5a659de9270583ca70b95dd3bfe6bcddb02a  models/rased-detector/config.json
 96f448e021bd05feb08f514c1961b73c9ae1e78a2df540fe681666f9e3225b19  models/rased-detector/manifest.json
 262804a68892e5fbfb1e2d9df6a2353feb08dac54930326998f87af53ff39c44  models/rased-detector/onnx/model.onnx
+# Rased pothole detector v14 (2026-12-14): RF-DETR medium E4 (Apache-2.0) trained on VPP v5 (CC BY 4.0) + E5 post-processing
+# (js/detector-post.js): DINOv2-small feature model (Meta, Apache-2.0, INT8 export) and two logistic heads; register Entry 2 amendment 5
+8cabf52c61130fc97a7e5da5e3685ccf44841c0c53d6f881189369b136603cca  models/rased-detector-v14/LICENSE
+2cf0bf8f99386998829f4b3f11aae7f7612aa89c3a916affeef9cf7d6a9ddd53  models/rased-detector-v14/NOTICE.md
+d806d15740149afea34e28401bef5a659de9270583ca70b95dd3bfe6bcddb02a  models/rased-detector-v14/config.json
+79065c91e7aebf0df70dea7633b6ed2ebcec7d41ee3bc0818eb036f1640604bb  models/rased-detector-v14/manifest.json
+c227bb5b4d43fdf1561849af4227dc799fcb26a34d0b93710d840896fb66f5b9  models/rased-detector-v14/post/verifier.json
+aa701210de45b955f59f4c2e9f4656c6a9d94b3a11af8f89e149dc92e379c112  models/rased-detector-v14/post/photo.json
+124e211bd25b5cce48b456a4370656a1cfb88c8e6cf6d26dae46781e85e9d009  models/rased-detector-v14/onnx/model.onnx
+8cabf52c61130fc97a7e5da5e3685ccf44841c0c53d6f881189369b136603cca  models/rased-dinov2-feat/LICENSE
+610c3c6c240f768fe78738ab4406fe02a4dd1259a8e931b16c273f58a1a147c0  models/rased-dinov2-feat/NOTICE.md
+e1a257e4b66284dccd86b216b653f6c117c611124be8d0109c26334eea3abe0e  models/rased-dinov2-feat/config.json
+1ec17bb0efe4556bb1a2bf4aff5d6750452fc5a407d8f9f372c3faa2968badd1  models/rased-dinov2-feat/onnx/model.onnx

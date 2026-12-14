@@ -10,11 +10,26 @@ const pct1 = (x) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`);
     and V14_PLAN.md §7-§8): no figure of its own beyond the 390 overlapping images. */
 export const HELD_OUT_SHORT_AR = '390 منها تشترك في رقم البلاغ مع صور التدريب، والأرقام على الصور بالاتجاه المحفوظ، والصور القائمة كما يلتقطها الجوال سجّلت أقل على التحقق.';
 
+/** v14: the full held-out test in both orientations, with box precision under 0.70 said plainly. */
+const pct2 = (x) => (x == null ? '—' : `${(x * 100).toFixed(2)}%`);
+function v14Line(ev) {
+  const u = ev.full.upright, st = ev.full.stored;
+  return `على صور بلدي المنشورة (اختبار VPP، ${n(ev.test.images)} صورة): يكتشف ${pct2(u.image_recall)} من صور الحفر القائمة و${pct2(st.image_recall)} بالاتجاه المحفوظ (v13: ${pct2(u.v13.image_recall)} و${pct2(st.v13.image_recall)})، ودقة مربعاته ${st.box_precision.toFixed(3)}، أقل من 0.70؛ ${HELD_OUT_V14_AR}`;
+}
+export const HELD_OUT_V14_AR = '390 منها تشترك في رقم البلاغ مع صور التدريب.';
+export const FIELD_NOT_RERUN_AR = 'لم يُعَد الاختبار الميداني على هذا الإصدار بعد.';
+
 export function specsSummaryHtml(ev, fc) {
+  // the field check (data/field-check.json) was run on v13: never shown as v14's; said so until it is rerun on v14
+  if (ev?.schema === 'rased.detector-eval/2') return listHtml(v14Line(ev), fc && String(fc.detector).startsWith('rased-detector-v14') ? fc : null, FIELD_NOT_RERUN_AR);
   const im = ev?.decision?.image || null;
   // board review C14 (owner, 2026-12-11): the held-out caveat sits with the figures; full text in detector-eval-view.js
   const vpp = im ? `على صور بلدي المنشورة (اختبار VPP، ${n(im.images)} صورة): يكتشف وجود حفرة في الصورة بدقة ${pct1(im.precision)} واسترجاع ${pct1(im.recall)}؛ ${HELD_OUT_SHORT_AR}` : '';
-  const field = fc ? ` ${fc.name_ar}: اقترح الكاشف حفرة في ${n(fc.pothole_photos_suggested)} من ${n(fc.pothole_photos)} صورة حفرة، وأنذر خطأً في ${n(fc.no_pothole_false_alarms)} من ${n(fc.no_pothole_photos)} صورة بلا حفر.` : '';
+  return listHtml(vpp, fc);
+}
+
+function listHtml(vpp, fc, noField = '') {
+  const field = noField && !fc ? ` ${noField}` : fc ? ` ${fc.name_ar}: اقترح الكاشف حفرة في ${n(fc.pothole_photos_suggested)} من ${n(fc.pothole_photos)} صورة حفرة، وأنذر خطأً في ${n(fc.no_pothole_false_alarms)} من ${n(fc.no_pothole_photos)} صورة بلا حفر.` : '';
   return `<ul class="plain" id="specsKeyList">
       <li id="specsAccuracy"><b>الدقة:</b> ${vpp}${field} العمق يُقاس من مسح ثلاثي الأبعاد من الجوال فقط، لا من صورة.</li>
       <li id="specsPrivacy"><b>الخصوصية:</b> تُحلَّل الصورة على جهازك وتُطمس الوجوه واللوحات قبل أي تصدير؛ استرجاع اللوحات السعودية لم يُقَس.</li>
@@ -26,7 +41,8 @@ export function specsSummaryHtml(ev, fc) {
 export async function mountSpecsSummary(box) {
   if (!box || box.dataset.filled) return;
   const get = (f) => fetch(new URL(`../data/${f}`, import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [ev, fc] = await Promise.all([get('detector-eval.json'), get('field-check.json')]);
+  const evalFile = await import('./detector.js').then((m) => m.detectorEvalFile()).catch(() => 'detector-eval.json');
+  const [ev, fc] = await Promise.all([get(evalFile), get('field-check.json')]);
   box.innerHTML = specsSummaryHtml(ev, fc);
   box.dataset.filled = '1';
 }
