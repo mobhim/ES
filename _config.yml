@@ -1,0 +1,12 @@
+# GitHub Pages (legacy Jekyll build from main /): what the site serves. The guard tests in rased/tests/ name banned
+# datasets on purpose; they stay in the repo and keep running (node --test rased/tests/) but are not served (owner,
+# 2026-12-15). Jekyll 3 replaces its default exclude list when this key is set, so the defaults are repeated here.
+exclude:
+  - rased/tests/
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor/bundle/
+  - vendor/cache/
+  - vendor/gems/
+  - vendor/ruby/
