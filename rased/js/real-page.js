@@ -577,9 +577,9 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
 
 /**
  * «خطر بعد المطر» on the risk map's side panel (owner, 2026-12-14): the post-rain model that passed register v2 (target b),
- * from data/real/forecast-v2-940.json (ES-rased scripts/forecast2/publish_site.py). Each neighbourhood: probability,
- * uncertainty range, top-3 reasons; beside them the test result and the limits (7 rain days; worse than the baseline for
- * potholes). The 940 licence line (B-04 conditions) travels with it. Nothing when the file did not load.
+ * from data/real/forecast-v2-940.json (ES-rased scripts/forecast2/publish_site.py). Visible: the top 5 by rain uplift with
+ * its range and one plain reason, and one limits line; under «التفاصيل والحدود»: probabilities, the three reasons, the
+ * test, every limit, the method and the 940 licence line (B-04 conditions). Nothing when the file did not load.
  */
 // one decimal at the ends (never «100%» or «0%», and no «>» that RTL text would flip)
 const pcR = (x) => (x >= 0.99 || x < 0.01 ? `${Math.min(99.9, Math.max(0.1, x * 100)).toFixed(1)}%` : `${Math.round(x * 100)}%`);
@@ -587,27 +587,37 @@ const pcR = (x) => (x >= 0.99 || x < 0.01 ? `${Math.min(99.9, Math.max(0.1, x * 
 const ptR = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(1)}`;
 export function postRainHtml(doc, n = 5, more = 15) {
   const b = doc?.b; if (!b?.rows?.length) return '';
-  // Ranked and highlighted by rain uplift (owner, 2026-12-14); the probability after rain is secondary.
-  // a list, not a table: the side panel is narrow and its tables do not wrap
-  const row = (r) => `<li style="margin-bottom:.6em">${esc(r.h)}<span class="sh-dim"> · ${esc(r.m)}</span>
-        <b style="display:block">${esc(b.uplift_title_ar)}: <bdi dir="ltr">${ptR(r.u)}</bdi> نقطة <span class="sh-dim">(<bdi dir="ltr">${ptR(r.u_lo)} … ${ptR(r.u_hi)}</bdi>)</span></b>
-        <span class="sh-dim" style="display:block">الاحتمال بعد المطر ${pcR(r.p)} (<bdi dir="ltr">${pcR(r.lo)}–${pcR(r.hi)}</bdi>)، وبلا مطر ${pcR(r.p0)}</span>
-        <span class="sh-dim sh-pr-why" style="display:block">${r.reasons_ar.map(esc).join('؛ ')}</span></li>`;
-  const table = (rs, start = 1) => `<ol class="sh-pr-list" start="${start}" style="padding-inline-start:1.4em">${rs.map(row).join('')}</ol>`;
-  const top = b.rows.slice(0, n), next = b.rows.slice(n, n + more);
-  return `<div class="sh-fc" id="shPostRain"><h4>${esc(b.title_ar)}: ${esc(b.uplift_title_ar)}</h4>
-    <p class="sh-dim" id="shPrWhat">${esc(b.what_ar)} ${esc(b.event_ar)}</p>
-    <p class="sh-dim" id="shPrUplift">${esc(b.uplift_def_ar)} ${esc(b.uplift_summary_ar)}</p>
-    <h4 style="margin-bottom:.3em">الأحياء حسب ${esc(b.uplift_title_ar)}، ثم احتمالها وأهم ثلاثة أسباب</h4>
-    ${table(top)}
-    <p class="sh-warn" id="shPrDisplay">${esc(b.uplift_disclosure_ar)}</p>
-    <p class="sh-dim">${esc(b.reasons_note_ar)} ${esc(b.range_ar)}</p>
-    ${next.length ? `<details class="sh-more" id="shPrMore"><summary>أحياء أكثر (${fmt(n + 1)} إلى ${fmt(n + next.length)} من ${fmt(b.hoods)} حيًا لها بلاغ طرق سابق)</summary>${table(next, n + 1)}</details>` : ''}
-    <p class="sh-verdict" id="shPrTest">${esc(b.test_ar)}</p>
-    <h4>حدود يجب معرفتها</h4>
-    <ul class="sh-plain sh-dim" id="shPrLimits">${b.limits_ar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-    <p class="sh-dim" id="shPrMethod">${esc(b.method_ar)}</p>
-    <p class="sh-dim" id="shPrLicence">${esc(doc.licence.attribution_ar)} <a class="more" href="${esc(doc.licence.notice)}" target="_blank" rel="noopener">نص الرخصة وشروطها</a>.</p>
+  // Simplified (owner, 2026-12-14): visible = title + one-line question, the top 5 by rain uplift (rank, hood · city,
+  // uplift with its range, ONE plain reason) and ONE limits line; everything else under «التفاصيل والحدود», still on
+  // the page. Lists, not tables: the side panel is narrow and its tables do not wrap.
+  const [y, mo, d] = b.event_day.split('-').map(Number);
+  // the range in words, each number isolated: an LTR run inside RTL parentheses reorders them
+  const up = (r) => `<b><bdi dir="ltr">${ptR(r.u)}</bdi> نقطة</b> <span class="sh-dim">(النطاق من <bdi dir="ltr">${ptR(r.u_lo)}</bdi> إلى <bdi dir="ltr">${ptR(r.u_hi)}</bdi>)</span>`;
+  const brief = (r) => `<li style="margin-bottom:.45em">${esc(r.h)}<span class="sh-dim"> · ${esc(r.m)}</span>: ${up(r)}
+        ${r.why_ar ? `<span class="sh-dim sh-pr-why" style="display:block">السبب الأبرز: ${esc(r.why_ar)}</span>` : ''}</li>`;
+  const full = (r) => `<li style="margin-bottom:.6em">${esc(r.h)}<span class="sh-dim"> · ${esc(r.m)}</span>: ${up(r)}
+        <span class="sh-dim" style="display:block">الاحتمال بعد المطر ${pcR(r.p)} (النطاق من ${pcR(r.lo)} إلى ${pcR(r.hi)})، وبلا مطر ${pcR(r.p0)}</span>
+        ${r.why_ar ? `<span class="sh-dim" style="display:block">السبب الأبرز للزيادة: ${esc(r.why_ar)} (<bdi dir="ltr">+${r.why_pts.toFixed(1)}</bdi> نقطة فوق متوسط الأحياء)</span>` : ''}
+        <span class="sh-dim sh-pr-reasons" style="display:block">أسباب الاحتمال: ${r.reasons_ar.map(esc).join('؛ ')}</span></li>`;
+  const list = (rs, f, start = 1) => `<ol class="sh-pr-list" start="${start}" style="padding-inline-start:1.4em">${rs.map(f).join('')}</ol>`;
+  return `<div class="sh-fc" id="shPostRain"><h4>${esc(b.title_ar)}</h4>
+    <p id="shPrLead">${esc(b.headline_ar)}<span class="sh-dim" style="display:block">${esc(b.uplift_title_ar)} بالنقاط المئوية، بعد مطر ${d} ${MONTH_AR[mo - 1]} ${y}</span></p>
+    ${list(b.rows.slice(0, n), brief)}
+    <p class="sh-warn" id="shPrLimit">${esc(b.limit_line_ar)}.</p>
+    <details class="sh-more" id="shPrDetails"><summary>التفاصيل والحدود</summary>
+      <p class="sh-dim" id="shPrWhat">${esc(b.what_ar)} ${esc(b.event_ar)}</p>
+      <p class="sh-dim" id="shPrUplift">${esc(b.uplift_def_ar)} ${esc(b.uplift_summary_ar)}</p>
+      <p class="sh-dim" id="shPrDisplay">${esc(b.uplift_disclosure_ar)}</p>
+      <p class="sh-verdict" id="shPrTest">${esc(b.test_ar)}</p>
+      <h4>حدود يجب معرفتها</h4>
+      <ul class="sh-plain sh-dim" id="shPrLimits">${b.limits_ar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <h4 style="margin-bottom:.3em">أعلى ${fmt(n + more)} حيًا من ${fmt(b.hoods)} حيًا لها بلاغ طرق سابق</h4>
+      ${list(b.rows.slice(0, n + more), full)}
+      <p class="sh-dim" id="shPrWhy">${esc(b.why_note_ar)} ${esc(b.reasons_note_ar)} ${esc(b.range_ar)}</p>
+      ${b.ceiling_note_ar ? `<p class="sh-dim" id="shPrCeiling">${esc(b.ceiling_note_ar)}</p>` : ''}
+      <p class="sh-dim" id="shPrMethod">${esc(b.method_ar)}</p>
+      <p class="sh-dim" id="shPrLicence">${esc(doc.licence.attribution_ar)} <a class="more" href="${esc(doc.licence.notice)}" target="_blank" rel="noopener">نص الرخصة وشروطها</a>.</p>
+    </details>
   </div>`;
 }
 

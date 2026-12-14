@@ -11,7 +11,7 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, ES), 'utf8'));
 const V2 = read('data/real/forecast-v2-940.json'), FC = read('data/real/forecast-940.json'), CA = read('data/real/causes-940.json');
 const NO_WIN = 'لم يتفوق نموذج على خط المقارنة؛ المعروض هو خط المقارنة';
 
-test('published file: (a) no win, (b) rows with range and three reasons, no (c)', () => {
+test('published file: (a) no win, (b) rows with range, three reasons and one plain uplift reason, no (c)', () => {
   assert.equal(V2.schema, 'sahood.forecast-v2-940/1');
   assert.equal(V2.a.status, 'no_win'); assert.equal(V2.a.text_ar, NO_WIN);
   assert.ok(!('c' in V2), 'timing model stays internal');
@@ -32,19 +32,40 @@ test('published file: (a) no win, (b) rows with range and three reasons, no (c)'
   assert.equal(b.test.events, 7);
 });
 
-test('card: limits visible (7 rain days; worse than the baseline for potholes), range, reasons, licence line', () => {
+test('card: simplified; one limits line visible, the rest under «التفاصيل والحدود»', () => {
   const h = postRainHtml(V2);
-  assert.match(h, /<h4>خطر بعد المطر: زيادة الخطر بسبب المطر<\/h4>/);
-  assert.match(h, /id="shPrDisplay">ترتيب الأحياء حسب الزيادة اختيار عرض، ولم يكن جزءًا من الاختبار المسجّل مسبقًا/);
-  assert.match(h, /لا أثر سببي مثبت/);
-  const lim = /<ul class="sh-plain sh-dim" id="shPrLimits">(.*?)<\/ul>/s.exec(h)[1];
+  const [vis, det] = h.split('<details class="sh-more" id="shPrDetails"><summary>التفاصيل والحدود</summary>');
+  assert.ok(det, 'details block present');
+  assert.match(vis, /<h4>خطر بعد المطر<\/h4>/);
+  assert.match(vis, /id="shPrLead">أي الأحياء يرفع المطر خطر البلاغات فيها أكثر من غيرها/);
+  assert.match(vis, /id="shPrLimit">تقدير أولي: اختُبر على 7 أيام مطر فقط، ولا يُستعمل للحفر تحديدًا\.<\/p>/);
+  assert.equal((vis.match(/<li /g) || []).length, 5, 'top 5 visible');
+  assert.equal((vis.match(/sh-pr-why/g) || []).length, 5, 'one plain reason each');
+  for (const r of V2.b.rows.slice(0, 5)) assert.ok(vis.includes(`السبب الأبرز: ${r.why_ar}`), r.h);
+  // nothing technical in the visible part
+  for (const w of ['براير', 'شابلي', 'تعزيز', 'إعادة تدريب', 'رخصة', 'اختيار عرض', 'يخفض التوقع', 'ترفع التوقع']) assert.ok(!vis.includes(w), w);
+  // the details still carry everything
+  assert.match(det, /id="shPrDisplay">ترتيب الأحياء حسب الزيادة اختيار عرض، ولم يكن جزءًا من الاختبار المسجّل مسبقًا/);
+  assert.match(det, /لا أثر سببي مثبت/);
+  const lim = /<ul class="sh-plain sh-dim" id="shPrLimits">(.*?)<\/ul>/s.exec(det)[1];
   assert.match(lim, /7 أيام مطر فقط في الاختبار/);
   assert.match(lim, /على بلاغات الحفر تحديدًا كان النموذج أسوأ من خط المقارنة/);
-  assert.match(h, /النطاقات: من 10% إلى 90%/);
-  assert.match(h, /أهم ثلاثة أسباب/);
-  assert.equal((h.match(/sh-pr-why/g) || []).length, 20, 'top 5 shown + 15 folded, each with its reasons');
-  assert.match(h, /id="shPrLicence">مشتق من بلاغات 940 .*منصة بلدي \(وزارة البلديات والإسكان\).*رخصة المشاع الإبداعي \(لم يُحدَّد نوعها\).*لا يعني اعتمادًا.*href="data\/real\/LICENSE-open-data\.txt"/s);
+  assert.match(det, /مقياس براير 0\.138 مقابل 0\.152/);
+  assert.match(det, /النطاقات: من 10% إلى 90%/);
+  assert.match(det, /أهم ثلاثة أسباب/);
+  assert.match(det, /شابلي الدقيقة على الزيادة/);
+  assert.match(det, /id="shPrCeiling">لماذا يتكرر «بلاغات طرق سابقة أقل»: في \d+ حيًا احتمال البلاغ فيها بلا مطر 95% فأكثر/);
+  assert.match(det, /ولا يعني أن الأحياء الأعلى بلاغات أقل حاجة للفحص/);
+  assert.equal((det.match(/sh-pr-reasons/g) || []).length, 20, 'top 20 with their three reasons');
+  assert.match(det, /id="shPrLicence">مشتق من بلاغات 940 .*منصة بلدي \(وزارة البلديات والإسكان\).*رخصة المشاع الإبداعي \(لم يُحدَّد نوعها\).*لا يعني اعتمادًا.*href="data\/real\/LICENSE-open-data\.txt"/s);
   assert.equal(postRainHtml(null), '');
+});
+
+test('plain reason: the largest positive uplift Shapley group, stated as a level against the other neighbourhoods', () => {
+  for (const r of V2.b.rows.slice(0, 20)) {
+    assert.ok(r.why_ar && r.why_pts > 0, r.h);
+    assert.match(r.why_ar, /من \d{1,3}% من الأحياء|موقعه في بلدية|مما على \d{1,3}% من الأحياء|^[^\d]+$/, r.why_ar);
+  }
 });
 
 test('next-quarter card carries the approved no-win line (roads only)', () => {
