@@ -32,7 +32,10 @@ export const CONFIG = Object.freeze({
   // v13 (RF-DETR small, 2026-12-03) is wired as a SUGGESTION only (js/suggestion.js): its box rule failed on the held-out
   // test (precision 0.677 at 0.37), its image-level gate fixed before the run passed (precision 0.935, recall 0.919).
   // A box at or above manifest.score_threshold is pre-drawn as «اقتراح آلي: يؤكده المفتش»; nothing counts until confirmed.
-  DETECTOR_MODEL_DIR: 'rased-detector',
+  // v14 (2026-12-14): RF-DETR medium (E4) + the E5 post-processing (js/detector-post.js) at 0.300, scored once on the
+  // held-out test (ES-rased register Entry 2, amendment 5: rule held). Still a SUGGESTION only. Fallback to v13: set
+  // this line back to 'rased-detector' (its files stay in models/rased-detector; the published figures follow).
+  DETECTOR_MODEL_DIR: 'rased-detector-v14',
 
   // The 3D view exaggerates height so shallow potholes stay readable; the legend says so.
   VERTICAL_EXAGGERATION: 2,

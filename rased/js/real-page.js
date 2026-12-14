@@ -1062,7 +1062,7 @@ export const CREDITS = {
     'صور الأمثلة وتدريب الكاشف: VPP v5 (<a class="more" href="https://doi.org/10.17632/bb7b8vtwry.5" target="_blank" rel="noopener">doi:10.17632/bb7b8vtwry.5</a>)، وصورة الوضع الآمن: CPRID v4 (<a class="more" href="https://doi.org/10.17632/t576ydh9v8.4" target="_blank" rel="noopener">doi:10.17632/t576ydh9v8.4</a>)، رخصة CC BY 4.0.',
   ],
   code: [
-    'RF-DETR (Roboflow) وTransformers.js وLPD-YuNet وPP-OCRv3 (OpenCV Zoo): Apache-2.0.',
+    'RF-DETR (Roboflow) وDINOv2-small (Meta) وTransformers.js وLPD-YuNet وPP-OCRv3 (OpenCV Zoo): Apache-2.0.',
     'YuNet وthree.js وonnxruntime-web: MIT، مع <a class="more" href="rased/vendor/ort/ThirdPartyNotices.txt" target="_blank" rel="noopener">إشعارات الطرف الثالث</a> لـonnxruntime-web.',
     'Leaflet: BSD-2-Clause.',
     'خطوط IBM Plex Sans Arabic وIBM Plex Mono وInter وNoto Naskh Arabic: OFL-1.1.',

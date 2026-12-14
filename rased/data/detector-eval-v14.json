@@ -1,0 +1,364 @@
+{
+ "schema": "rased.detector-eval/2",
+ "status": "evaluated",
+ "model": "RF-DETR medium (E4) + E5 post-processing",
+ "rfdetr": "1.12.1",
+ "register": "ES-rased docs/falsification_register.md, Entry 2, amendment 5 (test result afd0b94; scripts pinned d4c3ad2)",
+ "scored": "2026-12-14, once",
+ "threshold": 0.3,
+ "v13_threshold": 0.37,
+ "dataset": "Saudi Arabia Public Roads Visual Pollution Dataset (VPP) v5, doi 10.17632/bb7b8vtwry.5, CC BY 4.0",
+ "test": {
+  "images": 2985,
+  "listing_sha256": "1259982b18b73abfbc07c217a912c084d0c34d4be872a0ac4b21687d52ab0730",
+  "ticket_clean_images": 2595,
+  "sharing_a_ticket_with_training": 390,
+  "labels": "cover-corrected (42 boxes relabelled utility_cover by a blind review, amendment 3)",
+  "pothole_images": 2016
+ },
+ "models": {
+  "candidate": {
+   "onnx_sha256": "124e211bd25b5cce48b456a4370656a1cfb88c8e6cf6d26dae46781e85e9d009",
+   "bytes": 43246520
+  },
+  "feature_model": {
+   "onnx_sha256": "1ec17bb0efe4556bb1a2bf4aff5d6750452fc5a407d8f9f372c3faa2968badd1",
+   "bytes": 24899605
+  },
+  "v13": {
+   "onnx_sha256": "262804a68892e5fbfb1e2d9df6a2353feb08dac54930326998f87af53ff39c44",
+   "bytes": 41356882
+  }
+ },
+ "rule": {
+  "text": "upright: pothole AP50 effect 95% CI lower bound > 0 and image recall >= v13 - 0.5 pp; stored: image recall >= v13 - 0.5 pp; on the full set and the ticket-clean subset",
+  "holds": true,
+  "original_labels_would_hold": true
+ },
+ "full": {
+  "upright": {
+   "image_recall": 0.9301,
+   "image_precision": 0.9124,
+   "box_precision": 0.6951,
+   "box_recall": 0.6125,
+   "pothole_ap50": 0.6737,
+   "tp": 1875,
+   "fp": 180,
+   "fn": 141,
+   "tn": 789,
+   "v13": {
+    "image_recall": 0.8686,
+    "image_precision": 0.9245,
+    "box_precision": 0.5889,
+    "box_recall": 0.57,
+    "pothole_ap50": 0.556
+   },
+   "ap50_effect": 0.1177,
+   "ap50_effect_ci95": [
+    0.0967,
+    0.1372
+   ],
+   "image_recall_diff_pp": 6.15,
+   "image_recall_diff_ci95_pp": [
+    4.68,
+    7.63
+   ],
+   "cover_false_alarms": 18,
+   "v13_cover_false_alarms": 30
+  },
+  "stored": {
+   "image_recall": 0.936,
+   "image_precision": 0.9112,
+   "box_precision": 0.696,
+   "box_recall": 0.6178,
+   "pothole_ap50": 0.6687,
+   "tp": 1887,
+   "fp": 184,
+   "fn": 129,
+   "tn": 785,
+   "v13": {
+    "image_recall": 0.9236,
+    "image_precision": 0.9222,
+    "box_precision": 0.662,
+    "box_recall": 0.6983,
+    "pothole_ap50": 0.7137
+   },
+   "ap50_effect": -0.045,
+   "ap50_effect_ci95": [
+    -0.0619,
+    -0.03
+   ],
+   "image_recall_diff_pp": 1.24,
+   "image_recall_diff_ci95_pp": [
+    0.0,
+    2.44
+   ],
+   "cover_false_alarms": 13,
+   "v13_cover_false_alarms": 33
+  }
+ },
+ "ticket_clean": {
+  "upright": {
+   "image_recall": 0.9309,
+   "image_precision": 0.9134,
+   "box_precision": 0.6945,
+   "box_recall": 0.6146,
+   "pothole_ap50": 0.6788,
+   "tp": 1604,
+   "fp": 152,
+   "fn": 119,
+   "tn": 720,
+   "v13": {
+    "image_recall": 0.87,
+    "image_precision": 0.9242,
+    "box_precision": 0.5817,
+    "box_recall": 0.5631,
+    "pothole_ap50": 0.544
+   },
+   "ap50_effect": 0.1348,
+   "ap50_effect_ci95": [
+    0.1124,
+    0.1556
+   ],
+   "image_recall_diff_pp": 6.09,
+   "image_recall_diff_ci95_pp": [
+    4.52,
+    7.68
+   ],
+   "cover_false_alarms": 17,
+   "v13_cover_false_alarms": 28
+  },
+  "stored": {
+   "image_recall": 0.935,
+   "image_precision": 0.9102,
+   "box_precision": 0.6925,
+   "box_recall": 0.6165,
+   "pothole_ap50": 0.6722,
+   "tp": 1611,
+   "fp": 159,
+   "fn": 112,
+   "tn": 713,
+   "v13": {
+    "image_recall": 0.9251,
+    "image_precision": 0.9198,
+    "box_precision": 0.6642,
+    "box_recall": 0.701,
+    "pothole_ap50": 0.7153
+   },
+   "ap50_effect": -0.0431,
+   "ap50_effect_ci95": [
+    -0.0607,
+    -0.0267
+   ],
+   "image_recall_diff_pp": 0.99,
+   "image_recall_diff_ci95_pp": [
+    -0.34,
+    2.29
+   ],
+   "cover_false_alarms": 12,
+   "v13_cover_false_alarms": 31
+  }
+ },
+ "original_labels_full": {
+  "upright": {
+   "image_recall": 0.9243,
+   "image_precision": 0.9212,
+   "box_precision": 0.703,
+   "box_recall": 0.6099,
+   "pothole_ap50": 0.6779,
+   "tp": 1893,
+   "fp": 162,
+   "fn": 155,
+   "tn": 775,
+   "v13": {
+    "image_recall": 0.8687,
+    "image_precision": 0.9393,
+    "box_precision": 0.6013,
+    "box_recall": 0.5729,
+    "pothole_ap50": 0.577
+   },
+   "ap50_effect": 0.1009,
+   "ap50_effect_ci95": [
+    0.0816,
+    0.1214
+   ],
+   "image_recall_diff_pp": 5.57,
+   "image_recall_diff_ci95_pp": [
+    4.1,
+    7.07
+   ],
+   "cover_false_alarms": 0,
+   "v13_cover_false_alarms": 0
+  },
+  "stored": {
+   "image_recall": 0.9297,
+   "image_precision": 0.9194,
+   "box_precision": 0.7015,
+   "box_recall": 0.6132,
+   "pothole_ap50": 0.6717,
+   "tp": 1904,
+   "fp": 167,
+   "fn": 144,
+   "tn": 770,
+   "v13": {
+    "image_recall": 0.9224,
+    "image_precision": 0.9356,
+    "box_precision": 0.6745,
+    "box_recall": 0.7005,
+    "pothole_ap50": 0.7396
+   },
+   "ap50_effect": -0.0679,
+   "ap50_effect_ci95": [
+    -0.083,
+    -0.0535
+   ],
+   "image_recall_diff_pp": 0.73,
+   "image_recall_diff_ci95_pp": [
+    -0.5,
+    1.96
+   ],
+   "cover_false_alarms": 0,
+   "v13_cover_false_alarms": 0
+  }
+ },
+ "alahsa_slice": {
+  "label": "indicative",
+  "photos": 46,
+  "pothole_photos": 30,
+  "chance_links_estimate": 0.16,
+  "membership": "ticket in the Al-Ahsa candidate list (time join to the ministry log, not a recorded location)",
+  "stored": {
+   "image_recall": 0.9667,
+   "image_precision": 0.8788,
+   "box_precision": 0.697,
+   "box_recall": 0.6765,
+   "pothole_ap50": 0.6693,
+   "tp": 29,
+   "fp": 4,
+   "fn": 1,
+   "tn": 12,
+   "v13": {
+    "image_recall": 0.9,
+    "image_precision": 0.871,
+    "box_precision": 0.6053,
+    "box_recall": 0.6765,
+    "pothole_ap50": 0.6753
+   },
+   "ap50_effect": -0.006,
+   "ap50_effect_ci95": null,
+   "image_recall_diff_pp": 6.67,
+   "image_recall_diff_ci95_pp": null,
+   "cover_false_alarms": 2,
+   "v13_cover_false_alarms": 2
+  },
+  "upright": {
+   "image_recall": 0.9667,
+   "image_precision": 0.9062,
+   "box_precision": 0.6875,
+   "box_recall": 0.6471,
+   "pothole_ap50": 0.6122,
+   "tp": 29,
+   "fp": 3,
+   "fn": 1,
+   "tn": 13,
+   "v13": {
+    "image_recall": 0.8333,
+    "image_precision": 0.8621,
+    "box_precision": 0.5526,
+    "box_recall": 0.6176,
+    "pothole_ap50": 0.5913
+   },
+   "ap50_effect": 0.0208,
+   "ap50_effect_ci95": null,
+   "image_recall_diff_pp": 13.33,
+   "image_recall_diff_ci95_pp": null,
+   "cover_false_alarms": 2,
+   "v13_cover_false_alarms": 2
+  }
+ },
+ "decision": {
+  "mode": "suggestion",
+  "suggest_classes": [
+   "pothole"
+  ]
+ },
+ "payload": {
+  "model_bytes": 68146125,
+  "heads_bytes": 30973,
+  "v13_model_bytes": 41356882
+ },
+ "result_json_sha256": "ec0cc8e55915c9aeeec821f2ff507d2fcb28e41994badf894665dc54f21dd110",
+ "latency": {
+  "device": "Apple M5 laptop, headless Chromium 159, onnxruntime-web WASM, 1 thread, 20 photos x 2 rounds after 3 warm-up, median per photo",
+  "desktop_ms": {
+   "v14": 1826.2,
+   "v13": 1108.7
+  },
+  "cpu_4x_slower_emulated_ms": {
+   "v14": 7928.4,
+   "v13": 4646.0,
+   "note": "Chromium CPU throttling x4, runs taken at machine load < 3; two earlier runs under load were slower (v14 8483.5, v13 8246.6)"
+  },
+  "phone": "not measured on a phone",
+  "bench_files_sha256": {
+   "bench_r2.json": "7e3785e998b9204e2d50866e06f88c35369363783596bc687f2399674992bdea",
+   "bench_r3_throttle4.json": "f6ca05a4d4c1f03f71810b082d0b81c9bfad407f98c10b677d8a9977a5da58d0"
+  },
+  "en": "per photo, desktop (1 thread) 1.83 s vs v13 1.11 s; CPU slowed 4x by emulation 7.9 s vs 4.6 s. Not measured on a phone."
+ },
+ "latency_ar": "زمن الفحص للصورة على حاسوب بخيط واحد 1.8 ث (v13: 1.1)، وبمعالج أبطأ 4 مرات بالمحاكاة 7.9 ث (v13: 4.6). لم يُقس على هاتف. قد يختلف الكاشف في المتصفح قليلًا عن التشغيل المقيس: تطابق اقتراحه للصورة في 188 من 192 حالة فُحصت، وعلى بيانات التحقق كانت دقة الصورة في المتصفح أقل بنحو نصف نقطة. والأرقام المنشورة هنا للتشغيل المقيس.",
+ "page_path": {
+  "cases": 192,
+  "image_call_agrees": 188,
+  "postprocess_identical": 192,
+  "en": "the detector in the browser can differ slightly from the evaluated pipeline. The page runs the same files in the browser runtime (onnxruntime-web), which does not reproduce the scored native-runtime outputs exactly: on the 192-case parity set (96 test photos, both views) the suggestion (photo-level call) agreed on 188 (97.9%); the post-processing alone matched exactly. On 2,709 validation photos (never the test set), the page's image precision as stored was 91.5% vs 92.0% (difference -0.42 pp, 95% CI -0.81 to -0.03: measurably lower); upright precision and recall in both views were not measurably lower. The published figures are for the evaluated pipeline (ES-rased docs/detector/E5_PARITY.md).",
+  "ar": "قد يختلف الكاشف في المتصفح قليلًا عن التشغيل المقيس: تطابق اقتراحه للصورة في 188 من 192 حالة فُحصت، وعلى بيانات التحقق كانت دقة الصورة في المتصفح أقل بنحو نصف نقطة. والأرقام المنشورة هنا للتشغيل المقيس.",
+  "validation": {
+   "photos": 2709,
+   "set": "validation, both halves; never the frozen test set",
+   "threshold": 0.3,
+   "stored": {
+    "img_P": {
+     "evaluated": 0.9197,
+     "page": 0.9154,
+     "diff": -0.0042,
+     "ci95": [
+      -0.0081,
+      -0.0003
+     ]
+    },
+    "img_R": {
+     "evaluated": 0.935,
+     "page": 0.9322,
+     "diff": -0.0028,
+     "ci95": [
+      -0.0082,
+      0.0027
+     ]
+    }
+   },
+   "upright": {
+    "img_P": {
+     "evaluated": 0.9204,
+     "page": 0.9175,
+     "diff": -0.0029,
+     "ci95": [
+      -0.0064,
+      0.0004
+     ]
+    },
+    "img_R": {
+     "evaluated": 0.9256,
+     "page": 0.9272,
+     "diff": 0.0017,
+     "ci95": [
+      -0.0034,
+      0.0069
+     ]
+    }
+   },
+   "measurably_lower": "stored image precision only",
+   "score_sha256": "27df0562…4973acda"
+  }
+ }
+}
