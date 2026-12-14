@@ -58,7 +58,7 @@ test('no confirmation-half figure (72.6% / 73.9% box precision) anywhere in the 
 });
 
 test('owner condition 1a: the in-browser detector can differ from the evaluated pipeline, said in the summary and the detail', () => {
-  const s = 'قد يختلف الكاشف في المتصفح قليلًا عن التشغيل المقيس: تطابق اقتراحه للصورة في 188 من 192 حالة فُحصت، والأرقام المنشورة هنا للتشغيل المقيس.';
+  const s = 'قد يختلف الكاشف في المتصفح قليلًا عن التشغيل المقيس: تطابق اقتراحه للصورة في 188 من 192 حالة فُحصت، وعلى بيانات التحقق كانت دقة الصورة في المتصفح أقل بنحو نصف نقطة. والأرقام المنشورة هنا للتشغيل المقيس.';
   assert.equal(D.page_path.ar, s);
   assert.equal(D.page_path.image_call_agrees, 188);
   assert.equal(D.page_path.cases, 192);
