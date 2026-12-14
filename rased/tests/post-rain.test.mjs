@@ -24,10 +24,7 @@ test('published file: (a) no win, (b) rows with range, three reasons and one pla
     assert.equal(r.reasons_ar.length, 3, r.h);
   }
   for (let i = 1; i < b.rows.length; i++) assert.ok(b.rows[i - 1].u >= b.rows[i].u, 'ranked by rain uplift');
-  for (const r of b.rows) {
-    assert.ok(r.u_lo <= r.u && r.u <= r.u_hi, `uplift range ${r.h}`);
-    assert.ok(Math.abs(r.p - r.p0 - r.u) < 2e-4, `uplift = p - p(no rain) ${r.h}`);
-  }
+  for (const r of b.rows) assert.ok(Math.abs(r.p_full - r.p0_full - r.u_full) < 2e-4, `full-data uplift = p - p(no rain) ${r.h}`);
   assert.ok(b.test.ci[0] > 0 && b.test.brier_model < b.test.brier_best, 'the register pass, as stored');
   assert.equal(b.test.events, 7);
 });
@@ -51,10 +48,10 @@ test('card: simplified; one limits line visible, the rest under «التفاصي
   assert.match(lim, /7 أيام مطر فقط في الاختبار/);
   assert.match(lim, /على بلاغات الحفر تحديدًا كان النموذج أسوأ من خط المقارنة/);
   assert.match(det, /مقياس براير 0\.138 مقابل 0\.152/);
-  assert.match(det, /النطاقات: من 10% إلى 90%/);
+  assert.match(det, /الأرقام والنطاقات من 100 إعادة تدريب على أحياء مسحوبة بالإرجاع: الرقم وسيطها، والنطاق من 10% إلى 90% منها/);
   assert.match(det, /أهم ثلاثة أسباب/);
   assert.match(det, /شابلي الدقيقة على الزيادة/);
-  assert.match(det, /id="shPrCeiling">لماذا يتكرر «بلاغات طرق سابقة أقل»: في \d+ حيًا احتمال البلاغ فيها بلا مطر 95% فأكثر/);
+  assert.match(det, /id="shPrCeiling">لماذا يتكرر «بلاغاتها السابقة أقل»: في \d+ حيًا احتمال البلاغ فيها بلا مطر 95% فأكثر/);
   assert.match(det, /ولا يعني أن الأحياء الأعلى بلاغات أقل حاجة للفحص/);
   assert.equal((det.match(/sh-pr-reasons/g) || []).length, 20, 'top 20 with their three reasons');
   assert.match(det, /id="shPrLicence">مشتق من بلاغات 940 .*منصة بلدي \(وزارة البلديات والإسكان\).*رخصة المشاع الإبداعي \(لم يُحدَّد نوعها\).*لا يعني اعتمادًا.*href="data\/real\/LICENSE-open-data\.txt"/s);
@@ -64,8 +61,25 @@ test('card: simplified; one limits line visible, the rest under «التفاصي
 test('plain reason: the largest positive uplift Shapley group, stated as a level against the other neighbourhoods', () => {
   for (const r of V2.b.rows.slice(0, 20)) {
     assert.ok(r.why_ar && r.why_pts > 0, r.h);
-    assert.match(r.why_ar, /من \d{1,3}% من الأحياء|موقعه في بلدية|مما على \d{1,3}% من الأحياء|^[^\d]+$/, r.why_ar);
+    // owner's wording (2026-12-14): «بلاغاتها السابقة أقل من X% من الأحياء», «شوارعها أقصر من X% من الأحياء»
+    assert.match(r.why_ar, /^(بلاغاتها السابقة|شوارعها|أرضها|مطرها \(يوم المطر وما قبله\)|بلاغات جوارها \(28 يومًا\)) (أكثر|أقل|أطول|أقصر|أعلى|أخفض) من \d{1,3}% من الأحياء$|^موقعها في بلدية /, r.why_ar);
   }
+});
+
+// fix 2026-12-14: the point used to be the full-data fit and the range the refits' percentiles widened to reach it, so the
+// point sat ON a bound (all of the top 5). Now point and range come from the same refits; no point may touch a bound.
+test('every shown point lies strictly inside its range, as stored and as displayed', () => {
+  const pt = (x) => (x * 100).toFixed(1);                                 // the card's rounding (ptR / pcR one decimal)
+  for (const r of V2.b.rows) {
+    assert.ok(r.u_lo < r.u && r.u < r.u_hi, `uplift ${r.h}: ${r.u_lo} < ${r.u} < ${r.u_hi}`);
+    assert.ok(r.lo < r.p && r.p < r.hi, `probability ${r.h}: ${r.lo} < ${r.p} < ${r.hi}`);
+  }
+  const h = postRainHtml(V2);
+  const vis = h.split('<details class="sh-more" id="shPrDetails">')[0];
+  const shown = [...vis.matchAll(/<b><bdi dir="ltr">([^<]+)<\/bdi> نقطة<\/b> <span class="sh-dim">\(النطاق من <bdi dir="ltr">([^<]+)<\/bdi> إلى <bdi dir="ltr">([^<]+)<\/bdi>\)/g)];
+  assert.equal(shown.length, 5);
+  for (const [, u, lo, hi] of shown) assert.ok(u !== lo && u !== hi, `displayed ${u} touches its range ${lo} … ${hi}`);
+  for (const r of V2.b.rows.slice(0, 20)) assert.ok(pt(r.u) !== pt(r.u_lo) && pt(r.u) !== pt(r.u_hi), `displayed uplift ${r.h}`);
 });
 
 test('next-quarter card carries the approved no-win line (roads only)', () => {
