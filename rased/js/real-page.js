@@ -520,7 +520,7 @@ function sidewalkHtml(all, fc, linkOf) {
     </div></div>`;
 }
 
-export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IMPACT, why = WHY, v2 = V2) {
+export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IMPACT, why = WHY) {
   const fc = fcDoc(all, cls) || fcDoc(all, 'road');
   if (!fc) return `<div class="sh-fc" id="shForecast"><h4>توقع الربع التالي</h4><p class="sh-dim">لا تتوفر بيانات بعد.</p></div>`;
   if (fc.class === 'sidewalk') return sidewalkHtml(all, fc, linkOf);
@@ -549,7 +549,6 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
     <div class="sh-fcq" id="shFcQuality"><h4>ما دقة الترتيب؟</h4>
       <div class="sh-fckv"><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% ترتيبًا كانت فعلًا في أعلى 20%</div><div><b>${pct(p.wape)}</b>خطأ العدد (WAPE)</div></div>
       <p class="sh-verdict">${verdict}</p>
-      ${road && v2?.a?.text_ar ? `<p class="sh-verdict" id="shFcV2">${esc(v2.a.text_ar)}. <span class="sh-dim">${esc(v2.a.note_ar || '')}</span></p>` : ''}
       ${impactAr ? `<p class="sh-dim" id="shFcCoverage">${esc(impactAr)}</p>` : ''}
       <details class="sh-more" id="shFcMore"><summary>التفاصيل: طريقة الترتيب والاختبار، المقارنة كاملة، الحدود</summary>
       <p class="sh-dim" id="shFcPurpose">${esc(all.purpose_ar || '')}</p>
@@ -577,20 +576,42 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
 
 /**
  * «خطر بعد المطر» on the risk map's side panel (owner, 2026-12-14): the post-rain model that passed register v2 (target b),
- * from data/real/forecast-v2-940.json (ES-rased scripts/forecast2/publish_site.py). Visible: the top 5 by rain uplift with
- * its range and one plain reason, and one limits line; under «التفاصيل والحدود»: probabilities, the three reasons, the
- * test, every limit, the method and the 940 licence line (B-04 conditions). Nothing when the file did not load.
+ * from data/real/forecast-v2-940.json (ES-rased scripts/forecast2/publish_site.py). Visible: ONE summary line (the top row,
+ * its uplift and range, read from the file); behind one toggle: the top 5 by rain uplift with range and one plain reason,
+ * the overlap note, the limits line, the next-quarter (target a) result line, and under «التفاصيل والحدود» the
+ * probabilities, the three reasons, the test, every limit, the method and the 940 licence line (B-04 conditions).
+ * Nothing when the file did not load.
  */
 // one decimal at the ends (never «100%» or «0%», and no «>» that RTL text would flip)
 const pcR = (x) => (x >= 0.99 || x < 0.01 ? `${Math.min(99.9, Math.max(0.1, x * 100)).toFixed(1)}%` : `${Math.round(x * 100)}%`);
 // rain uplift in percentage points, signed; the sign stays before the number inside an LTR isolate
 const ptR = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(1)}`;
+/**
+ * Ranks whose uplift ranges overlap are not meaningfully ordered (owner, 2026-12-14). Returns the runs of consecutive
+ * ranks [first, last] (1-based) in which each row's range [u_lo, u_hi] overlaps the next row's; a lone rank is no run.
+ */
+export function overlapRuns(rows) {
+  const runs = []; let s = 0;
+  for (let i = 1; i <= rows.length; i++) {
+    const ov = i < rows.length && rows[i].u_lo <= rows[i - 1].u_hi && rows[i - 1].u_lo <= rows[i].u_hi;
+    if (!ov) { if (i - 1 > s) runs.push([s + 1, i]); s = i; }
+  }
+  return runs;
+}
+// the line for those runs, from the data; '' when no two neighbouring ranks overlap
+export function overlapNoteAr(rows) {
+  const runs = overlapRuns(rows); if (!runs.length) return '';
+  const all = runs.length === 1 && runs[0][0] === 1 && runs[0][1] === rows.length;
+  const which = all ? `المراتب كلها من 1 إلى ${rows.length}` : runs.map(([a, b]) => (b - a === 1 ? `المرتبتين ${a} و${b}` : `المراتب من ${a} إلى ${b}`)).join('، و');
+  return `تتداخل نطاقات ${which} (نطاق كل حي مع نطاق الذي يليه)، فترتيبها فيما بينها ليس فرقًا مؤكدًا.`;
+}
 export function postRainHtml(doc, n = 5, more = 15) {
   const b = doc?.b; if (!b?.rows?.length) return '';
-  // Simplified (owner, 2026-12-14): visible = title + one-line question, the top 5 by rain uplift (rank, hood · city,
-  // uplift with its range, ONE plain reason) and ONE limits line; everything else under «التفاصيل والحدود», still on
-  // the page. Lists, not tables: the side panel is narrow and its tables do not wrap.
+  // Collapsed (owner, 2026-12-14, word budget): one summary line stays visible; the simplified card (top 5, one plain
+  // reason each, one limits line) and the next-quarter result line sit behind one toggle; the rest is under
+  // «التفاصيل والحدود» inside it. Lists, not tables: the side panel is narrow and its tables do not wrap.
   const [y, mo, d] = b.event_day.split('-').map(Number);
+  const top = b.rows.slice(0, n), r0 = top[0], note = overlapNoteAr(top);
   // the range in words, each number isolated: an LTR run inside RTL parentheses reorders them
   const up = (r) => `<b><bdi dir="ltr">${ptR(r.u)}</bdi> نقطة</b> <span class="sh-dim">(النطاق من <bdi dir="ltr">${ptR(r.u_lo)}</bdi> إلى <bdi dir="ltr">${ptR(r.u_hi)}</bdi>)</span>`;
   const brief = (r) => `<li style="margin-bottom:.45em">${esc(r.h)}<span class="sh-dim"> · ${esc(r.m)}</span>: ${up(r)}
@@ -600,10 +621,15 @@ export function postRainHtml(doc, n = 5, more = 15) {
         ${r.why_ar ? `<span class="sh-dim" style="display:block">السبب الأبرز للزيادة: ${esc(r.why_ar)} (<bdi dir="ltr">+${r.why_pts.toFixed(1)}</bdi> نقطة فوق متوسط الأحياء)</span>` : ''}
         <span class="sh-dim sh-pr-reasons" style="display:block">أسباب الاحتمال: ${r.reasons_ar.map(esc).join('؛ ')}</span></li>`;
   const list = (rs, f, start = 1) => `<ol class="sh-pr-list" start="${start}" style="padding-inline-start:1.4em">${rs.map(f).join('')}</ol>`;
-  return `<div class="sh-fc" id="shPostRain"><h4>${esc(b.title_ar)}</h4>
+  return `<div class="sh-fc" id="shPostRain">
+    <p id="shPrSummary"><b>أعلى زيادة مقدَّرة للخطر بعد المطر:</b> ${esc(r0.h)}<span class="sh-dim"> · ${esc(r0.m)}</span> (<bdi dir="ltr">${ptR(r0.u)}</bdi> نقطة، من <bdi dir="ltr">${ptR(r0.u_lo)}</bdi> إلى <bdi dir="ltr">${ptR(r0.u_hi)}</bdi>)</p>
+    <details class="sh-more" id="shPrToggle"><summary>الأحياء الخمسة الأولى والحدود</summary>
+    <h4>${esc(b.title_ar)}</h4>
     <p id="shPrLead">${esc(b.headline_ar)}<span class="sh-dim" style="display:block">${esc(b.uplift_title_ar)} بالنقاط المئوية، بعد مطر ${d} ${MONTH_AR[mo - 1]} ${y}</span></p>
-    ${list(b.rows.slice(0, n), brief)}
+    ${list(top, brief)}
+    ${note ? `<p class="sh-dim" id="shPrOverlap">${esc(note)}</p>` : ''}
     <p class="sh-warn" id="shPrLimit">${esc(b.limit_line_ar)}.</p>
+    ${doc.a?.text_ar ? `<h4>ترتيب أولوية الطرق للربع التالي</h4><p class="sh-verdict" id="shFcV2">${esc(doc.a.text_ar)}. <span class="sh-dim">${esc(doc.a.note_ar || '')}</span></p>` : ''}
     <details class="sh-more" id="shPrDetails"><summary>التفاصيل والحدود</summary>
       <p class="sh-dim" id="shPrWhat">${esc(b.what_ar)} ${esc(b.event_ar)}</p>
       <p class="sh-dim" id="shPrUplift">${esc(b.uplift_def_ar)} ${esc(b.uplift_summary_ar)}</p>
@@ -617,6 +643,7 @@ export function postRainHtml(doc, n = 5, more = 15) {
       ${b.ceiling_note_ar ? `<p class="sh-dim" id="shPrCeiling">${esc(b.ceiling_note_ar)}</p>` : ''}
       <p class="sh-dim" id="shPrMethod">${esc(b.method_ar)}</p>
       <p class="sh-dim" id="shPrLicence">${esc(doc.licence.attribution_ar)} <a class="more" href="${esc(doc.licence.notice)}" target="_blank" rel="noopener">نص الرخصة وشروطها</a>.</p>
+    </details>
     </details>
   </div>`;
 }
