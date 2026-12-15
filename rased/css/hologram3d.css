@@ -9,6 +9,7 @@ h1,h2,h3,p,dl,dd{margin:0}
 .h3-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border-bottom:1px solid var(--sh-border);padding-bottom:10px}
 .h3-top h1{font-family:'Noto Naskh Arabic','IBM Plex Sans Arabic',serif;font-size:26px;font-weight:600;flex:1 1 auto}
 .h3-brand,.h3-demo{font-size:13px;color:var(--sh-text-secondary)}
+.h3-brand a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
 .h3-demo{border:1px solid var(--sh-border-strong);border-radius:999px;padding:0 10px}
 .h3-modes{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 button{font:inherit;color:var(--sh-text);background:var(--sh-surface);border:1px solid var(--sh-border-strong);border-radius:4px;min-height:44px;padding:6px 14px;cursor:pointer}

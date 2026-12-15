@@ -406,7 +406,7 @@ export function drawSheet(g, W, H, d) {
   label(g, d.id, lx, by + 42 * u, { size: 12 * u, color: INK, face: mono(12 * u) });
   label(g, 'نوع العرض', lx, by + 64 * u, { size: 10.5 * u });
   label(g, d.modeLabel, lx, by + 82 * u, { size: 12 * u, weight: 600, color: INK });
-  label(g, d.testInput || 'عرض تجريبي، ليس للنشر', lx, by + 102 * u, { size: 10.5 * u, weight: d.testInput ? 600 : 400, color: d.testInput ? INK : INK_2 });
+  label(g, d.testInput || 'عرض تجريبي', lx, by + 102 * u, { size: 10.5 * u, weight: d.testInput ? 600 : 400, color: d.testInput ? INK : INK_2 });
   const ax = lx - 250 * u;
   g.beginPath(); g.moveTo(ax + 10 * u, by + 10 * u); g.lineTo(ax + 10 * u, H - M - 6 * u); g.stroke();
   g.font = font(10.5 * u);

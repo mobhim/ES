@@ -3,8 +3,8 @@
 // estimated band stays locked until its registered test passes, values are shown for a measured pack with a confirmed
 // scale only («غير مقاس» or «بانتظار التحقق من المقياس» otherwise), a partial reading is a lower bound («على الأقل»),
 // the hologram's callouts are the sheet's own strings, its build-in lasts 1.5 s, the drawings are cleaned for display
-// while every number stays the unsmoothed one, no level is shown in green, and the page is a demo route: not linked
-// from the site and without any data in the repository.
+// while every number stays the unsmoothed one, no level is shown in green, and the page is public since 2026-12-15
+// («ثلاثي الأبعاد», linked from Rased's tabs) with its data shipped under the rules tested at the end of this file.
 // The packs built below are test inputs only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import { contourLevel } from '../js/contours.js';
 import {
   MODES, MEASURED_LABELS, BANDS, BAND_EDGES_MM, RAMP, HOLO, EMPTY_AR, NOT_MEASURED_AR, NO_SCALE_AR, SCALE_PENDING_AR, AT_LEAST_AR, BUILD_MS,
   bandOf, rampRgb, modeAllowed, firstMode, modeLabel, scaleConfirmed, scaleNote, noneText, decodePack,
-  isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR, tapeText, acceptanceNote, TAPE_LABEL_AR, NOT_BLIND_AR,
+  isTestInput, isOwnerScan, photoBytes, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR, tapeText, acceptanceNote, TAPE_LABEL_AR, NOT_BLIND_AR,
   illustrativeField, cleanForDisplay, maskLoop, planDims, patchWeight, exaggeration, gridStepCm, displayModel, sectionAt,
   windowAround, shownMeasures, tableRows, coverageNote, calloutModel, buildPhase, qualityFor, stepDown, arAllowed, attribution,
 } from '../js/hologram3d-core.js';
@@ -298,7 +298,7 @@ test('the exported sheet prints the same rows: «غير مقاس» for every val
   drawSheet(g, 1240, 1754, { model: om, sec: osec, plan: { cutJ: osec.j, lengthCm: null, widthCm: null }, after: false, rows: tableRows(pack), modeLabel: MODES.illustrative.label,
     id: pack.id, attr: attribution(pack), view: null, viewTitle: 'منظور ثلاثي الأبعاد', viewNote: '', viewMissing: 'x', scale: false, tableNote: '', logo: null });
   assert.equal(g.texts.filter((s) => s === NOT_MEASURED_AR).length, 2 + 7, 'two dimensions and seven table rows');
-  assert.ok(g.texts.includes('ورقة تقرير حفرة') && g.texts.includes(MODES.illustrative.label) && g.texts.includes('عرض تجريبي، ليس للنشر'));
+  assert.ok(g.texts.includes('ورقة تقرير حفرة') && g.texts.includes(MODES.illustrative.label) && g.texts.includes('عرض تجريبي'));
   assert.ok(!g.texts.some((s) => NUMBER.test(s)), 'no measurement-looking number');
   assert.ok(g.texts.some((s) => s.includes('AlElaiwi')) && g.texts.some((s) => s.includes('CC BY 4.0')), 'attribution in the title block');
 });
@@ -378,8 +378,8 @@ test('a synthetic test input is stamped on both views and on the sheet\'s pictur
     id: pack.id, attr: attribution(pack), view: null, viewTitle: 'x', viewNote: '', viewMissing: 'x', scale: false, tableNote: '', logo: null, testInput: TEST_INPUT_AR });
   assert.equal(g.texts.filter((s) => s === TEST_INPUT_AR).length, 2, 'across the sheet and in the title block');
   assert.ok(!g.texts.includes('عرض تجريبي، ليس للنشر'));
-  // no fixture in the site repository: the demo folder holds the page alone, and no page script names a test pack
-  assert.deepEqual(readdirSync(new URL('hologram-demo/', R)), ['index.html']);
+  // no fixture in the site repository: the page folder holds the page and its shipped data, and no page script names a test pack
+  assert.deepEqual(readdirSync(new URL('hologram-demo/', R)).sort(), ['hologram-data', 'index.html']);
   for (const f of ['js/hologram3d.js', 'js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d-view.js', 'js/hologram3d-stage.js', 'hologram-demo/index.html']) {
     assert.ok(!/test_measured|test_partial|test_pending|test_illustrative|test_estimated/.test(read(f)), `${f} names no fixture`);
   }
@@ -556,7 +556,7 @@ test('the page: its own CSP with the import-map hash, no inline code, the sheet\
   assert.match(html, /<p class="h3-empty" id="h3Empty" hidden>لا تتوفر بيانات بعد<\/p>/);
   for (const id of ['h3Sheet', 'h3Label', 'h3Plan', 'h3Grip', 'h3Section', 'h3Viewer', 'h3Scale', 'h3Photo', 'h3Table', 'h3Logo', 'h3Id', 'h3BlockMode', 'h3Info', 'h3No3d']) assert.ok(html.includes(`id="${id}"`), id);
   for (const id of ['h3Screens', 'h3Holo', 'h3HoloBox', 'h3HoloLabel', 'h3Callouts', 'h3HoloFoot', 'h3HoloId', 'h3HoloSide', 'h3HoloProfile', 'h3BladeAt', 'h3HoloRead', 'h3HoloNote', 'h3HoloInfo', 'h3Blade', 'h3Ar', 'h3ArOverlay']) assert.ok(html.includes(`id="${id}"`), id);
-  for (const s of ['>مجسّم<', '>سطح<', '>صورة<', '>قبل<', '>بعد<', '>هولوقرام<', '>ورقة تقرير<', '>إعادة الزاوية<', '>تنزيل PNG<', '>طباعة / PDF<']) assert.ok(html.includes(s), s);
+  for (const s of ['>مجسّم<', '>سطح<', '>صورة<', '>قبل<', '>بعد<', '>ثلاثي الأبعاد<', '>ورقة تقرير<', '>إعادة الزاوية<', '>تنزيل PNG<', '>طباعة / PDF<']) assert.ok(html.includes(s), s);
   assert.ok(html.indexOf('data-screen="holo" aria-pressed="true"') > 0 && html.indexOf('data-screen="holo"') < html.indexOf('data-screen="sheet"'), 'the hologram is the view the page opens on');
   assert.match(html, /<article class="h3-sheet" id="h3Sheet"[^>]* hidden>/);
   assert.match(html, /<button type="button" id="h3Ar" hidden>/, 'AR stays hidden until the browser and the pack allow it');
@@ -590,10 +590,81 @@ test('the page: its own CSP with the import-map hash, no inline code, the sheet\
   assert.match(css, /aspect-ratio:210\/297/);
 });
 
-test('a demo route only: not linked from the site, not cached by the service worker, and no data in the repository', () => {
-  for (const [f, base] of [['index.html', ES], ['summary.html', ES], ['sw.js', ES], ['index.html', R], ['view.html', R], ['sw.js', R], ['nav-link.js', R], ['js/app.js', R], ['js/real-page.js', R]]) {
-    assert.doesNotMatch(read(f, base), /hologram3d|hologram-demo/, `${f} must not mention the demo page`);
+// The public page «ثلاثي الأبعاد» (owner, 2026-12-15): linked from Rased's tabs, cached by the service worker, labels
+// renamed, and the shipped data (ES-rased scripts/hologram/export_site.py) holds VPP outlines and the owner's own scans
+// only: never a Rui Fan / stereo_pothole_datasets pack (B-08), never RSRD or PothRGBD, never a photo of an owner's scan.
+const DATA = new URL('hologram-demo/hologram-data/', R);
+const DENY = /\bfan\b|fan_dataset|ruirangerfan|stereo[_ ]pothole|ozgunalp|\brsrd\b|pothrgbd|pothole-?600/i;
+const texts = (o) => (o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => (k.endsWith('_b64') ? [k] : [k, ...texts(v)])) : typeof o === 'string' ? [o] : []);
+const shipped = () => {
+  const index = JSON.parse(readFileSync(new URL('index.json', DATA), 'utf8'));
+  const files = readdirSync(DATA, { recursive: true }).map(String).filter((f) => f.endsWith('.json') && f !== 'index.json').sort();
+  return { index, files, packs: files.map((f) => JSON.parse(readFileSync(new URL(f, DATA), 'utf8'))) };
+};
+
+test('the public 3D page: «ثلاثي الأبعاد» in Rased\'s tabs, cached by the service worker, every «هولوقرام» label renamed', () => {
+  assert.match(read('view.html'), /<a class="toplink" href="rased\/hologram-demo\/">ثلاثي الأبعاد<\/a>\n<\/nav>/, 'the last Rased tab, a plain link');
+  const sw = read('sw.js', ES);
+  for (const f of ["R('hologram-demo/index.html')", "R('css/hologram3d.css')", "R('hologram-demo/hologram-data/index.json')"]) assert.ok(sw.includes(f), f);
+  for (const m of ['hologram3d', 'hologram3d-core', 'hologram3d-draw', 'hologram3d-stage', 'hologram3d-view']) assert.ok(sw.includes(`'${m}'`), m);
+  const html = read('hologram-demo/index.html');
+  for (const f of ['hologram-demo/index.html', 'js/hologram3d.js', 'js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d-stage.js', 'js/hologram3d-view.js', 'view.html']) {
+    assert.doesNotMatch(read(f), /هولوقرام|هولوغرام/, `${f}: renamed «ثلاثي الأبعاد»`);
   }
-  assert.equal(existsSync(new URL('hologram-demo/hologram-data', R)), false, 'the packs live outside the repository');
-  assert.match(read('.gitignore', ES), /^rased\/hologram-demo\/hologram-data\/$/m);
+  assert.ok(html.includes('data-screen="holo" aria-pressed="true">ثلاثي الأبعاد</button>'));
+  assert.ok(html.includes('data-screen="sheet" aria-pressed="false">ورقة تقرير</button>'), '«ورقة تقرير» kept');
+  assert.doesNotMatch(html + read('js/hologram3d-draw.js'), /ليس للنشر/, 'a public page does not say «ليس للنشر»');
+  assert.doesNotMatch(read('.gitignore', ES), /hologram-data/, 'the packs ship with the site');
+});
+
+test('the shipped 3D data: outlines of the photos the site already publishes (VPP, CPRID; CC BY 4.0, credited) and owner scans only; no Rui Fan, RSRD or PothRGBD pack', () => {
+  const { index, files, packs } = shipped();
+  assert.equal(index.schema, 'sahood.hologram-index/1');
+  const listed = Object.entries(index).filter(([, v]) => Array.isArray(v)).flatMap(([mode, v]) => v.map((e) => `${mode}/${e.key}.json`)).sort();
+  assert.deepEqual(files, listed, 'every shipped pack is listed, and nothing else is in the folder');
+  assert.ok(!('estimated' in index) && !index.register, 'no estimated band ships');
+  for (const [i, p] of packs.entries()) {
+    const f = files[i];
+    assert.ok(['vpp', 'cprid', 'field'].includes(p.dataset), `${f}: dataset ${p.dataset}`);
+    assert.equal(p.id, f.replace(/^.*\/|\.json$/g, ''), f);
+    assert.ok(!texts(p).some((t) => DENY.test(t)), `${f}: names no refused source`);
+    assert.ok(!isTestInput(p), `${f}: no test input`);
+    if (p.dataset !== 'field') {
+      const doi = { vpp: '10.17632/bb7b8vtwry.5', cprid: '10.17632/t576ydh9v8.4' }[p.dataset];
+      assert.deepEqual([p.mode, p.method, p.licence, p.doi], ['illustrative', 'outline', 'CC-BY-4.0', doi], f);
+      const a = attribution(p);
+      assert.ok(a.credit && a.licence === 'CC BY 4.0' && a.sourceUrl === `https://doi.org/${doi}` && a.changes.startsWith('الصورة كما هي في أمثلة راصد'), `${f}: the CC BY attribution line`);
+      assert.equal(p.measures, undefined, `${f}: an outline carries no measurement`);
+      // only photos the site already publishes, byte for byte (owner, 2026-12-15)
+      assert.match(p.published_file, /^rased\/demo\/(vpp\/vpp_\d\d|cprid-2)\.jpg$/, f);
+      const site = readFileSync(new URL(p.published_file, ES));
+      assert.ok(Buffer.from(p.photo_jpeg_b64, 'base64').equals(site), `${f}: the photo is ${p.published_file} as published`);
+      assert.equal(createHash('sha256').update(site).digest('hex'), p.photo_sha256, f);
+    } else {
+      assert.deepEqual([p.mode, p.method, p.licence], ['measured', 'lidar', 'OWNER'], f);
+      assert.ok(!Object.keys(p).some((k) => /photo|texture|image|jpe?g|png|rgb/i.test(k)), `${f}: geometry and measurements only`);
+    }
+  }
+  for (const e of [...(index.measured || []), ...(index.illustrative || [])]) assert.ok(!DENY.test(e.key) && e.dataset !== 'fan', e.key);
+});
+
+test('a published photo shown whole: the 3D shape is built over field_box, the outline stays in photo pixels', () => {
+  const whole = outlinePack({ w: 1000, h: 800, polygon: [[420, 320], [580, 320], [580, 480], [420, 480]], field_box: [380, 280, 620, 520] });
+  const f = decodePack(whole), crop = decodePack(outlinePack({ w: 240, h: 240, polygon: [[40, 40], [200, 40], [200, 200], [40, 200]] }));
+  assert.deepEqual([f.w, f.h], [crop.w, crop.h], 'the same grid as a crop of the same area');
+  assert.deepEqual([...f.mask], [...crop.mask]);
+  assert.ok(f.w > 100, 'not the coarse grid of the whole photo');
+});
+
+test('the photo view is off for the owner\'s scans, even when a photo came with the pack', () => {
+  const photo = { photo_jpeg_b64: 'QUJD' };
+  const own = lidarPack(photo);
+  assert.equal(isOwnerScan(own), true);
+  assert.equal(photoBytes(own), null);
+  for (const over of [{ licence: 'OWNER' }, { method: 'lidar' }, { dataset: 'field' }]) assert.equal(photoBytes(outlinePack({ ...photo, ...over })), null, JSON.stringify(over));
+  assert.deepEqual([...photoBytes(outlinePack(photo))], [65, 66, 67], 'a VPP outline keeps its CC BY photo');
+  assert.equal(isOwnerScan(outlinePack()), false);
+  const js = read('js/hologram3d.js');
+  assert.ok(js.includes("if (b.dataset.view === 'photo') b.disabled = !state.photo;"), 'no photo, no «صورة» button');
+  assert.ok(js.includes("if (!photo && state.view === 'photo') state.view = 'solid';"), 'an owner\'s scan never opens on the photo');
 });

@@ -1,6 +1,6 @@
-// Hologram demo viewer (rased/hologram-demo/index.html; a demo route, not linked from the site).
+// The 3D page «ثلاثي الأبعاد» (rased/hologram-demo/index.html; linked from Rased's tabs in view.html since 2026-12-15).
 // Two linked views of one pothole, on the same pack, the same section A–A and the same values:
-//   «هولوقرام» (opens first)  the hologram on its dark stage (hologram3d-stage.js): build-in, idle rotation, floating
+//   «ثلاثي الأبعاد» (opens first) the hologram on its dark stage (hologram3d-stage.js): build-in, idle rotation, floating
 //                             callouts, the section blade with its live profile, the morph to the patched surface;
 //   «ورقة تقرير»              the report sheet: plan view, section A–A, a 3D drawing, a data table and a title block,
 //                             with PNG and PDF export.
@@ -8,7 +8,7 @@
 // «بانتظار التحقق من المقياس». Without WebGL 2 the page opens the sheet with the plan, the section and the table.
 // Reused from the page: contours.js (iso lines), surface.js (void cue), hologram.js (its deep-brown ground), the
 // vendored three.js and OrbitControls. viewer3d.js itself is not changed.
-// Data: ./hologram-data/ next to the page. It is never part of the site; without it the page says «لا تتوفر بيانات بعد».
+// Data: ./hologram-data/ next to the page, shipped with the site (export_site.py); without it «لا تتوفر بيانات بعد».
 import { contourLevel } from './contours.js';
 import { voidCue } from './surface.js';
 import { SheetView3D, SHADE_TOP_NO_SCALE } from './hologram3d-view.js';

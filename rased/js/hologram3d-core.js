@@ -13,7 +13,9 @@
 //                 unit. A pack with partial coverage shows its sizes as «… على الأقل».
 // Drawing and measuring are kept apart: displayModel() cleans and smooths a copy for the drawings only; every number
 // on the sheet comes from the pack's measures or from the unsmoothed readings (sectionAt).
-// The data never ships with the site: the page reads ./hologram-data/, which exists only on a local demo server.
+// The page reads ./hologram-data/, shipped with the site since 2026-12-15 (owner): outline packs of the photos the site
+// already publishes (VPP and CPRID examples, CC BY 4.0) and the owner's own scans as geometry and measurements only. ES-rased scripts/hologram/export_site.py writes it; Rui Fan,
+// RSRD and PothRGBD packs never ship.
 
 export const MODES = Object.freeze({
   illustrative: { ar: 'توضيحي', label: 'تمثيل توضيحي، ليس قياسًا', numbers: false, bands: false },
@@ -141,9 +143,12 @@ function bytes(b64) {
   return out;
 }
 
-/** A pack's photo bytes (JPEG), or null. */
+/** The owner's own field scan (owner, 2026-12-15: geometry and measurements only until a privacy review). */
+export const isOwnerScan = (pack) => !!pack && (pack.licence === 'OWNER' || pack.method === 'lidar' || pack.dataset === 'field');
+
+/** A pack's photo bytes (JPEG), or null. Never for an owner's scan: its «صورة» view stays off even if a photo came with it. */
 export function photoBytes(pack) {
-  return pack.photo_jpeg_b64 ? bytes(pack.photo_jpeg_b64) : null;
+  return pack.photo_jpeg_b64 && !isOwnerScan(pack) ? bytes(pack.photo_jpeg_b64) : null;
 }
 
 /**
@@ -180,7 +185,10 @@ export function decodePack(pack) {
   if (pack.measures || pack.depth_01mm_b64 || pack.max_depth_mm != null) throw new Error(`${pack.mode} pack must not carry a measurement`);
   if (pack.mode === 'estimated' && !BANDS.some((b) => b.key === pack.band_pred)) throw new Error('estimated pack without a band');
   if (pack.mode === 'illustrative' && pack.band_pred) throw new Error('illustrative pack must not carry a band');
-  const f = illustrativeField(pack.polygon, pack.w, pack.h);
+  // field_box (a published photo shown whole): the shape is built over the pothole's surroundings only; the polygon and
+  // the photo keep the photo's own pixels
+  const fb = Array.isArray(pack.field_box) && pack.field_box.length === 4 ? pack.field_box : null;
+  const f = fb ? illustrativeField(pack.polygon.map(([x, y]) => [x - fb[0], y - fb[1]]), fb[2] - fb[0], fb[3] - fb[1]) : illustrativeField(pack.polygon, pack.w, pack.h);
   return { mode: pack.mode, unitCm: null, noData: 0, ...f, bandPred: pack.band_pred || null };
 }
 
@@ -654,6 +662,7 @@ const CHANGES = {
 };
 
 /** Attribution of the dataset content on screen (CC BY needs credit, licence, source and the changes made). */
+const CHANGES_PUBLISHED = 'الصورة كما هي في أمثلة راصد المنشورة، ورُسمت حدود الحفرة آليًا (SAM 2.1)، والشكل المجسّم توضيحي من الحدود وحدها.';
 const CHANGES_LIDAR = 'حُوّل المسح إلى سطح تحت مستوى الرصف المحيط بالحفرة، ونُعّم الرسم للعرض فقط؛ لا يُعرض موقع المسح ولا صورته.';
 const OLD_RULE_AR = { surface_noisy: 'سطح المسح مشوّش', ring_noisy: 'حلقة الرصف مشوّشة', too_few_rings: 'حلقات القياس أقل من ثلاث', depth_unstable: 'العمق غير ثابت بين الحلقات', no_ring: 'لا حلقة رصف حول الحفرة' };
 export const NOT_BLIND_AR = 'غير أعمى (مضبوط على نفس المسوح)';
@@ -673,6 +682,6 @@ export function attribution(pack) {
   return {
     credit: pack.credit, licence: lic.name, licenceUrl: lic.url,
     sourceUrl: pack.doi ? `https://doi.org/${pack.doi}` : (pack.source_url || null),
-    changes: pack.method === 'lidar' ? CHANGES_LIDAR : CHANGES[pack.mode],
+    changes: pack.method === 'lidar' ? CHANGES_LIDAR : pack.published_file ? CHANGES_PUBLISHED : CHANGES[pack.mode],
   };
 }

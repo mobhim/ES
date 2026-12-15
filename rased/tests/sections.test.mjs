@@ -184,3 +184,20 @@ test('«الإسناد والتراخيص» on «عن»: OSM with ODbL, the 940 
   assert.doesNotMatch(all, /Depth Anything|Esri|RSRD|PothRGBD/);
   assert.ok(existsSync(new URL('rased/vendor/ort/ThirdPartyNotices.txt', ES)));
 });
+
+test('C-05 / C-06 (owner, 2026-12-15): the ODbL 1.0 notice for the published OSM-derived files, and the Copernicus DEM credit beside the road register', async () => {
+  const { CREDITS } = await import('../js/real-page.js');
+  const osm = CREDITS.data.find((t) => t.startsWith('خريطة الأساس'));
+  assert.match(osm, /segments\.js وmap-layer\.json وhoods-940\.json/);
+  assert.match(osm, /href="data\/LICENSE-ODbL\.txt"/);
+  const notice = readFileSync(new URL('data/LICENSE-ODbL.txt', ES), 'utf8');
+  for (const x of ['Open Database\nLicense (ODbL) 1.0', 'https://opendatacommons.org/licenses/odbl/1-0/', '© OpenStreetMap contributors', 'data/segments.js',
+    'rased/twin/v1/SA-04/alahsa/map-layer.json', 'rased/twin/v1/SA-04/alahsa/hoods-940.json', 'WorldDEM-90 © DLR e.V. 2010-2014']) assert.ok(notice.includes(x), x);
+  for (const f of ['data/segments.js', 'rased/twin/v1/SA-04/alahsa/map-layer.json', 'rased/twin/v1/SA-04/alahsa/hoods-940.json']) assert.ok(existsSync(new URL(f, ES)), f);
+  const twin = readFileSync(new URL('../js/twin.js', import.meta.url), 'utf8');
+  assert.match(twin, /الارتفاعات: Copernicus DEM GLO-90، © DLR e\.V\. 2010-2014 و© Airbus Defence and Space GmbH 2014-2018/);
+  const all = CREDITS.data.join(' ');
+  for (const x of ['Contains modified Copernicus Climate Change Service information [2026]', 'Copernicus WorldDEM™-90 © DLR e.V. 2010-2014']) assert.ok(all.includes(x), x);
+  const causes = JSON.parse(readFileSync(new URL('data/real/causes-940.json', ES), 'utf8'));
+  assert.match(causes.climate.source_ar, /Contains modified Copernicus Climate Change Service information \[2026\]/, 'beside the heat test on «لماذا تتكرر؟»');
+});

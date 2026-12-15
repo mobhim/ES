@@ -1,15 +1,15 @@
 <!doctype html>
-<!-- Hologram demo viewer: one pothole as a hologram (the default view) and as a report sheet, linked (same pack, same
-     section A–A, same values). A demo route: NOT linked from the site, not in the service worker, and it shows nothing
-     without ./hologram-data/, which is never part of the site (ES-rased scripts/hologram/serve_demo.py serves it from
-     outside the repositories). Going live needs the owner's separate approval. -->
+<!-- The 3D page «ثلاثي الأبعاد»: one pothole in 3D (the default view) and as a report sheet, linked (same pack, same
+     section A–A, same values). Public since 2026-12-15 (owner): linked from Rased's tabs (view.html), cached by ../../sw.js,
+     data in ./hologram-data/ (ES-rased scripts/hologram/export_site.py: VPP outlines, CC BY 4.0, and the owner's own
+     scans as geometry and measurements only; never Rui Fan, RSRD or PothRGBD). -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-FY02driTN7AVYmlwG2dfomF5ZapD4+/O6I7GPKhcXLk='; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>مجسّم الحفرة · عرض تجريبي · صاهود</title>
+<title>ثلاثي الأبعاد · مجسّم الحفرة · صاهود</title>
 <link rel="stylesheet" href="../../vendor/fonts/fonts.css">
 <link rel="stylesheet" href="../../brand/sahood-tokens.min.css">
 <link rel="stylesheet" href="../css/hologram3d.css">
@@ -18,7 +18,7 @@
 </head>
 <body>
 <header class="h3-top">
-  <p class="h3-brand">صاهود · راصد</p>
+  <p class="h3-brand"><a href="../../#rased">صاهود · راصد</a></p>
   <h1>مجسّم الحفرة</h1>
   <p class="h3-demo">عرض تجريبي</p>
 </header>
@@ -28,7 +28,7 @@
   <p class="h3-empty" id="h3Empty" hidden>لا تتوفر بيانات بعد</p>
   <div id="h3Stage" hidden>
     <div class="h3-group h3-screens" id="h3Screens" role="group" aria-label="طريقة العرض">
-      <button type="button" data-screen="holo" aria-pressed="true">هولوقرام</button>
+      <button type="button" data-screen="holo" aria-pressed="true">ثلاثي الأبعاد</button>
       <button type="button" data-screen="sheet" aria-pressed="false">ورقة تقرير</button>
     </div>
     <div class="h3-ctl" aria-label="أدوات العرض">
@@ -54,7 +54,7 @@
         <button type="button" id="h3Print">طباعة / PDF</button>
       </div>
     </div>
-    <section class="h3-holo" id="h3Holo" data-theme="dark" aria-label="هولوقرام الحفرة">
+    <section class="h3-holo" id="h3Holo" data-theme="dark" aria-label="الحفرة ثلاثية الأبعاد">
       <div class="h3-holo-main">
         <div class="h3-holo-box" id="h3HoloBox">
           <p class="h3-holo-label" id="h3HoloLabel" role="status"></p>
@@ -120,7 +120,7 @@
         <dl class="h3-ids">
           <div><dt>المعرّف</dt><dd><bdi dir="ltr" class="h3-mono" id="h3Id"></bdi></dd></div>
           <div><dt>نوع العرض</dt><dd id="h3BlockMode"></dd></div>
-          <div><dd class="h3-none">عرض تجريبي، ليس للنشر</dd></div>
+          <div><dd class="h3-none">عرض تجريبي</dd></div>
         </dl>
         <div class="h3-info" id="h3Info"></div>
       </footer>
