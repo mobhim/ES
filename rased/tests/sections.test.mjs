@@ -164,13 +164,22 @@ test('claims match report v3: repair verification next phase, no automatic contr
   }
 });
 
-test('«الإسناد والتراخيص» on «عن»: OSM with ODbL, the 940 source with no invented licence, the notice-bearing libraries (licence fix, owner 2026-12-09)', async () => {
+test('«الإسناد والتراخيص» on «عن»: OSM with ODbL, the 940 source under B-04\'s conditions, the notice-bearing libraries (licence fix, owner 2026-12-09; B-04 2026-12-14)', async () => {
   const { CREDITS } = await import('../js/real-page.js');
   const all = [...CREDITS.data, ...CREDITS.code].join(' ');
   assert.match(realPage, /<details class="sh-more" id="shCredits"><summary>الإسناد والتراخيص<\/summary>/, 'folded (word budget)');
   assert.match(all, /مساهمو OpenStreetMap/); assert.match(all, /ODbL 1\.0/);
   const od = CREDITS.data.find((t) => t.startsWith('بلاغات 940'));
-  assert.ok(od && /أمانة الأحساء/.test(od) && !/CC|ODbL|رخصة|ترخيص/.test(od), 'the audit could not read the open-data licence: none is named');
+  // B-04 resolved with conditions (owner, 2026-12-14): Balady/MOMRAH credited, «المشاع الإبداعي» with its variant stated as
+  // unknown (never a guessed CC-BY), the licence notice linked and shipped, and no implied official endorsement.
+  assert.ok(od && /أمانة الأحساء/.test(od) && /منصة بلدي \(وزارة البلديات والإسكان\)/.test(od), od);
+  assert.match(od, /رخصة المشاع الإبداعي \(لم يُحدَّد نوعها\)/);
+  assert.doesNotMatch(od, /CC[ -]?BY|ODbL/, 'no variant is invented');
+  assert.match(od, /لا يعني ذلك اعتمادًا رسميًا/);
+  assert.match(od, /href="data\/real\/LICENSE-open-data\.txt"/);
+  const notice = readFileSync(new URL('data/real/LICENSE-open-data.txt', ES), 'utf8');
+  for (const x of ['licensed under the', 'Creative Commons License', 'مرخصة بموجب رخصة المشاع الإبداعي', 'does not name the Creative Commons variant', 'NO ENDORSEMENT']) assert.ok(notice.includes(x), x);
+  for (const x of ['ERA5-Land', 'Contains modified Copernicus Climate Change Service information']) assert.ok(all.includes(x), x);
   for (const x of ['Copernicus DEM', 'WorldDEM™-90', 'CHIRPS v3', 'Open-Meteo', 'VPP v5', 'CPRID v4', 'RF-DETR', 'Transformers.js', 'YuNet', 'PP-OCRv3', 'three.js', 'onnxruntime-web', 'Leaflet', 'OFL-1.1', 'ThirdPartyNotices.txt']) assert.ok(all.includes(x), x);
   assert.doesNotMatch(all, /Depth Anything|Esri|RSRD|PothRGBD/);
   assert.ok(existsSync(new URL('rased/vendor/ort/ThirdPartyNotices.txt', ES)));

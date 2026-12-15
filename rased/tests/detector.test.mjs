@@ -77,8 +77,30 @@ test('when the manifest cannot be read the hook returns [] and the inspector dra
   } finally { globalThis.fetch = realFetch; }
 });
 
-test('detector v13 is installed as DETECTOR_GUIDE.md says: package files, CHECKSUMS, model-files, manifest threshold', () => {
-  assert.equal(CONFIG.DETECTOR_MODEL_DIR, 'rased-detector');
+test('v14 is wired (E4 + post-processing, threshold 0.300); v13 stays installed as the one-line fallback', () => {
+  assert.equal(CONFIG.DETECTOR_MODEL_DIR, 'rased-detector-v14');
+  const dir = new URL('../models/rased-detector-v14/', import.meta.url);
+  const man = JSON.parse(readFileSync(new URL('manifest.json', dir), 'utf8'));
+  assert.ok(validManifest(man) && man.post);
+  assert.equal(man.score_threshold, 0.3);
+  const ev = JSON.parse(readFileSync(new URL(`../data/${man.eval}`, import.meta.url), 'utf8'));
+  assert.equal(ev.threshold, man.score_threshold, 'the published figures are at the installed threshold');
+  const sums = readFileSync(new URL('../vendor/CHECKSUMS.txt', import.meta.url), 'utf8');
+  const sha = (u) => createHash('sha256').update(readFileSync(u)).digest('hex');
+  for (const f of ['manifest.json', 'config.json', 'onnx/model.onnx', 'LICENSE', 'NOTICE.md', 'post/verifier.json', 'post/photo.json']) {
+    assert.ok(sums.includes(`${sha(new URL(f, dir))}  models/rased-detector-v14/${f}`), `CHECKSUMS line for ${f}`);
+  }
+  for (const h of [man.post.verifier, man.post.photo]) assert.equal(sha(new URL(h.file, dir)), h.sha256, `${h.file} pinned in the manifest`);
+  const onnx = readFileSync(new URL('onnx/model.onnx', dir));
+  assert.equal(sha(new URL('onnx/model.onnx', dir)), ev.models.candidate.onnx_sha256, 'the weights are the scored ones');
+  assert.deepEqual(MODEL_FILES['models/rased-detector-v14/onnx/model.onnx'], { size: onnx.length, sha256: ev.models.candidate.onnx_sha256 });
+  const fdir = new URL(`../models/${man.post.feature_model.dir}/`, import.meta.url), fx = readFileSync(new URL('onnx/model.onnx', fdir));
+  assert.deepEqual(MODEL_FILES[`models/${man.post.feature_model.dir}/onnx/model.onnx`], { size: fx.length, sha256: ev.models.feature_model.onnx_sha256 });
+  for (const f of ['config.json', 'onnx/model.onnx', 'LICENSE', 'NOTICE.md']) assert.ok(sums.includes(`${sha(new URL(f, fdir))}  models/${man.post.feature_model.dir}/${f}`), `CHECKSUMS line for feature ${f}`);
+  assert.ok(Object.hasOwn(MODEL_FILES, 'models/rased-detector/onnx/model.onnx'), 'v13 stays pinned (fallback)');
+});
+
+test('detector v13 stays installed as DETECTOR_GUIDE.md says: package files, CHECKSUMS, model-files, manifest threshold', () => {
   const dir = new URL('../models/rased-detector/', import.meta.url);
   const man = JSON.parse(readFileSync(new URL('manifest.json', dir), 'utf8'));
   assert.ok(validManifest(man));

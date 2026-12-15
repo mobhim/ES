@@ -1,0 +1,54 @@
+LICENCE NOTICE — 940 reports, excavation permits and Balady complaint files used on this site
+إشعار الترخيص — بلاغات 940 وتصاريح الحفريات وملفات شكاوى بلدي المستعملة في هذا الموقع
+
+Applies to every file in data/real/ derived from these data (for example forecast-940.json, forecast-v2-940.json,
+causes-940.json, alerts-940.json, indicators-940.json) and to the figures on the site built from them.
+ينطبق على كل ملف في data/real/ مشتق من هذه البيانات، وعلى الأرقام المعروضة في الموقع والمبنية عليها.
+
+SOURCE / المصدر
+Amanah Al-Ahsa (أمانة الأحساء), published on the Saudi Open Data Platform (المنصة الوطنية للبيانات المفتوحة):
+https://open.data.gov.sa
+Balady platform, Ministry of Municipalities and Housing (منصة بلدي، وزارة البلديات والإسكان):
+https://balady.gov.sa/ar/about-balady/open-data
+
+LICENCE / الترخيص — quoted from the Balady open-data page, retrieved 2026-12-14:
+"Open data issued from the Balady platform and published on the Saudi Open Data Platform are licensed under the
+Creative Commons License."
+«البيانات المفتوحة والمصدرة من منصة بلدي والمنشورة على منصة البيانات المفتوحة السعودية مرخصة بموجب رخصة المشاع الإبداعي.»
+The page does not name the Creative Commons variant or version. / لم تُحدِّد الصفحة نوع رخصة المشاع الإبداعي ولا إصدارها.
+
+CONDITIONS FOR REUSING OPEN DATA (Balady, quoted) / شروط إعادة استخدام البيانات المفتوحة (منصة بلدي، نصًا)
+- The user should not distort the open data published on the Ministry of Municipalities and Housing's digital portal.
+- Open data published on the Ministry of Municipalities and Housing's digital portal should not be used for political
+  purposes or to support unlawful or criminal activity or in racist or discriminatory comments or incitement or
+  negative influence on culture or equality or incitement or any irregular activity or in violation of the Kingdom's
+  customs and traditions.
+- The source of information that has been reused should be indicated by placing a link to the Ministry of
+  Municipalities and Housing's digital portal to preserve the intellectual property of the data and its credibility
+  and the accuracy of its sources.
+- Reusing open data on the Ministry's digital portal is the user's responsibility, with the necessity of not making any
+  errors when reusing this data related to the content of the data, its source, and its date.
+- Data should not be used in a way that suggests that the user is an official entity or that they have been
+  authorized to publish that data specifically.
+- Reading the policy or using open data on the digital portal is an acknowledgment by the user of commitment to the
+  provisions and conditions of the open data reuse policy.
+
+- ينبغي على المستخدم عدم تحريف البيانات المفتوحة والمنشورة على البوابة الإلكترونية الخاصة بوزارة البلديات والإسكان.
+- ينبغي عدم استخدام البيانات المفتوحة والمنشورة على البوابة الإلكترونية الخاصة بوزارة البلديات والإسكان في أغراض سياسية أو
+  لدعم نشاط غير مشروع أو إجرامي أو في تعليقات عنصرية أو تمييزية أو التأجيج أو التأثير السلبي في الثقافة أو المساواة أو التحريض
+  أو أي نشاط غير نظامي أو مخالف لعادات المملكة وتقاليدها.
+- ينبغي الإشارة إلى مصدر المعلومات التي تم إعادة استخدامها عن طريق وضع رابط البوابة الإلكترونية الخاصة بوزارة البلديات والإسكان
+  للمحافظة على الملكية الفكرية للبيانات ومصداقيتها وصحة مصادرها.
+- إعادة استخدام البيانات المفتوحة في البوابة الإلكترونية للوزارة هي من مسؤولية المستخدم، مع ضرورة عدم حدوث أي أخطاء عند إعادة
+  استخدام هذه البيانات تتعلق بمحتوى البيانات ومصدرها وتاريخها.
+- لا يحق استخدام البيانات بطريقة توحي بأن المستخدم هو جهة رسمية، أو بأنه قد تم الترخيص له بنشر تلك البيانات بشكل خاص.
+- قراءة السياسة أو استخدام البيانات المفتوحة في البوابة الإلكترونية هو إقرار من المستخدم بالالتزام بأحكام وشروط سياسة إعادة
+  استخدام البيانات المفتوحة.
+
+NO ENDORSEMENT / لا اعتماد رسمي
+SAHOOD (صاهود) is not an official entity. Its figures, forecasts and analyses are its own work on the open data; they
+are not issued, reviewed or endorsed by the Ministry of Municipalities and Housing, Balady or Amanah Al-Ahsa.
+صاهود ليس جهة رسمية. أرقامه وتوقعاته وتحليلاته عمله الخاص على البيانات المفتوحة، ولم تُصدرها وزارة البلديات والإسكان أو منصة
+بلدي أو أمانة الأحساء، ولم تراجعها أو تعتمدها.
+
+Keep this notice with any copy of the derived files. / احتفظ بهذا الإشعار مع أي نسخة من الملفات المشتقة.

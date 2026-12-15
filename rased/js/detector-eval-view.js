@@ -32,7 +32,34 @@ function suggestionHtml(d) {
       ولا يُحلَّل ولا يُسجَّل حتى يؤكده، وإن لم يجد الكاشف حفرة فوق العتبة يرسم المفتش المربع كما كان.</p>`;
 }
 
+// v14 (2026-12-14; ES-rased register Entry 2, amendment 5): full held-out test only, both orientations, the weaknesses
+// stated with the strengths. The confirmation-half validation figures are never shown here.
+const pct2 = (x) => (x == null ? '—' : `${(x * 100).toFixed(2)}%`);
+const f3 = (x) => (x == null ? '—' : x.toFixed(3).replace('-', '−'));
+export const DETECTOR_V14_CREDIT_AR = 'والفحص الثاني بنموذج DINOv2-small (Meta، ترخيص Apache-2.0) يعمل على الجهاز.';
+export const ALAHSA_LABEL_AR = 'إرشادية فقط، n=46، نحو 16% روابط بالصدفة';
+
+/** v14: image level in both orientations, box precision below 0.70, the stored-orientation AP50 loss, covers, Al-Ahsa. */
+export function detectorEvalV14Html(d) {
+  const u = d.full.upright, st = d.full.stored, a = d.alahsa_slice;
+  const ci = (x) => (x ? `فاصل الثقة 95%: من ${f3(x[0])} إلى ${f3(x[1])}` : '');
+  return `<h3 class="h3">دقة كاشف الأضرار (الإصدار 14)</h3>
+    <p id="detectorImageLevel"><b>هل في الصورة حفرة؟</b> على ${n(d.test.images)} صورة اختبار محجوزة من VPP، قيست مرة واحدة بعتبة ${d.threshold.toFixed(3)} ثُبّتت قبل الاختبار:
+      يكتشف الكاشف ${pct2(u.image_recall)} من الصور التي فيها حفرة وهي قائمة كما يلتقطها الجوال، و${pct2(st.image_recall)} بالاتجاه المحفوظ في الملفات؛
+      الإصدار السابق (v13): ${pct2(u.v13.image_recall)} و${pct2(st.v13.image_recall)}. دقة الحكم على الصورة ${pct1(u.image_precision)} و${pct1(st.image_precision)} (v13: ${pct1(u.v13.image_precision)} و${pct1(st.v13.image_precision)}).
+      <span class="muted small" id="detectorTicketNote">${DETECTOR_TICKET_NOTE_AR}</span></p>
+    <p id="detectorBoxLevel"><b>نقاط الضعف:</b> دقة المربعات ${f3(st.box_precision)} بالاتجاه المحفوظ و${f3(u.box_precision)} قائمة، أي <b>أقل من 0.70</b>.
+      وبالاتجاه المحفوظ AP50 للحفر أقل من v13 بمقدار ${f3(-st.ap50_effect)} (${ci(st.ap50_effect_ci95)}، لا يشمل الصفر)، بينما يزيد عليه للصور القائمة بمقدار ${f3(u.ap50_effect)}.
+      لذلك يبقى المربع <b>«اقتراح آلي: يؤكده المفتش»</b> فقط، ولا يُحلَّل ولا يُسجَّل حتى يؤكده.</p>
+    <p id="detectorCovers">إنذارات الحفر الخاطئة على أغطية الخدمات: ${n(st.cover_false_alarms)} مقابل ${n(st.v13_cover_false_alarms)} في v13 (بالاتجاه المحفوظ).</p>
+    <p class="muted small" id="detectorAlahsa">شريحة الأحساء (${ALAHSA_LABEL_AR}، الانتماء بربط زمني لا بموقع مسجّل): يكتشف ${pct1(a.stored.image_recall)} من صور الحفر مقابل ${pct1(a.stored.v13.image_recall)} في v13 بالاتجاه المحفوظ.</p>
+    <p class="muted small" id="detectorPayload">حجم النماذج عند أول استعمال ${(d.payload.model_bytes / 1e6).toFixed(1)} ميغابايت (v13: ${(d.payload.v13_model_bytes / 1e6).toFixed(1)}). ${esc(d.latency_ar || '')}</p>
+    <p class="muted small">قاعدة الاختبار مكتوبة قبل التشغيل وتحققت على العينة كاملة وعلى ${n(d.test.ticket_clean_images)} صورة لا تشترك في بلاغ مع التدريب. بصمة الكاشف (ONNX): <code dir="ltr">${esc(d.models.candidate.onnx_sha256)}</code>. الأرقام على صور بلدي المنشورة، لا على صور الأحساء الميدانية، ولم يُختبر مع مفتشين.</p>
+    <p class="muted small" id="detectorCredit">${DETECTOR_CREDIT_AR} ${DETECTOR_V14_CREDIT_AR}</p>`;
+}
+
 export function detectorEvalHtml(d) {
+  if (d?.schema === 'rased.detector-eval/2') return detectorEvalV14Html(d);
   const split = `عينة اختبار محجوزة: ${n(d.split.test)} صورة من مجموعة VPP لم تدخل التدريب ولا اختيار النموذج (${n(d.split.train)} للتدريب و${n(d.split.valid)} للتحقق)، `
     + `مثبّتة ببصمة <code dir="ltr">${esc(d.test_set_sha256.slice(0, 16))}…</code>؛ استُبعدت ${n(d.test_dropped_as_duplicates)} صورة مكررة المحتوى.`;
   if (d.status !== 'evaluated') {
@@ -56,11 +83,13 @@ export function detectorEvalHtml(d) {
       قاعدة الربط مكتوبة قبل النتيجة: دقة الحفر ${pct(d.wire_rule.pothole_precision)} فأعلى واسترجاعها ${pct(d.wire_rule.pothole_recall)} فأعلى. الأرقام على صور بلدي المنشورة، لا على صور الأحساء الميدانية.</p>`;
 }
 
-/** Mount under the specifications (idempotent). Missing file: the block is simply not shown. */
+/** Mount under the specifications (idempotent). Missing file: the block is simply not shown. The file is the wired
+    detector's (its manifest's «eval»; v13: detector-eval.json). */
 export async function mountDetectorEval(box) {
   if (!box || box.querySelector('#detectorEval')) return;
   try {
-    const r = await fetch(new URL('../data/detector-eval.json', import.meta.url));
+    const { detectorEvalFile } = await import('./detector.js');
+    const r = await fetch(new URL(`../data/${await detectorEvalFile()}`, import.meta.url));
     if (!r.ok) return;
     const div = document.createElement('div');
     div.className = 'spec'; div.id = 'detectorEval';
