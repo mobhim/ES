@@ -6,14 +6,14 @@
 import { CONFIG } from './config.js';
 import { loadPhoto, waterHint, assessQuality, CaptureError, framingCheck } from './capture.js';
 import { scaleFromReference, DEFAULT_FOCAL_FRACTION } from './geometry.js';
-import { SEVERITY_AR, TREATMENT } from './rules.js';
+import { SEVERITY_AR, TREATMENT, SEVERITY_NAME_AR } from './rules.js';
 import { loadCosts, estimateCost } from './cost.js';
 import { fuseScale, calibrationScale, METRIC_FIELDS } from './scale.js';
 import { DEMOS, loadVppDemos, VPP_CREDIT, EXAMPLE_CAPTION_AR, demoSource } from './demo.js';
 import { drawOverlay, profileSVG, buildReport, renderCard, fmt, fmtRange, severityColor, treatmentFor, reportTexts } from './report.js';
 import * as audit from './audit.js';
 import { voidCue, applySurface, VOID, IN_PATCH } from './surface.js';
-import { measureField } from './case-record.js';
+import { measureField, inspectorMeasure, measuredSeverity, INSPECTOR_MEASURE_LIMITS, NEEDS_MEASURES_AR, MEASURED_SEVERITY_LABEL_AR } from './case-record.js';
 import { gateMetrics, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, REASON_AR, SCAN_LABEL_AR, PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, SEVERITY_CHOICES, countedSeverityAr, SCAN_SEVERITY_AR, NO_COST_SCAN_AR, SCAN_REJECTED_AR, SCAN_REJECT_WHY_AR, scanMetrics, shownSeverity, scanPickedAr, scanGateLines, REC_NEEDS_SCAN_AR, recommendationShown, recSourceAr } from './plausibility.js';
 
 import { detectPotholes, detectorThreshold } from './detector.js';
@@ -120,7 +120,7 @@ async function takePhoto(file, demo = null, sensor = null) {
     const k = demo?.size ? p.canvas.width / demo.size.w : 1;
     const scaleBox = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     Object.assign(state, {
-      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null, scanMeasure: null, inspectorSeverity: null,
+      photo: p.canvas, full: p.full, original: p.original, sha256: p.sha256, exif: p.exif, quality: p.quality, recalc: null, refMeasure: null, scanMeasure: null, inspectorSeverity: null, inspectorMeasureInput: {},
       photoName: demo ? `${demo.id}.jpg` : 'photo', demo, sensor,
       box: demo ? scaleBox(demo.box) : null, boxSource: demo ? 'demo' : null, boxScore: null, boxAdjusted: false, detectorTop: null, ref: null,
       result: null, agent: null,
@@ -301,6 +301,49 @@ function mountInspectorSeverity() {
     $('#sev').after(box);
   }
   syncInspectorSeverity();
+  mountInspectorMeasure(box);
+}
+/** Optional inspector measurements (owner, 2026-12-19): typed from a tape in the field, never read from the photo. A
+    severity is computed only from a measured depth (this or a 3D scan) and a diameter or area, and does not count. */
+const INSP_FIELDS = [['depth_mm', 'أقصى عمق (مم)'], ['diameter_mm', 'متوسط القطر (مم)'], ['area_m2', 'أو المساحة (م²)'], ['count', 'عدد الحفر']];
+function mountInspectorMeasure(after) {
+  let box = document.getElementById('inspMeasure');
+  if (!box) {
+    box = document.createElement('fieldset'); box.id = 'inspMeasure'; box.className = 'insp-sev';
+    const lg = document.createElement('legend'); lg.textContent = 'قياس المفتش (اختياري)';
+    box.append(lg);
+    for (const [k, label] of INSP_FIELDS) {
+      const l = document.createElement('label'); l.className = 'small';
+      const i = document.createElement('input'); i.type = 'number'; i.inputMode = 'decimal'; i.dataset.im = k; i.dir = 'ltr';
+      [i.min, i.max] = INSPECTOR_MEASURE_LIMITS[k].map(String); i.step = k === 'area_m2' ? '0.01' : '1';
+      i.addEventListener('input', () => { if (state.savedChain) return; state.inspectorMeasureInput = { ...state.inspectorMeasureInput, [k]: i.value }; syncInspectorMeasure(); });
+      l.append(`${label} `, i); box.append(l, ' ');
+    }
+    const st = document.createElement('p'); st.id = 'inspMeasureState'; st.className = 'muted small';
+    box.append(st);
+    after.after(box);
+  }
+  syncInspectorMeasure();
+}
+/** The typed values as the saved report and the case record will hold them, or {error} for a value out of range. */
+function inspectorMeasureNow() {
+  try { return { value: inspectorMeasure(state.inspectorMeasureInput) }; } catch (e) { return { error: e.message }; }
+}
+function syncInspectorMeasure() {
+  document.querySelectorAll('#inspMeasure [data-im]').forEach((i) => { i.disabled = !!state.savedChain; if (i.value !== (state.inspectorMeasureInput[i.dataset.im] ?? '')) i.value = state.inspectorMeasureInput[i.dataset.im] ?? ''; });
+  const { value, error } = inspectorMeasureNow(), st = $('#inspMeasureState');
+  if (error) { st.textContent = `قيمة خارج الحدود: ${INSP_FIELDS.find(([k]) => k === error)?.[1] || error}.`; return; }
+  const sev = measuredSeverity({ inspector_measure: value, measure: scanShown() ? scanCaseMeasure() : null });
+  st.textContent = sev.severity ? `الخطورة من القياس: ${sev.severity_ar} وفق ${sev.standard_ar} — ${MEASURED_SEVERITY_LABEL_AR}.`
+    : sev.reason === 'below_threshold' ? `الخطورة من القياس: ${sev.severity_ar}.` : NEEDS_MEASURES_AR;
+}
+/** The scan's numbers in the case-record shape (the same fields saveReport writes for an accepted scan). */
+function scanCaseMeasure() {
+  const sc = state.scanMeasure;
+  if (!sc?.found) return null;
+  const r1 = (x) => +x.toFixed(1);   // saveReport keeps the scan's numbers to 0.1 cm
+  return { tier: 'engineering', depth_cm: { value: [null, r1(sc.max_depth_cm[1]), null], method: 'مسح ثلاثي الأبعاد' },
+    length_cm: { value: [null, r1(sc.length_cm), null] }, width_cm: { value: [null, r1(sc.width_cm), null] }, area_m2: sc.area_m2 };
 }
 function syncInspectorSeverity() {
   document.querySelectorAll('#inspSev [data-sev]').forEach((b) => {
@@ -310,6 +353,7 @@ function syncInspectorSeverity() {
   $('#inspSevState').textContent = state.inspectorSeverity
     ? `المعتمدة: ${countedSeverityAr(state.inspectorSeverity)}. ${est}.`
     : `${PENDING_INSPECTOR_AR}: ${est} في الحالة ولا في الإحصاءات حتى يختار المفتش.`;
+  if (document.getElementById('inspMeasure')) syncInspectorMeasure();
 }
 
 // Trained box detector (js/detector.js): returns [] at once while no weights are installed. Its box is only a SUGGESTION
@@ -741,7 +785,7 @@ function rationale() {
     const sc = state.scanMeasure, sm = scanMetrics(sc), ss = shownSeverity(state);
     parts.push(`القياس ${SCAN_LABEL_AR}: أقصى عمق بين ${fmtRange(sm.max_depth_cm, 1)} سم، ومتوسط القطر بين ${fmtRange(avgDiameter(sm), 0)} سم.`);
     parts.push(scanReferenceAr(sc));
-    parts.push(ss.band ? `الخطورة ${bandAr(ss.band)} وفق جدول PAVER: ${SCAN_SEVERITY_AR}.` : `لا تصنيف للخطورة من المسح: ${PENDING_INSPECTOR_AR}.`);
+    parts.push(ss.band ? `الخطورة ${bandAr(ss.band)} وفق ${SEVERITY_NAME_AR}: ${SCAN_SEVERITY_AR}.` : `لا تصنيف للخطورة من المسح: ${PENDING_INSPECTOR_AR}.`);
     parts.push(`${NO_COST_SCAN_AR}.`);
     return parts.join(' ') + patchNote;
   }
@@ -790,8 +834,8 @@ function rationale() {
   if (m) {
     parts.push(`أقصى عمق تقديري بين ${fmtRange(m.max_depth_cm, 1)} سم، ومتوسط القطر بين ${fmtRange(avgDiameter(m), 0)} سم.`);
     parts.push(`المقياس ${scaleSourceAr(s)}.`);
-    parts.push(sev.band?.single ? `فالخطورة المؤقتة ${bandAr(sev.band)} وفق جدول PAVER.`
-      : `والنطاق يقع بين فئتين في جدول PAVER (${bandAr(sev.band)})، فالفئة مؤقتة حتى قياس أدق.`);
+    parts.push(sev.band?.single ? `فالخطورة المؤقتة ${bandAr(sev.band)} وفق ${SEVERITY_NAME_AR}.`
+      : `والنطاق يقع بين فئتين في ${SEVERITY_NAME_AR} (${bandAr(sev.band)})، فالفئة مؤقتة حتى قياس أدق.`);
     if (!s.agree) parts.push('مصادر المقياس لم تتفق، فوُسّع النطاق ليشملها كلها.');
   } else {
     parts.push('التصنيف بانتظار التحليل؛ العمق والأبعاد لا تُقاس من صورة، بل من مسح ثلاثي الأبعاد.');
@@ -1061,19 +1105,19 @@ async function renderReview() {
   $('#sevNote').textContent = sev.reason === 'subsurface_void'
     ? 'العمق مخفي تحت الأسفلت، فلا يُعرض رقم للعمق ولا الحجم ولا الكلفة. الخطورة عالية على الأقل حتى الفحص الميداني.'
     : scanOn
-      ? `فئة من أرقام المسح (أقصى عمق ${fmtRange(sm.max_depth_cm, 1)} سم، متوسط القطر ${fmtRange(avgDiameter(sm), 0)} سم) وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433). ${NO_COST_SCAN_AR}.`
+      ? `فئة من أرقام المسح (أقصى عمق ${fmtRange(sm.max_depth_cm, 1)} سم، متوسط القطر ${fmtRange(avgDiameter(sm), 0)} سم) وفق ${SEVERITY_NAME_AR}. ${NO_COST_SCAN_AR}.`
     : sev.reason === 'no_depth_model'
       ? 'لا يقدّر راصد العمق ولا الخطورة من صورة. يحدّد المفتّش الخطورة أدناه، والقياس من مسح ثلاثي الأبعاد.'
     : sev.reason === 'area_only' || sev.reason === 'not_measurable'
       ? `${BOTH_HIDDEN_AR}.` + (sev.reason === 'area_only'
-        ? ' صُنّفت الخطورة تقديرًا من حجم الحفرة الظاهر في الصورة ونوع الضرر (حفرة) وفق جدول PAVER على كل صفوف العمق، دون عرض أي رقم.'
+        ? ' صُنّفت الخطورة تقديرًا من حجم الحفرة الظاهر في الصورة ونوع الضرر (حفرة) وفق ${SEVERITY_NAME_AR} على كل صفوف العمق، دون عرض أي رقم.'
         : ` ${gateWhyAr('lateral')}.`)
     : sev.reason === 'lower_bound'
       ? `قاع الحفرة غير ظاهر من هذه الزاوية (الحافة القريبة تحجبه)، فالعمق حد أدنى: لا يقل عن ${fmt(m.max_depth_cm.lo, 1)} سم. الطول والعرض مقيسان، والحجم والكلفة بعد معرفة القاع.`
     : sev.reason === 'weak_depth_signal'
       ? (rc?.retakeAr || 'ثقة منخفضة: لا تُعرض أرقام للعمق ولا تصنيف للخطورة من هذه الصورة.')
       : !sev.band ? 'تظهر الحافة والشكل الآن، والتصنيف بعد القياس.'
-        : `فئة مؤقتة من نطاق القياس وفق جدول PAVER (المصدر المؤقت لمعيار ASTM D6433)، ${confidenceAr(s.confidence)}. يضيق النطاق مع قياس ميل الجوال أو مراجعة المفتش.`;
+        : `فئة مؤقتة من نطاق القياس وفق ${SEVERITY_NAME_AR}، ${confidenceAr(s.confidence)}. يضيق النطاق مع قياس ميل الجوال أو مراجعة المفتش.`;
   // A severity read from the photo is a first estimate (owner, 2026-12-02): the inspector's choice below is the one that counts.
   if (photoSeverityShown()) $('#sevTitle').textContent += ` · ${PRELIM_SEVERITY_AR}`;
   // From a scan's numbers it is built on a measurement, and still the inspector's to confirm (same words as the agent).
@@ -1723,6 +1767,8 @@ async function saveReport() {
   // Governance: every saved case names who captured it (js/audit.js); the name is written into each step.
   const name = $('#inspName').value.trim();
   if (!name) { out.textContent = 'اكتب اسم المفتّش أولًا؛ يُسجَّل مع كل خطوة في سجل التدقيق.'; $('#inspName').focus(); return; }
+  const im = inspectorMeasureNow();
+  if (im.error) { out.textContent = 'قياس المفتش فيه قيمة خارج الحدود؛ صحّحها أو امسحها.'; document.querySelector(`#inspMeasure [data-im="${im.error}"]`)?.focus(); return; }
   if (state.savedChain) { out.textContent = 'حُفظ هذا البلاغ مسبقًا، وسجل تدقيقه مختوم.'; return; }
   audit.setInspectorName(name);
   const m = state.metrics, sev = state.severity;
@@ -1734,6 +1780,8 @@ async function saveReport() {
     // estimate is kept apart, labelled a first estimate, and never counted (owner, 2026-12-02).
     id: state.reportId, lat: loc.lat, lon: loc.lon, severity: state.inspectorSeverity || null, created_at: state.createdAt,
     inspector_severity: state.inspectorSeverity || null,
+    // optional field measurements typed by the inspector (owner, 2026-12-19); the case record computes its severity
+    inspector_measure: im.value,
     photo_severity: top || sev.band ? { top, band: sev.band ? { from: sev.band.from, to: sev.band.to } : null, reason: sev.reason || null, label_ar: PRELIM_SEVERITY_AR } : null,
     // from an imported scan's numbers: built on a measurement, and like the photo's never counted before the inspector chooses
     scan_rejected: state.scanMeasure?.rejected ? { file: state.scanMeasure.file, sha256: state.scanMeasure.sha256, message_ar: SCAN_REJECTED_AR, quality: state.scanMeasure.quality || null } : null,

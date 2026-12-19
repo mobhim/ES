@@ -102,7 +102,7 @@ test('side panel: real backtest numbers, the verdict as tested, and an honest em
   const h = forecastHtml(FC, (x) => x.k);
   assert.match(h, /ما دقة الترتيب؟/); assert.match(h, /ترتيب أولوية الأحياء/);
   assert.ok(h.includes(FC.purpose_ar) && h.includes(FC.ledger_ar) && h.includes(FC.q3_status_ar) && h.includes(FC.backtest.wape_note_ar));
-  assert.ok(h.indexOf('تطابق الترتيب (سبيرمان)') < h.indexOf('خطأ العدد (WAPE)'), 'ranking first, count error after');
+  assert.ok(h.indexOf('سبيرمان<span class="sh-dim" id="shFcRhoLast">') < h.indexOf('خطأ العدد (WAPE)'), 'ranking first, count error after');
   assert.ok(h.includes(`${Math.round(FC.backtest.published.precision_at_k * 100)}%`));
   if (!FC.model_beats_baseline) assert.ok(h.includes('اختبرنا نماذج تعلّم آلة متعددة على أرباع لم تدخل التدريب، ونُشر الأدق، وهو المتوسط التاريخي. النماذج الأعقد تحتاج سجلات صيانة أكثر لتتفوق.'));
   assert.ok(!/الذكاء الاصطناعي (يتنبأ|يتوقع)|يتنبأ الذكاء/.test(h), 'the page never says AI does the forecasting');

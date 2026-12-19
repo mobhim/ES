@@ -6,7 +6,7 @@ the photo is analysed on the device and never uploaded. The page's Content-Secur
 
 Rased does not estimate depth from a photo: the depth model (Depth Anything V2 Small) was removed
 in the licence fix (2026-12-09), and every depth, size, severity or cost step on a photo reads «غير متاح».
-Numbers come only from an imported 3D scan or the field. Severity thresholds are provisional (PAVER manual, pending the Saudi Highway Code).
+Numbers come only from an imported 3D scan or the field. Severity follows the ASTM D6433 pothole matrix (maximum depth × mean diameter; values from the PAVER manual), provisional pending the Saudi Highway Code. EXPRO's table (after LTPP) uses depth alone; Rased applies the D6433 depth × diameter matrix. Severity is computed only from a measured depth (3D scan or inspector) and a diameter, never from a photo.
 
 ## Run locally
 

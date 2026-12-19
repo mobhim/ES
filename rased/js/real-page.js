@@ -335,17 +335,17 @@ export function dashboardHtml(al, ind, fc, cls = 'roads') {
     <h3 class="am-h3">مؤشرات الأداء</h3>
     <p class="sh-dim">${esc(ind.level_ar)}. ${esc(ind.period.excluded_ar)}</p>
     <div class="sh-cls" role="group" aria-label="فئة الأصول">${chips}</div>
-    <div class="tw"><table id="shInd"><thead><tr><th>البلدية</th><th>بلاغات</th><th>وسيط مدة الإغلاق (يوم)</th><th>90% خلال (يوم)</th><th>أُغلق خلال 7 أيام</th><th>تكرار خلال 30 يومًا من الإغلاق</th><th>وسيط أيام العودة</th></tr></thead><tbody>
-      ${Object.entries(c.by_municipality).map(([m, x]) => `<tr><td>${esc(m)}</td><td class="sh-n">${fmt(x.reports)}</td><td class="sh-n">${v(x.closure.median_days)}</td><td class="sh-n">${v(x.closure.p90_days)}</td><td class="sh-n">${pct(x.closure.within_7_days)}</td><td class="sh-n">${pct(x.repeat.repeat_within_30_days)}</td><td class="sh-n">${v(x.repeat.median_days_to_next)}</td></tr>`).join('')}
-      <tr class="on"><td>الأحساء كلها</td><td class="sh-n">${fmt(c.reports)}</td><td class="sh-n">${v(c.closure.median_days)}</td><td class="sh-n">${v(c.closure.p90_days)}</td><td class="sh-n">${pct(c.closure.within_7_days)}</td><td class="sh-n">${pct(c.repeat.repeat_within_30_days)}</td><td class="sh-n">${v(c.repeat.median_days_to_next)}</td></tr></tbody></table></div>
-    <p class="sh-dim" id="shIndCaveat">${esc(ind.repeat_caveat_ar)} حسب حجم الحي: ${c.repeat_by_neighbourhood_size.map((b) => `${esc(b.band_ar)} ${pct(b.repeat_within_30_days)}`).join('؛ ')}.</p>
+    <div class="tw"><table id="shInd"><thead><tr><th>البلدية</th><th>بلاغات</th><th>وسيط مدة الإغلاق (يوم)</th><th>90% خلال (يوم)</th><th>أُغلق خلال 7 أيام</th><th>وسيط أيام العودة</th></tr></thead><tbody>
+      ${Object.entries(c.by_municipality).map(([m, x]) => `<tr><td>${esc(m)}</td><td class="sh-n">${fmt(x.reports)}</td><td class="sh-n">${v(x.closure.median_days)}</td><td class="sh-n">${v(x.closure.p90_days)}</td><td class="sh-n">${pct(x.closure.within_7_days)}</td><td class="sh-n">${v(x.repeat.median_days_to_next)}</td></tr>`).join('')}
+      <tr class="on"><td>الأحساء كلها</td><td class="sh-n">${fmt(c.reports)}</td><td class="sh-n">${v(c.closure.median_days)}</td><td class="sh-n">${v(c.closure.p90_days)}</td><td class="sh-n">${pct(c.closure.within_7_days)}</td><td class="sh-n">${v(c.repeat.median_days_to_next)}</td></tr></tbody></table></div>
+    <p class="sh-dim" id="shIndCaveat">${esc(ind.repeat_caveat_ar)}</p>
     <div class="tw"><table id="shIndWait"><tbody>
       <tr><td><b style="font-weight:500">نسبة اجتياز التحقق (راصد)</b></td><td>${ind.verification.pass_rate == null ? esc(ind.verification.status_ar) : `${pct(ind.verification.pass_rate)} من ${fmt(ind.verification.decided)} حالة`}</td></tr>
       <tr><td><b style="font-weight:500">المؤشرات الأربعة لكل مقاول</b></td><td>${esc(ind.contractor_level.status_ar)}</td></tr></tbody></table></div>
     ${recurHtml(ind.recurrence_after_closure)}
     ${treatmentHtml(ind.treatment_city)}
     <details class="sh-more" id="shImpact"><summary>قياس الأثر قبل وبعد: خط الأساس والطريقة</summary>
-      <p class="sh-dim">خط الأساس اليوم من بيانات الأمانة المنشورة، قبل أي تطبيق: وسيط إغلاق بلاغ الطرق ${v(ind.classes.roads.closure.median_days)} أيام و90% خلال ${v(ind.classes.roads.closure.p90_days)} يومًا؛ التكرار خلال 30 يومًا من الإغلاق ${pct(ind.classes.roads.repeat.repeat_within_30_days)} على مستوى الحي. لا يُدَّعى تحسّن: لم يُقَس شيء بعد التطبيق.</p>
+      <p class="sh-dim">خط الأساس اليوم من بيانات الأمانة المنشورة، قبل أي تطبيق: وسيط إغلاق بلاغ الطرق ${v(ind.classes.roads.closure.median_days)} أيام و90% خلال ${v(ind.classes.roads.closure.p90_days)} يومًا. لا يُدَّعى تحسّن: لم يُقَس شيء بعد التطبيق.</p>
       <ol class="sh-plain">
         <li>يُختار حي التجربة مع الأمانة من التنبيهات المبكرة، ويثبَّت قبل البدء.</li>
         <li>تُحدَّد قبل البدء ثلاثة إلى خمسة أحياء مقارنة من البلدية نفسها، سلسلة بلاغاتها أقرب ما يكون لحي التجربة، وتبقى على الإجراء المعتاد.</li>
@@ -540,6 +540,8 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
   // Coverage on the same backtest folds (data/real/impact-coverage-940.json, ES-rased scripts/forecast/impact_coverage.py):
   // one descriptive sentence, the forecast beside «the last quarter alone»; nothing when the file did not load.
   const impactAr = impact?.classes?.[fc.class]?.headline_ar || '';
+  // Evidence rebuild R3 (owner-approved rows 8–9, 2026-12-19): Spearman skill against «the last quarter alone» with its 95% interval.
+  const sk = impact?.classes?.[fc.class]?.skill, rhoLast = sk ? sk.rho_last : vl.last.spearman;
   return `<div class="sh-fc" id="shForecast" data-class="${fc.class}"><h4>ترتيب أولوية الأحياء: بلاغات ${esc(fc.class_ar)} في ${esc(fc.target_ar)}</h4>${fcChips(all, fc.class)}
     <p class="sh-dim" id="shFcPeriod">${why?.current ? `مجمَّد في ${esc(why.current.frozen_ar)} من بيانات حتى ${esc(why.current.cutoff_ar)}. ` : ''}يساعد على ترتيب جولات التفتيش.</p>
     <div class="tw"><table><thead><tr><th>الحي</th><th>الدرجة</th><th>العدد المتوقَّع (يحدد الترتيب)</th><th>${esc(iv.short_ar || 'نطاق تقديري')}</th>${why ? '<th>مقابل الترتيب السابق</th>' : ''}</tr></thead><tbody>${top.map((h) => {
@@ -547,7 +549,7 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
       return `<tr><td><i class="sh-tier t-${h.tier}"></i>${k != null ? `<button type="button" class="sh-link" data-hood="${k}">${esc(h.h)}</button>` : esc(h.h)}<span class="sh-dim"> · ${esc(h.m)}</span></td><td class="sh-n">${h.score}</td><td class="sh-n">${fmt(h.pred)}</td><td class="sh-n">${h.lo != null ? `<bdi dir="ltr">${fmt(h.lo)}–${fmt(h.hi)}</bdi>` : '—'}</td>${why ? `<td>${mv ? rankMoveAr(mv.rank, mv.prev_rank) : '—'}</td>` : ''}</tr>`;
     }).join('')}</tbody></table></div>
     <div class="sh-fcq" id="shFcQuality"><h4>ما دقة الترتيب؟</h4>
-      <div class="sh-fckv"><div><b>${p.spearman.toFixed(2)}</b>تطابق الترتيب (سبيرمان)</div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% ترتيبًا كانت فعلًا في أعلى 20%</div><div><b>${pct(p.wape)}</b>خطأ العدد (WAPE)</div></div>
+      <div class="sh-fckv"><div><b>${p.spearman.toFixed(2)}</b>سبيرمان<span class="sh-dim" id="shFcRhoLast">الربع السابق ${rhoLast.toFixed(2)}</span></div><div><b>${pct(p.precision_at_k)}</b>من أعلى 20% ترتيبًا كانت فعلًا في أعلى 20%</div><div><b>${pct(p.wape)}</b>خطأ العدد (WAPE)</div></div>
       <p class="sh-verdict">${verdict}</p>
       ${impactAr ? `<p class="sh-dim" id="shFcCoverage">${esc(impactAr)}</p>` : ''}
       <details class="sh-more" id="shFcMore"><summary>التفاصيل: طريقة الترتيب والاختبار، المقارنة كاملة، الحدود</summary>
@@ -559,7 +561,7 @@ export function forecastHtml(all, linkOf = () => null, cls = 'road', impact = IM
       ${iv.label_ar ? `<p class="sh-dim" id="shFcInterval" data-calibrated="${iv.calibrated ? 1 : 0}">${esc(iv.label_ar)}</p>` : ''}
       <p class="sh-dim">اختبار زمني على ${b.quarters_ar.join('، ')}: يتدرّب على ما قبل الربع فقط ثم يُقاس على ربع لم يره (${b.hoods.join('، ')} حيًا).</p>
       <p class="sh-dim" id="shFcScale">${esc(b.wape_note_ar)}</p>
-      <p class="sh-dim" id="shFcVsLast">مقابل أبسط خط أساس ممكن («الربع السابق فقط»: خطأ ${vl.last.mae.toFixed(2)}، خطأ نسبي ${pct(vl.last.wape)}، سبيرمان ${vl.last.spearman.toFixed(2)}، دقة أعلى 20% ${pct(vl.last.precision_at_k)}): المتوسط التاريخي يخفض خطأ العدد ${vl.mae_cut_pct.toFixed(0)}% ويرفع تطابق الترتيب ${vl.spearman_gain.toFixed(2)} ودقة أعلى 20% ${vl.precision_gain_points.toFixed(1)} نقطة. أما نسبة البلاغات في أعلى 20% من الأحياء فالفرق صغير (السطر أعلاه)، فلا يُقال إن التوقع يتفوق على الربع السابق. جرّبنا تصاريح الحفريات ولم تتفوق بوضوح (اختبار مسجّل مسبقًا، 4 ديسمبر 2026).</p>
+      <p class="sh-dim" id="shFcVsLast">مقابل أبسط خط أساس ممكن («الربع السابق فقط»: خطأ ${vl.last.mae.toFixed(2)}، خطأ نسبي ${pct(vl.last.wape)}، سبيرمان ${vl.last.spearman.toFixed(2)}، دقة أعلى 20% ${pct(vl.last.precision_at_k)}): المتوسط التاريخي يخفض خطأ العدد ${vl.mae_cut_pct.toFixed(0)}% ويرفع تطابق الترتيب ${vl.spearman_gain.toFixed(2)} ودقة أعلى 20% ${vl.precision_gain_points.toFixed(1)} نقطة. ${sk ? esc(sk.skill_ar) : 'أما نسبة البلاغات في أعلى 20% من الأحياء فالفرق صغير (السطر أعلاه)، فلا يُقال إن التوقع يتفوق على الربع السابق.'} جرّبنا تصاريح الحفريات ولم تتفوق بوضوح (اختبار مسجّل مسبقًا، 4 ديسمبر 2026).</p>
         <div class="tw"><table><thead><tr><th>الطريقة</th><th>الخطأ</th><th>الخطأ النسبي</th><th>سبيرمان</th><th>دقة أعلى 20%</th><th>استرجاع</th><th>PR-AUC</th></tr></thead><tbody>${Object.entries(b.models).map(([k, m]) =>
           `<tr${k === fc.method ? ' class="on"' : ''}><td>${esc(m.name_ar)}</td><td class="sh-n">${m.mae.toFixed(2)}</td><td class="sh-n">${pct(m.wape)}</td><td class="sh-n">${m.spearman.toFixed(3)}</td><td class="sh-n">${pct(m.precision_at_k)}</td><td class="sh-n">${pct(m.recall_at_k)}</td><td class="sh-n">${m.pr_auc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
         <p class="sh-dim">أعلى 20% من الأحياء توقعًا جمعت ${pct(p.share_of_reports_in_top_k)} من البلاغات الفعلية. احتمال «ضمن أعلى 20%»: مقياس براير ${b.prob.brier.toFixed(3)} مقابل ${b.prob.brier_climatology.toFixed(3)} لنسبة ثابتة بلا معرفة (الأقل أفضل). النطاق (هدفه 80%) احتوى القيمة الفعلية في ${cov} من الأحياء عند اختباره على ${b.interval_coverage.length} أرباع لاحقة.</p>
@@ -854,7 +856,7 @@ export function qualityRows(o) {
 export const PARTNERSHIP = [
   ['بلدي', 'المواطن يرفع البلاغ عبر بلدي أو 940.', 'amanah'],
   ['الأمانة تسجّل البلاغ', 'ويُحفظ منه نسخة في صاهود.', 'export'],
-  ['صاهود يضيف', 'التكرار والأولوية والسبب المحتمل لكل بلاغ وحي.', 'today'],
+  ['صاهود يضيف', 'الأولوية والسبب المحتمل لكل بلاغ وحي؛ والتكرار حين تصل البلاغات بإحداثياتها.', 'today'],
   ['البلدية', 'توجّه العمل بالأولوية والتنبيهات المبكرة.', 'amanah'],
   ['المقاول', 'ينفّذ أمر العمل.', 'amanah'],
   // owner, 2026-12-04 (report v3): the before/after documentation is a trial demo, not operational; no state chip
@@ -1045,7 +1047,7 @@ export const SOURCES = [
   ['حدود البلديات والأحياء ومحاور الشوارع', `أمانة الأحساء، <a class="more" href="${GISURL}" target="_blank" rel="noopener">مستكشف الأحساء الجغرافي</a>`, 'تحديث آني', 'خلفية خريطة المخاطر'],
   ['شبكة الطرق وحدود الأحياء', '<a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)', `${fmt(MD.network?.segments)} مقطعًا`, 'خريطة المخاطر'],
   ['أهداف الأمانة', 'التقارير السنوية لأمانة الأحساء (الإدارة العامة للشراكات والمسؤولية المجتمعية)', '2022 إلى 2025', 'هذه الصفحة'],
-  ['قواعد القياس والخطورة والمعالجة', 'PAVER (US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
+  ['قواعد القياس والخطورة والمعالجة', 'مصفوفة العمق × القطر وفق ASTM D6433 (قيمها من PAVER، US Army ERDC-CERL)، FHWA-RD-99-168، Iowa DOT 2212', 'مذكورة مع كل رقم في تقرير راصد', 'راصد الحفر'],
 ];
 
 /** «الإسناد والتراخيص» on «عن» (licence fix, owner, 2026-12-09): facts from the licence audit's inventory only. The 940

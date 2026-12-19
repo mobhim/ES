@@ -37,22 +37,28 @@ function suggestionHtml(d) {
 const pct2 = (x) => (x == null ? '—' : `${(x * 100).toFixed(2)}%`);
 const f3 = (x) => (x == null ? '—' : x.toFixed(3).replace('-', '−'));
 export const DETECTOR_V14_CREDIT_AR = 'والفحص الثاني بنموذج DINOv2-small (Meta، ترخيص Apache-2.0) يعمل على الجهاز.';
-export const ALAHSA_LABEL_AR = 'إرشادية فقط، n=46، نحو 16% روابط بالصدفة';
+// B2 (engineering review, owner 2026-12-19): no «n=46» right before a percentage of 30; the sentence gives 46 and 30.
+export const ALAHSA_LABEL_AR = 'إرشادية فقط، نحو 16% روابط بالصدفة';
+/** A Wilson 95% interval as «lo–hi%» (one decimal, or whole numbers with digits = 0). */
+const wil = (c, digits = 1) => `${(c.wilson95[0] * 100).toFixed(digits)}–${(c.wilson95[1] * 100).toFixed(digits)}%`;
+const kn = (c) => `${((c.k / c.n) * 100).toFixed(1)}%`;
 
 /** v14: image level in both orientations, box precision below 0.70, the stored-orientation AP50 loss, covers, Al-Ahsa. */
 export function detectorEvalV14Html(d) {
   const u = d.full.upright, st = d.full.stored, a = d.alahsa_slice;
+  const uc = u.counts, sc = st.counts, ac = a.stored.counts;
   const ci = (x) => (x ? `فاصل الثقة 95%: من ${f3(x[0])} إلى ${f3(x[1])}` : '');
   return `<h3 class="h3">دقة كاشف الأضرار (الإصدار 14)</h3>
     <p id="detectorImageLevel"><b>هل في الصورة حفرة؟</b> على ${n(d.test.images)} صورة اختبار محجوزة من VPP، قيست مرة واحدة بعتبة ${d.threshold.toFixed(3)} ثُبّتت قبل الاختبار:
-      يكتشف الكاشف ${pct2(u.image_recall)} من الصور التي فيها حفرة وهي قائمة كما يلتقطها الجوال، و${pct2(st.image_recall)} بالاتجاه المحفوظ في الملفات؛
-      الإصدار السابق (v13): ${pct2(u.v13.image_recall)} و${pct2(st.v13.image_recall)}. دقة الحكم على الصورة ${pct1(u.image_precision)} و${pct1(st.image_precision)} (v13: ${pct1(u.v13.image_precision)} و${pct1(st.v13.image_precision)}).
+      يكتشف الكاشف وجود حفرة في ${n(uc.image_recall.k)} من ${n(uc.image_recall.n)} صورة حفر قائمة كما يلتقطها الجوال (${kn(uc.image_recall)}) و${n(sc.image_recall.k)} بالاتجاه المحفوظ في الملفات (${kn(sc.image_recall)})؛
+      الإصدار السابق (v13): ${n(uc.v13.image_recall.k)} و${n(sc.v13.image_recall.k)}. تُحسب الصورة مكتشَفة إذا اقترح الكاشف مربع حفرة واحدًا على الأقل فوق العتبة.
+      <span id="detectorPerPothole">وعلى مستوى الحفرة: يجد ${n(sc.object_recall.k)} من ${n(sc.object_recall.n)} حفرة (${kn(sc.object_recall)}، فاصل ثقة 95%: ${wil(sc.object_recall)})، و${n(sc.object_precision.k)} من ${n(sc.object_precision.n)} مربعًا مقترحًا تطابق حفرة (${kn(sc.object_precision)}).</span> دقة الحكم على الصورة ${pct1(u.image_precision)} و${pct1(st.image_precision)} (v13: ${pct1(u.v13.image_precision)} و${pct1(st.v13.image_precision)}).
       <span class="muted small" id="detectorTicketNote">${DETECTOR_TICKET_NOTE_AR}</span></p>
     <p id="detectorBoxLevel"><b>نقاط الضعف:</b> دقة المربعات ${f3(st.box_precision)} بالاتجاه المحفوظ و${f3(u.box_precision)} قائمة، أي <b>أقل من 0.70</b>.
       وبالاتجاه المحفوظ AP50 للحفر أقل من v13 بمقدار ${f3(-st.ap50_effect)} (${ci(st.ap50_effect_ci95)}، لا يشمل الصفر)، بينما يزيد عليه للصور القائمة بمقدار ${f3(u.ap50_effect)}.
       لذلك يبقى المربع <b>«اقتراح آلي: يؤكده المفتش»</b> فقط، ولا يُحلَّل ولا يُسجَّل حتى يؤكده.</p>
     <p id="detectorCovers">إنذارات الحفر الخاطئة على أغطية الخدمات: ${n(st.cover_false_alarms)} مقابل ${n(st.v13_cover_false_alarms)} في v13 (بالاتجاه المحفوظ).</p>
-    <p class="muted small" id="detectorAlahsa">شريحة الأحساء (${ALAHSA_LABEL_AR}، الانتماء بربط زمني لا بموقع مسجّل): يكتشف ${pct1(a.stored.image_recall)} من صور الحفر مقابل ${pct1(a.stored.v13.image_recall)} في v13 بالاتجاه المحفوظ.</p>
+    <p class="muted small" id="detectorAlahsa">شريحة الأحساء (${ALAHSA_LABEL_AR}، الانتماء بربط زمني لا بموقع مسجّل): ${n(a.photos)} صورة، ${n(a.pothole_photos)} منها فيها حفرة. وجد الكاشف ${n(ac.image_recall.k)} من الـ${n(ac.image_recall.n)} (${kn(ac.image_recall)}، فاصل ثقة 95%: ${wil(ac.image_recall, 0)}) مقابل ${n(ac.v13.image_recall.k)} في v13، واقترح حفرة في ${n(ac.image_precision.n - ac.image_precision.k)} من ${n(a.photos - a.pothole_photos)} صورة بلا حفرة.</p>
     <p class="muted small" id="detectorPayload">حجم النماذج عند أول استعمال ${(d.payload.model_bytes / 1e6).toFixed(1)} ميغابايت (v13: ${(d.payload.v13_model_bytes / 1e6).toFixed(1)}). ${esc(d.latency_ar || '')}</p>
     <p class="muted small">قاعدة الاختبار مكتوبة قبل التشغيل وتحققت على العينة كاملة وعلى ${n(d.test.ticket_clean_images)} صورة لا تشترك في بلاغ مع التدريب. بصمة الكاشف (ONNX): <code dir="ltr">${esc(d.models.candidate.onnx_sha256)}</code>. الأرقام على صور بلدي المنشورة، لا على صور الأحساء الميدانية، ولم يُختبر مع مفتشين.</p>
     <p class="muted small" id="detectorCredit">${DETECTOR_CREDIT_AR} ${DETECTOR_V14_CREDIT_AR}</p>`;

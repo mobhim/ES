@@ -15,6 +15,7 @@
 // tests/fixtures/caseloop-parity.json).
 
 import { SEVERITY_CHOICES, countedSeverityAr } from './plausibility.js';
+import { classifyPothole, SEVERITY_AR, SEVERITY_NAME_AR } from './rules.js';
 
 export const SCHEMA = 'rased.case/1';
 export const STATUS_AR = { open: 'مفتوحة', work_ordered: 'صدر أمر العمل', repaired: 'أُصلحت — بانتظار التحقق', verified: 'تحقق راصد — بانتظار قرار المهندس',
@@ -34,13 +35,69 @@ export function measureField(range, hidden, method, confidence, digits = 1) {
   return { value: v, method: v ? method : null, confidence: v && Number.isFinite(confidence) ? round(confidence, 2) : null, note_ar: v ? null : NOT_MEASURABLE_AR };
 }
 
+// ---------------------------------------------------------------- inspector measurements (owner, 2026-12-19)
+// Optional fields the inspector types from a tape or a ruler in the field: maximum depth, mean diameter (or area) and the
+// number of potholes, so LTPP and PCI severities can be derived later. A severity is computed only when a measured depth
+// (a 3D scan or the inspector) and a diameter (or area) exist: never from a photo. It follows the PAVER / ASTM D6433
+// matrix (js/rules.js) and, like every computed band, does not count: the inspector's choice is the severity that counts.
+export const INSPECTOR_MEASURE_LIMITS = Object.freeze({ depth_mm: [1, 300], diameter_mm: [10, 5000], area_m2: [0.0001, 50], count: [1, 500] });
+export const INSPECTOR_METHOD_AR = 'قياس المفتش';
+export const MEASURED_SEVERITY_LABEL_AR = 'محسوبة من قياس — يعتمدها المفتش';
+export const NEEDS_MEASURES_AR = 'لا تُحسب الخطورة إلا من عمق مقيس (مسح ثلاثي الأبعاد أو قياس المفتش) مع القطر أو المساحة، ولا تُحسب من صورة.';
+const SCAN_METHOD_AR = 'مسح ثلاثي الأبعاد';
+
+/** The inspector's typed values, checked: null when nothing was typed; a value out of range throws RangeError(field). */
+export function inspectorMeasure(input) {
+  const out = {};
+  let any = false;
+  for (const [k, [lo, hi]] of Object.entries(INSPECTOR_MEASURE_LIMITS)) {
+    const v = input?.[k];
+    if (v == null || v === '') { out[k] = null; continue; }
+    const x = Number(v);
+    if (!Number.isFinite(x) || x < lo || x > hi || (k === 'count' && !Number.isInteger(x))) throw new RangeError(k);
+    out[k] = k === 'area_m2' ? round(x, 4) : k === 'count' ? x : round(x, 0);
+    any = true;
+  }
+  return any ? { ...out, method: 'inspector', method_ar: INSPECTOR_METHOD_AR } : null;
+}
+
+/**
+ * The severity from measurements only. Depth: the inspector's, else an accepted 3D scan's (case `measure.tier`
+ * 'engineering'). Diameter: the inspector's, else the circle of the inspector's area, else the scan's mean of length and
+ * width. A photo estimate (tiers 'basic' / 'advanced') is never read. Missing either: no severity.
+ */
+export function measuredSeverity(rec) {
+  const im = rec?.inspector_measure || null, ms = rec?.measure || {};
+  const scan = ms.tier === 'engineering' && ms.depth_cm?.method === SCAN_METHOD_AR;
+  const mid = (f) => (Array.isArray(f?.value) && Number.isFinite(f.value[1]) ? f.value[1] : null);
+  const fin = (x) => typeof x === 'number' && Number.isFinite(x);
+  const depth = fin(im?.depth_mm) ? { mm: im.depth_mm, source: 'inspector' }
+    : scan && mid(ms.depth_cm) != null ? { mm: round(mid(ms.depth_cm) * 10, 0), source: 'scan' } : null;
+  const diameter = fin(im?.diameter_mm) ? { mm: im.diameter_mm, source: 'inspector' }
+    : fin(im?.area_m2) ? { mm: round(2 * Math.sqrt(im.area_m2 / Math.PI) * 1000, 0), source: 'inspector_area' }
+      : scan && mid(ms.length_cm) != null && mid(ms.width_cm) != null ? { mm: round(((mid(ms.length_cm) + mid(ms.width_cm)) / 2) * 10, 0), source: 'scan' } : null;
+  const area_m2 = fin(im?.area_m2) ? im.area_m2 : scan && fin(ms.area_m2) ? round(ms.area_m2, 4) : null;
+  const count = Number.isInteger(im?.count) ? im.count : null;
+  const base = { standard: 'PAVER / ASTM D6433 (depth x diameter)', standard_ar: SEVERITY_NAME_AR, depth, diameter, area_m2, count };
+  if (!depth || !diameter) return { ...base, severity: null, severity_ar: null, reason: 'needs_measured_depth_and_diameter', equivalent_count: null, label_ar: NEEDS_MEASURES_AR };
+  const c = classifyPothole(depth.mm, diameter.mm, area_m2 ?? 0);
+  return { ...base, severity: c.severity, severity_ar: SEVERITY_AR[c.severity || 'below'], reason: c.reason,
+    equivalent_count: c.equivalentCount || null, label_ar: MEASURED_SEVERITY_LABEL_AR };
+}
+
+/** The case with the inspector's measurements (re)recorded and the measured severity recomputed. */
+export function setInspectorMeasure(rec, input) {
+  const next = { ...rec, inspector_measure: inspectorMeasure(input) };
+  return { ...next, damage: { ...rec.damage, measured_severity: measuredSeverity(next) } };
+}
+
 /**
  * A new case record from a saved Rased report. `rep` is the device report (js/app.js saveReport) and `match` the
  * map-matching result (matchSegment below, or null when the twin is not loaded).
  */
 export function newCase(rep, match = null) {
   const m = rep.measure || {};
-  return {
+  const rec = {
     schema: SCHEMA, case_id: rep.id, created_at: rep.created_at, status: 'open',
     location: { lat: rep.lat, lon: rep.lon, accuracy_m: rep.accuracy_m ?? null, source: rep.location_source || 'gps' },
     segment: match,
@@ -58,7 +115,11 @@ export function newCase(rep, match = null) {
     dispatch: rep.dispatch || null,
     work_order: null, contractor: null, warranty: null, repair_date: null,
     after_photo: null, verification: null, decision: null,
+    // optional, typed by the inspector (owner, 2026-12-19): depth, diameter or area, count; null when none
+    inspector_measure: rep.inspector_measure || null,
   };
+  rec.damage.measured_severity = measuredSeverity(rec);
+  return rec;
 }
 
 // ---------------------------------------------------------------- geometry (shared with the twin's locate rule)
