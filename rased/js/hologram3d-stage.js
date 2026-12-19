@@ -24,7 +24,8 @@ const IDLE_RAD_PER_MS = ((6 * Math.PI) / 180) / 1000;   // one turn a minute
 const SCAN_PERIOD_MS = 4200;                            // the original's scan period
 const MORPH_MS = 700, BLADE_MS = 350;
 const UP = new THREE.Vector3(0, 1, 0);
-const RING_COLOR = { 25: HOLO.medium, 50: HOLO.high };
+// the 25 and 50 mm depth levels, in neutral light: a level, not a severity (severity: the site's PAVER function, in words)
+const RING_COLOR = { 25: HOLO.light, 50: HOLO.light };
 
 const SURFACE_VERT = /* glsl */`
 attribute float aZ0, aZ1, aPatch, aFade;
@@ -45,16 +46,15 @@ void main() {
 }`;
 
 const SURFACE_FRAG = /* glsl */`
-uniform vec3 uBg, uLow, uMed, uHigh, uLight;
-uniform float uBanded, uMax, uGrid, uDot, uMinor, uScanX, uScanW, uScanOn, uReveal, uOpacity, uAfter;
+uniform vec3 uBg, uLow, uLight;
+uniform float uMax, uGrid, uDot, uMinor, uScanX, uScanW, uScanOn, uReveal, uOpacity, uAfter;
 varying float vDepth, vFade, vPatch;
 varying vec3 vLocal, vNormal, vView;
 float aaLine(float v) { return 1.0 - clamp(abs(fract(v - 0.5) - 0.5) / max(fwidth(v), 1e-5), 0.0, 1.0); }
 void main() {
   if (vLocal.x > uReveal || vFade <= 0.003) discard;
   float d = max(vDepth, 0.0), deep = clamp(d / uMax, 0.0, 1.0);
-  vec3 tone = uLow;
-  if (uBanded > 0.5) { tone = mix(uLow, uMed, smoothstep(24.0, 26.0, d)); tone = mix(tone, uHigh, smoothstep(49.0, 51.0, d)); }
+  vec3 tone = uLow;                                       // one neutral tone: depth alone never reads as a severity
   vec3 n = normalize(vNormal);
   float fres = pow(1.0 - abs(dot(n, normalize(vView))), 2.0), slope = clamp(1.0 - n.y, 0.0, 1.0);
   // light in plan: a regular dot lattice (it fades where the dots would be closer than a few pixels) and a grid
@@ -241,11 +241,11 @@ export class HoloStage {
     const col = (h) => ({ value: new THREE.Color(h) });
     this.uniforms = {
       uDy: { value: dy }, uRise: { value: 1 }, uAfter: { value: o.after ? 1 : 0 }, uReveal: { value: 1e9 }, uOpacity: { value: 1 },
-      uBanded: { value: m.measured ? 1 : 0 }, uMax: { value: top },
+      uMax: { value: top },
       uGrid: { value: m.measured ? m.gridCm : size / 8 }, uDot: { value: size / (this.quality.cells > 100 ? 54 : 40) },
       uMinor: { value: m.measured ? (top > 30 ? 10 : 5) : 0.2 },
       uScanX: { value: 0 }, uScanW: { value: size * 0.03 }, uScanOn: { value: 0 },
-      uBg: col(HOLO_BG), uLow: col(HOLO.sand), uMed: col(HOLO.medium), uHigh: col(HOLO.high), uLight: col(HOLO.light),
+      uBg: col(HOLO_BG), uLow: col(HOLO.sand), uLight: col(HOLO.light),
     };
     this.lift = new THREE.Group(); this.follow = new THREE.Group(); this.plate = new THREE.Group();
     this.surface = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -277,7 +277,7 @@ export class HoloStage {
     for (const [x, y] of m.loop) rim.push(wx(x - win.i0), lift, wz(y - win.j0));
     if (rim.length >= 9) this._line(this.lift, 'rim', rim, HOLO.light, 0.95, { loop: true });
 
-    // EXPRO rings: the 25 and 50 mm levels inside the bowl, dashed, in the colour of the band they open
+    // depth-level rings: the 25 and 50 mm levels inside the bowl (PAVER's depth rows), dashed, their value in words
     this.rings = {};
     if (m.measured) {
       const zw = new Float32Array(nx * ny);

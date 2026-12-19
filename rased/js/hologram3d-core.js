@@ -1,4 +1,5 @@
-// Hologram demo viewer, pure part (no DOM, no three.js): modes and their on-screen labels, EXPRO depth bands,
+// Hologram demo viewer, pure part (no DOM, no three.js): modes and their on-screen labels, the severity of a measured
+// pothole by the site's own PAVER / ASTM D6433 function (plausibility.js scanSeverity), the estimated mode's depth bands,
 // height-field packs, the display model (one regular grid, cleaned for drawing), the closed outline, plan
 // dimensions, the section A–A, the data table, the hologram's callouts and build-in timeline, attribution lines.
 //
@@ -6,7 +7,8 @@
 //   illustrative  a VPP outline with a unitless schematic dip. No depth number, no band: every value «غير مقاس».
 //   estimated     the same shape with an estimated depth band. Allowed only when the registered test passed
 //                 (ES-rased docs/hologram/REGISTER.md, R-3D-01): index.register.passed === true.
-//   measured      a height field measured by a depth camera, a stereo rig or a scaled video reconstruction. Its label
+//   measured      a height field measured by a depth camera, a stereo rig, a scaled video reconstruction or the owner's
+//                 phone LiDAR scans (Al-Ahsa; only the scans the shipped quality gate passed). Its label
 //                 names the source. Its values appear only when the pack's scale check is «confirmed» on a basis
 //                 the viewer can state (ES-rased docs/hologram/SCALE_CHECK.md), and that sentence goes with them;
 //                 until then every value reads «بانتظار التحقق من المقياس» and the shape is drawn without any
@@ -16,6 +18,9 @@
 // The page reads ./hologram-data/, shipped with the site since 2026-12-15 (owner): outline packs of the photos the site
 // already publishes (VPP and CPRID examples, CC BY 4.0) and the owner's own scans as geometry and measurements only. ES-rased scripts/hologram/export_site.py writes it; Rui Fan,
 // RSRD and PothRGBD packs never ship.
+
+import { scanSeverity } from './plausibility.js';
+import { POTHOLE, SEVERITY_AR } from './rules.js';
 
 export const MODES = Object.freeze({
   illustrative: { ar: 'توضيحي', label: 'تمثيل توضيحي، ليس قياسًا', numbers: false, bands: false },
@@ -27,7 +32,7 @@ export const MEASURED_LABELS = Object.freeze({
   stereo: 'قياس بكاميرا مجسّمة، يؤكده المفتش',
   rgbd: 'قياس بكاميرا عمق، يؤكده المفتش',
   video: 'قياس من فيديو، يؤكده المفتش',
-  lidar: 'قياس بمسح LiDAR من جوال، يؤكده المفتش',     // the owner's own Al-Ahsa scans (owner, 2026-12-14)
+  lidar: 'قياس حقيقي — مسح ميداني، الأحساء',          // the owner's own Al-Ahsa scans (owner's label, 2026-12-19)
 });
 /** The on-screen label of a pack: its source for a measured pack, the mode's sentence otherwise. */
 export function modeLabel(pack) {
@@ -81,7 +86,7 @@ export const NOT_MEASURED_AR = 'غير مقاس';
 export const NO_SCALE_AR = 'بلا مقياس';
 export const NOT_RECORDED_AR = 'غير مسجّل';
 
-// EXPRO Pavement Maintenance Plan (EOM-ZM0-PL-000050): pothole severity by depth alone.
+// The ESTIMATED mode's depth bands (locked until R-3D-01 passes): a predicted depth range, not a severity.
 // SAHOOD rules §8: colour and shape together, never colour alone, and no green for a level (green means «متوقَّع»
 // only). The three bands take the guide's «مستقر», «مراقبة» and «مرتفع» marks; the words are the depth ranges.
 export const BANDS = Object.freeze([
@@ -89,7 +94,46 @@ export const BANDS = Object.freeze([
   { key: 'medium', ar: '25–50 مم', color: '#AD7A05', shape: 'dot' },
   { key: 'high', ar: 'أكثر من 50 مم', color: '#C8600F', shape: 'triangle' },
 ]);
-export const BAND_EDGES_MM = Object.freeze([25, 50]);
+// Depth levels drawn on a measured surface (25 and 50 mm: the depth rows of PAVER's pothole table, rules.js POTHOLE).
+// They are levels in words, not a severity: a pothole's severity needs its diameter too (below).
+export const BAND_EDGES_MM = Object.freeze([...POTHOLE.depthUpperMm.filter(Number.isFinite)]);
+
+// A measured pothole's severity (owner, 2026-12-19): only the site's own function, plausibility.js scanSeverity
+// (rules.js PAVER table, the provisional source for ASTM D6433), from max depth × mean diameter, with no threshold of
+// this viewer's own. A field scan gives it the scan's own numbers (pack.scan, the record's); another measured pack its
+// max depth, length, width and area as one value. Without a diameter: «الخطورة غير قابلة للحساب».
+export const SEVERITY_LABEL_AR = 'الخطورة (PAVER)';
+export const SEVERITY_NONE_AR = 'الخطورة غير قابلة للحساب';
+export const SEVERITY_SOURCE_AR = 'الخطورة من جدول PAVER (المصدر المؤقت لمعيار ASTM D6433) بأقصى العمق ومتوسط القطر.';
+// the guide's marks, by severity: the shape goes with the words, never the colour alone
+export const SEVERITY_MARKS = Object.freeze({
+  below: { key: 'below', color: '#8B8070', shape: 'ring' }, low: { key: 'low', color: '#8B8070', shape: 'ring' },
+  medium: { key: 'medium', color: '#AD7A05', shape: 'dot' }, high: { key: 'high', color: '#C8600F', shape: 'triangle' },
+});
+const okNum = (x) => typeof x === 'number' && Number.isFinite(x);
+/** The numbers plausibility.js scanSeverity reads, from a measured pack; null when it has no diameter. */
+function severityInput(pack) {
+  if (pack.scan && pack.scan.found === true) return okNum(pack.scan.length_cm) && okNum(pack.scan.width_cm) ? pack.scan : null;
+  const m = pack.measures || {};
+  if (!okNum(m.length_mm) || !okNum(m.width_mm) || !okNum(m.max_depth_mm)) return null;
+  const d = m.max_depth_mm / 10;
+  return { found: true, max_depth_cm: [d, d, d], length_cm: m.length_mm / 10, width_cm: m.width_mm / 10, area_m2: okNum(m.area_cm2) ? m.area_cm2 / 1e4 : 0,
+    volume_l: m.volume_l ?? 0, cell_cm: 0 };
+}
+/**
+ * { text, mark, band } of a measured pack, or null for a pack that shows no number. A partial reading (every size a
+ * lower bound) settles the class only upward: «لا تقل عن …», as the report page writes it.
+ */
+export function paverSeverity(pack) {
+  const inp = severityInput(pack);
+  if (!inp) return { text: SEVERITY_NONE_AR, mark: null, band: null };
+  const s = scanSeverity(inp);
+  if (!s?.band) return { text: 'الخطورة غير مصنّفة من المسح', mark: null, band: null };
+  const { from, to, single } = s.band, partial = !!pack.measures?.partial;
+  const text = partial ? (from === 'below' ? 'دون حد التصنيف على الأقل' : `لا تقل عن ${SEVERITY_AR[from]}`)
+    : single ? (from === 'below' ? SEVERITY_AR.below : SEVERITY_AR[from]) : `${SEVERITY_AR[from]} إلى ${SEVERITY_AR[to]}`;
+  return { text, mark: SEVERITY_MARKS[partial ? from : to], band: s.band };
+}
 
 // Drawing colours: brand neutrals only.
 export const INK = '#2A1F17';          // Qasr Brown: lines and text
@@ -119,7 +163,7 @@ export function rampRgb(t) {
   return RAMP_RGB[RAMP_RGB.length - 1][1].slice();
 }
 
-/** EXPRO band index of a depth in mm: 0 below 25, 1 from 25 to 50 inclusive, 2 above 50 (same as common.band_of). */
+/** Estimated-mode depth band index of a depth in mm: 0 below 25, 1 from 25 to 50 inclusive, 2 above 50 (same as common.band_of). */
 export function bandOf(mm) {
   if (mm < BAND_EDGES_MM[0]) return 0;
   return mm <= BAND_EDGES_MM[1] ? 1 : 2;
@@ -548,12 +592,11 @@ export const cmText = (cm) => num(cm, cm < 20 ? 1 : 0);
 /** Numbers a pack may put on screen. Only a measured pack whose scale is confirmed has any. */
 export function shownMeasures(pack) {
   if (!scaleConfirmed(pack)) return null;
-  const m = pack.measures, band = BANDS.find((b) => b.key === m.band);
+  const m = pack.measures;
   return {
     maxDepthMm: m.max_depth_mm, meanDepthMm: m.mean_depth_mm ?? null, areaCm2: m.area_cm2 ?? null, volumeL: m.volume_l ?? null,
-    lengthCm: m.length_mm != null ? m.length_mm / 10 : null, widthCm: m.width_mm != null ? m.width_mm / 10 : null, band,
-    // within 5 mm of 25 or 50 mm the band is not settled by this measurement
-    nearEdge: !!m.near_edge, ringSdMm: m.ring_sd_mm,
+    lengthCm: m.length_mm != null ? m.length_mm / 10 : null, widthCm: m.width_mm != null ? m.width_mm / 10 : null,
+    severity: paverSeverity(pack), ringSdMm: m.ring_sd_mm,
     // part of the outline has no reading (stereo finds nothing on a dark floor): every size is then a lower bound
     partial: !!m.partial, coverage: m.label_coverage ?? null,
   };
@@ -580,8 +623,6 @@ export function tableRows(pack) {
   const row = (key, label, x, text, unit) => ({ key, label, value: m && x != null ? text(x) : null, unit, kind: 'measure', none, atLeast: atLeast && m && x != null });
   const est = pack.mode === 'estimated' ? BANDS.find((b) => b.key === pack.band_pred) : null;
   const lic = LICENCES[pack.licence];
-  // a lower-bound depth settles the band only upward: «25–50 مم على الأقل»; below 25 mm it settles nothing
-  const bandText = !m ? null : !m.partial ? m.band.ar : m.band.key === 'low' ? 'غير محسومة: القراءة جزئية' : m.band.key === 'high' ? m.band.ar : `${m.band.ar} ${AT_LEAST_AR}`;
   return [
     row('length', 'الطول', m?.lengthCm, cmText, 'سم'),
     row('width', 'العرض', m?.widthCm, cmText, 'سم'),
@@ -590,8 +631,9 @@ export function tableRows(pack) {
     ...(m && tapeText(pack) ? [{ key: 'tape', label: TAPE_LABEL_AR, value: tapeText(pack), unit: 'سم', kind: 'tape' }] : []),
     row('mean_depth', 'متوسط العمق', m?.meanDepthMm, (x) => num(x), 'مم'),
     row('volume', 'الحجم', m?.volumeL, (x) => num(x, x < 1 ? 3 : 2), 'لتر'),
-    { key: 'band', label: 'فئة EXPRO', value: m ? bandText : est ? `تقدير: ${est.ar}` : null, unit: null, kind: 'band', none, band: m ? m.band : est,
-      note: m?.nearEdge ? 'على الحد بين فئتين: يُتحقق بالمسطرة' : null },
+    // a measured pack: the site's PAVER / ASTM D6433 severity; the (locked) estimated mode: its predicted depth range
+    m ? { key: 'band', label: SEVERITY_LABEL_AR, value: m.severity.text, unit: null, kind: 'band', none, band: m.severity.mark, note: null }
+      : { key: 'band', label: est ? 'فئة العمق التقديرية' : SEVERITY_LABEL_AR, value: est ? `تقدير: ${est.ar}` : null, unit: null, kind: 'band', none, band: est, note: null },
     { key: 'source', label: 'المصدر والترخيص', value: `${pack.dataset_name || pack.dataset || NOT_RECORDED_AR} · ${lic ? lic.name : NOT_RECORDED_AR}`, unit: null, kind: 'meta' },
     { key: 'method', label: 'الطريقة', value: METHOD_AR[pack.method] || (pack.mode === 'measured' ? (pack.source_ar || NOT_RECORDED_AR) : METHOD_AR.outline), unit: null, kind: 'meta' },
     { key: 'date', label: 'تاريخ المعالجة', value: /^\d{4}-\d{2}-\d{2}$/.test(pack.made || '') ? pack.made : NOT_RECORDED_AR, unit: null, kind: 'meta', mono: true },

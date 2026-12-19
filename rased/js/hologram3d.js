@@ -17,7 +17,7 @@ import { drawPlan, drawSection, drawDepthScale, drawPhoto, drawSheet, DARK_INKS 
 import {
   MODES, EMPTY_AR, LOCKED_AR, NO_3D_AR, AT_LEAST_AR, modeAllowed, firstMode, decodePack, photoBytes, modeLabel, noneText,
   displayModel, sectionAt, tableRows, shownMeasures, calloutModel, coverageNote, qualityFor, arAllowed, attribution,
-  scaleNote, isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR, acceptanceNote,
+  scaleNote, isTestInput, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR, acceptanceNote, SEVERITY_SOURCE_AR,
 } from './hologram3d-core.js';
 
 const DATA = new URL('../hologram-demo/hologram-data/', import.meta.url);
@@ -158,7 +158,7 @@ function renderThird(keepView) {
 // ---------------------------------------------------------------- table and title block
 function tableNote() {
   const f = state.field, out = [];
-  if (shownMeasures(state.pack)) out.push(`${scaleNote(state.pack)}.`, 'الرسم مُنعَّم للعرض؛ الأرقام من القراءات غير المنعّمة. أقصى عمق: المئين 99 للقراءات داخل الحدود.');
+  if (shownMeasures(state.pack)) out.push(`${scaleNote(state.pack)}.`, 'الرسم مُنعَّم للعرض؛ الأرقام من القراءات غير المنعّمة. أقصى عمق: المئين 99 للقراءات داخل الحدود.', SEVERITY_SOURCE_AR);
   else if (state.pack.mode === 'measured') out.push(`القيم «${noneText(state.pack)}»: لا يظهر رقم قبل تأكيد مقياس هذا المصدر.`);
   else out.push(`القيم «${noneText(state.pack)}»: الحدود من صورة بلا عمق ولا مقياس.`);
   const cover = coverageNote(state.pack), accepted = shownMeasures(state.pack) ? acceptanceNote(state.pack) : '';
@@ -247,7 +247,7 @@ function buildCallouts() {
   if (!c) return;
   const value = (v) => el('b', {}, ...valueNodes(v));
   chip('depth', el('small', { text: c.depth.label }), value(c.depth), ...(c.tape ? [el('small', { class: 'h3-tape' }, `${c.tape.label} `, ...valueNodes(c.tape))] : []),
-    el('span', { class: 'h3-band' }, shape(c.band.band), c.band.text));
+    el('span', { class: 'h3-band' }, ...(c.band.band ? [shape(c.band.band)] : []), c.band.text));
   if (c.length) chip('length', el('small', { text: c.length.label }), value(c.length));
   if (c.width) chip('width', el('small', { text: c.width.label }), value(c.width));
   for (const mm of [25, 50]) if (state.stage.anchors[`ring${mm}`]) chip(`ring${mm}`, ltr(String(mm)), ' مم').classList.add('h3-tag');

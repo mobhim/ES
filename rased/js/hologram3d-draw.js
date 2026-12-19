@@ -213,7 +213,7 @@ export function drawSection(g, r, m, sec, o = {}) {
     g.strokeStyle = T.ink2; g.lineWidth = THIN; g.setLineDash([3, 3]);
     g.beginPath(); trace(); g.stroke();
   }
-  if (m.measured) {                                      // EXPRO band limits
+  if (m.measured) {                                      // the 25 and 50 mm depth levels (PAVER's depth rows)
     g.strokeStyle = T.ink2; g.lineWidth = THIN;
     for (const mm of BAND_EDGES_MM) {
       const y = Math.round(Y(mm)) + 0.5;

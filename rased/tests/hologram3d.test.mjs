@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { contourLevel } from '../js/contours.js';
 import {
-  MODES, MEASURED_LABELS, BANDS, BAND_EDGES_MM, RAMP, HOLO, EMPTY_AR, NOT_MEASURED_AR, NO_SCALE_AR, SCALE_PENDING_AR, AT_LEAST_AR, BUILD_MS,
+  MODES, MEASURED_LABELS, BANDS, SEVERITY_LABEL_AR, SEVERITY_NONE_AR, SEVERITY_SOURCE_AR, SEVERITY_MARKS, paverSeverity, BAND_EDGES_MM, RAMP, HOLO, EMPTY_AR, NOT_MEASURED_AR, NO_SCALE_AR, SCALE_PENDING_AR, AT_LEAST_AR, BUILD_MS,
   bandOf, rampRgb, modeAllowed, firstMode, modeLabel, scaleConfirmed, scaleNote, noneText, decodePack,
   isTestInput, isOwnerScan, photoBytes, exportAllowed, TEST_INPUT_AR, NO_EXPORT_TEST_AR, tapeText, acceptanceNote, TAPE_LABEL_AR, NOT_BLIND_AR,
   illustrativeField, cleanForDisplay, maskLoop, planDims, patchWeight, exaggeration, gridStepCm, displayModel, sectionAt,
@@ -67,7 +67,7 @@ test('each pack carries the owner\'s on-screen label for its source, and only th
   assert.equal(MODES.estimated.label, 'تقدير تقريبي لفئة العمق، يؤكده المفتش');
   assert.equal(MODES.measured.label, undefined, 'the measured label depends on the source');
   assert.deepEqual({ ...MEASURED_LABELS }, { stereo: 'قياس بكاميرا مجسّمة، يؤكده المفتش', rgbd: 'قياس بكاميرا عمق، يؤكده المفتش', video: 'قياس من فيديو، يؤكده المفتش',
-    lidar: 'قياس بمسح LiDAR من جوال، يؤكده المفتش' });
+    lidar: 'قياس حقيقي — مسح ميداني، الأحساء' });
   for (const [method, label] of Object.entries(MEASURED_LABELS)) assert.equal(modeLabel(measuredPack({ method })), label);
   assert.equal(modeLabel(outlinePack()), 'تمثيل توضيحي، ليس قياسًا');
   assert.equal(modeLabel(outlinePack({ mode: 'estimated', band_pred: 'low' })), 'تقدير تقريبي لفئة العمق، يؤكده المفتش');
@@ -78,7 +78,7 @@ test('each pack carries the owner\'s on-screen label for its source, and only th
   assert.equal(NOT_MEASURED_AR, 'غير مقاس');
 });
 
-test('EXPRO bands: under 25, 25 to 50, over 50 mm; a mark and words together, never green', () => {
+test('estimated-mode depth bands (locked; not a severity): under 25, 25 to 50, over 50 mm; a mark and words together, never green', () => {
   assert.deepEqual([0, 24.9, 25, 50, 50.1, 300].map(bandOf), [0, 0, 1, 1, 2, 2]);
   assert.deepEqual([...BAND_EDGES_MM], [25, 50]);
   assert.deepEqual(BANDS.map((b) => b.color), ['#8B8070', '#AD7A05', '#C8600F'], 'the guide\'s stable / watch / high marks');
@@ -105,11 +105,12 @@ test('brand colours only: no green anywhere in the viewer, and the depth gradien
   for (let k = 1; k <= 20; k++) assert.ok(lum(k / 20) < lum((k - 1) / 20), `darker at ${k / 20}`);
   assert.deepEqual(RAMP.map(([, c]) => c), ['#E9DDC5', '#DFC7A2', '#6F4E33', '#2A1F17']);
   // the hologram's light on the dark stage: sand under 25 mm, then the guide's dark-surface watch and high marks
-  assert.deepEqual([HOLO.sand, HOLO.medium, HOLO.high], ['#DFC7A2', '#E8B931', '#F08A3C']);
+  assert.equal(HOLO.sand, '#DFC7A2');
   for (const [k, c] of Object.entries(HOLO)) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), h = hue(r, g, b); assert.ok(h === null || h < 70, `${k} ${c}`); }
   const stage = read('js/hologram3d-stage.js');
-  assert.ok(stage.includes('uLow: col(HOLO.sand), uMed: col(HOLO.medium), uHigh: col(HOLO.high)'), 'band colours: sand under 25 mm, watch to 50 mm, high above');
-  assert.match(stage, /smoothstep\(24\.0, 26\.0, d\)[\s\S]{0,80}smoothstep\(49\.0, 51\.0, d\)/, 'the colour changes at 25 and 50 mm');
+  // severity only from the site's PAVER function (owner, 2026-12-19): the surface has one neutral tone, the depth rings are neutral
+  assert.ok(stage.includes('uLow: col(HOLO.sand), uLight: col(HOLO.light)') && !/uMed|uHigh|uBanded|smoothstep\(24\.0/.test(stage), 'no colour by depth alone');
+  assert.ok(stage.includes('const RING_COLOR = { 25: HOLO.light, 50: HOLO.light };'));
 });
 
 test('the estimated band is locked until its registered test passed', () => {
@@ -164,9 +165,7 @@ test('data table: ten rows; values in the measured mode only, «غير مقاس�
   const m = tableRows(measuredPack());
   assert.deepEqual(m.map((r) => r.key), keys);
   assert.deepEqual(m.slice(0, 6).map((r) => `${r.value} ${r.unit}`), ['2.0 سم', '2.0 سم', '4.0 سم²', '35 مم', '34 مم', '0.013 لتر']);
-  assert.equal(m[6].value, '25–50 مم');
-  assert.equal(m[6].band.shape, 'dot');
-  assert.equal(tableRows(measuredPack({ measures: { ...measuredPack().measures, near_edge: true } }))[6].note, 'على الحد بين فئتين: يُتحقق بالمسطرة');
+  assert.deepEqual([m[6].label, m[6].value, m[6].band.shape], [SEVERITY_LABEL_AR, 'دون حد التصنيف', 'ring'], 'a 2 cm pothole is under PAVER\'s 100 mm diameter');
   for (const pack of [outlinePack(), outlinePack({ mode: 'estimated', band_pred: 'high' })]) {
     const rows = tableRows(pack);
     assert.deepEqual(rows.map((r) => r.key), keys);
@@ -176,6 +175,7 @@ test('data table: ten rows; values in the measured mode only, «غير مقاس�
   assert.equal(tableRows(outlinePack())[6].value, null, 'illustrative: no band');
   const est = tableRows(outlinePack({ mode: 'estimated', band_pred: 'high' }))[6];
   assert.equal(est.value, 'تقدير: أكثر من 50 مم');
+  assert.equal(est.label, 'فئة العمق التقديرية');
   assert.equal(est.band.shape, 'triangle');
   assert.match(m[7].value, /TEST INPUT · CC BY 4\.0/);
   assert.match(m[8].value, /كاميرا عمق/);
@@ -392,7 +392,7 @@ const lidarPack = (over = {}) => measuredPack({ dataset: 'field', dataset_name: 
 
 test('the owner\'s LiDAR scans: their own label, the tape reading beside the measured depth, and no number without an agreeing tape', () => {
   const pack = lidarPack(), rows = tableRows(pack), keys = rows.map((r) => r.key);
-  assert.equal(modeLabel(pack), 'قياس بمسح LiDAR من جوال، يؤكده المفتش');
+  assert.equal(modeLabel(pack), 'قياس حقيقي — مسح ميداني، الأحساء', 'the owner\'s label (2026-12-19)');
   assert.equal(scaleNote(pack), 'المقياس من مسح LiDAR بالمتر، وعمقه مطابق لقراءة الشريط (± 1 سم)', 'the owner\'s sentence (2026-12-14)');
   // within 1 cm of the tape value or range, either side
   for (const tape of [{ cm: [3, 4], outside_mm: 3, agrees: true }, { cm: 9, outside_mm: -10, agrees: true }, { cm: 3, outside_mm: 10, agrees: true }]) assert.equal(scaleConfirmed(lidarPack({ tape })), true, JSON.stringify(tape));
@@ -446,12 +446,12 @@ test('acceptance by the new reference rule is said as not blind, with the shippe
 
 test('partial reading: every size is a lower bound in words («على الأقل»), and the band is settled only upward', () => {
   assert.equal(AT_LEAST_AR, 'على الأقل');
-  const part = (band, depth) => measuredPack({ measures: { ...measuredPack().measures, band, max_depth_mm: depth, partial: true, label_coverage: 0.64 } });
+  const part = (band, depth) => measuredPack({ measures: { ...measuredPack().measures, length_mm: 300, width_mm: 300, area_cm2: 700, max_depth_mm: depth, partial: true, label_coverage: 0.64 } });
   const rows = tableRows(part('medium', 35));
   assert.ok(rows.slice(0, 6).every((r) => r.atLeast === true && r.value !== null));
-  assert.equal(rows[6].value, '25–50 مم على الأقل');
-  assert.equal(tableRows(part('low', 12))[6].value, 'غير محسومة: القراءة جزئية', 'a lower bound under 25 mm settles no band');
-  assert.equal(tableRows(part('high', 61))[6].value, 'أكثر من 50 مم', 'over 50 mm is the top band whatever is unread');
+  assert.equal(rows[6].value, 'لا تقل عن متوسطة', 'PAVER: 35 mm × 300 mm is medium; a lower bound settles it only upward');
+  assert.equal(tableRows(part('low', 12))[6].value, 'دون حد التصنيف على الأقل', 'a lower bound under 13 mm settles nothing');
+  assert.equal(tableRows(part('high', 61))[6].value, 'لا تقل عن متوسطة');
   assert.equal(coverageNote(part('medium', 35)), 'تغطية القياس 64% من مساحة الحفرة: أجزاء من القاع بلا قراءة، فكل مقاس حدّ أدنى («على الأقل»).');
   assert.equal(coverageNote(measuredPack()), '');
   assert.ok(tableRows(measuredPack()).slice(0, 6).every((r) => r.atLeast === false));
@@ -466,17 +466,17 @@ test('partial reading: every size is a lower bound in words («على الأقل
   const pack = part('medium', 35), pf = decodePack(pack), pm = displayModel(pf, { cells: 64, contour: contourLevel }), ps = sectionAt(pf, pm, 0.5);
   drawSheet(g, 1240, 1754, { model: pm, sec: ps, plan: { cutJ: ps.j, lengthCm: 2, widthCm: 2, atLeast: true }, after: false, rows: tableRows(pack), modeLabel: modeLabel(pack),
     id: pack.id, attr: attribution(pack), view: null, viewTitle: 'منظور ثلاثي الأبعاد', viewNote: '', viewMissing: 'x', scale: false, tableNote: coverageNote(pack), logo: null });
-  assert.ok(g.texts.includes('35 مم على الأقل') && g.texts.includes('25–50 مم على الأقل') && g.texts.includes(MEASURED_LABELS.rgbd), g.texts.join(' | ').slice(0, 600));
+  assert.ok(g.texts.includes('35 مم على الأقل') && g.texts.includes('لا تقل عن متوسطة') && g.texts.includes(MEASURED_LABELS.rgbd), g.texts.join(' | ').slice(0, 600));
 });
 
 test('hologram callouts: the sheet\'s own strings, for a measured pack with a confirmed scale only', () => {
   const pack = measuredPack(), c = calloutModel(pack), rows = Object.fromEntries(tableRows(pack).map((r) => [r.key, r]));
   for (const [k, key] of [['depth', 'max_depth'], ['length', 'length'], ['width', 'width']]) assert.deepEqual(c[k], { label: rows[key].label, value: rows[key].value, unit: rows[key].unit, atLeast: false });
   assert.deepEqual([c.depth.value, c.depth.unit, c.length.value, c.width.value], ['35', 'مم', '2.0', '2.0']);
-  assert.deepEqual([c.band.text, c.band.band.shape, c.band.note], ['25–50 مم', 'dot', null]);
+  assert.deepEqual([c.band.text, c.band.band.shape, c.band.note], ['دون حد التصنيف', 'ring', null]);
   const p = calloutModel(measuredPack({ measures: { ...pack.measures, partial: true, label_coverage: 0.7 } }));
   assert.ok(p.depth.atLeast && p.length.atLeast && p.width.atLeast);
-  assert.equal(p.band.text, '25–50 مم على الأقل');
+  assert.equal(p.band.text, 'دون حد التصنيف على الأقل');
   assert.equal(calloutModel(measuredPack({ measures: { ...pack.measures, length_mm: null, width_mm: null } })).length, null, 'a size that was not measured is not floated');
   for (const o of [outlinePack(), outlinePack({ mode: 'estimated', band_pred: 'high' }), measuredPack({ scale_check: { status: 'pending' } })]) assert.equal(calloutModel(o), null, o.mode);
   // the dark profile beside the blade uses the stage's inks, not the paper's
@@ -568,7 +568,7 @@ test('the page: its own CSP with the import-map hash, no inline code, the sheet\
   assert.doesNotMatch(js + view + stage, /from '\.\/viewer3d\.js'/, 'the site\'s own 3D view is left alone');
   // no new dependency: every import is three itself, the vendored OrbitControls or a file of the page
   for (const src of [js, view, stage, read('js/hologram3d-draw.js'), read('js/hologram3d-core.js')]) {
-    for (const m of src.matchAll(/^(?:import|\} from)[^'\n]*'([^']+)'/gm)) assert.match(m[1], /^(three|\.\.\/vendor\/three\/OrbitControls\.js|\.\/(contours|surface|hologram|hologram3d-(core|draw|view|stage))\.js)$/, m[1]);
+    for (const m of src.matchAll(/^(?:import|\} from)[^'\n]*'([^']+)'/gm)) assert.match(m[1], /^(three|\.\.\/vendor\/three\/OrbitControls\.js|\.\/(contours|surface|hologram|hologram3d-(core|draw|view|stage)|rules|plausibility)\.js)$/, m[1]);
   }
   assert.doesNotMatch(stage, /EffectComposer|UnrealBloom|postprocessing|examples\/jsm/, 'the bloom is the stage\'s own three passes');
   assert.doesNotMatch(stage, /PointsMaterial|new THREE\.Points|MeshPhong|MeshStandard|MeshPhysical/, 'one continuous mesh, no point cloud, no specular');
@@ -667,4 +667,30 @@ test('the photo view is off for the owner\'s scans, even when a photo came with 
   const js = read('js/hologram3d.js');
   assert.ok(js.includes("if (b.dataset.view === 'photo') b.disabled = !state.photo;"), 'no photo, no «صورة» button');
   assert.ok(js.includes("if (!photo && state.view === 'photo') state.view = 'solid';"), 'an owner\'s scan never opens on the photo');
+});
+
+test('severity of a measured pothole: only the site\'s PAVER / ASTM D6433 function (plausibility.js scanSeverity), never a depth band of the viewer', async () => {
+  const { scanSeverity } = await import('../js/plausibility.js');
+  // a field scan: the record's own numbers (165151 of 2026-12-02: 9.11 cm, 58.3 × 57.8 cm) -> exactly what the report page says
+  const scan = { found: true, max_depth_cm: [8.57, 9.11, 9.66], length_cm: 58.3, width_cm: 57.8, area_m2: 0.2323, volume_l: 9.33, cell_cm: 1.02 };
+  const field = lidarPack({ scan, measures: { ...measuredPack().measures, max_depth_mm: 91.1, length_mm: 583, width_mm: 578, area_cm2: 2323, volume_l: 9.33 } });
+  assert.deepEqual(paverSeverity(field).band, scanSeverity(scan).band);
+  assert.deepEqual([paverSeverity(field).text, paverSeverity(field).mark.shape], ['عالية', 'triangle']);
+  // 4-5cm of 2026-12-03: 4.18 cm deep but 56.2 × 41 cm wide -> high by depth × diameter (a depth band alone would say 25–50 mm)
+  const wide = { ...scan, max_depth_cm: [3.78, 4.18, 4.58], length_cm: 56.2, width_cm: 41, area_m2: 0.1339, cell_cm: 0.96 };
+  assert.equal(paverSeverity(lidarPack({ scan: wide })).text, 'عالية');
+  assert.equal(paverSeverity(lidarPack({ scan: { ...scan, max_depth_cm: [3.18, 4.3, 5.42], length_cm: 43.2, width_cm: 26.5, area_m2: 0.0747 } })).text, 'متوسطة');
+  // another measured pack: its one value, through the same function
+  assert.equal(paverSeverity(measuredPack({ measures: { ...measuredPack().measures, max_depth_mm: 35, length_mm: 300, width_mm: 300 } })).text, 'متوسطة');
+  // no diameter: nothing is guessed
+  for (const p of [measuredPack({ measures: { ...measuredPack().measures, length_mm: null } }), lidarPack({ scan: { ...scan, width_cm: undefined } })]) {
+    assert.deepEqual(paverSeverity(p), { text: SEVERITY_NONE_AR, mark: null, band: null });
+    assert.equal(tableRows(p).find((r) => r.key === 'band').value, 'الخطورة غير قابلة للحساب');
+  }
+  assert.equal(SEVERITY_LABEL_AR, 'الخطورة (PAVER)');
+  assert.match(SEVERITY_SOURCE_AR, /PAVER.*ASTM D6433.*أقصى العمق ومتوسط القطر/);
+  assert.deepEqual(Object.values(SEVERITY_MARKS).map((m) => m.shape), ['ring', 'ring', 'dot', 'triangle']);
+  // no EXPRO left on the 3D page's files
+  for (const f of ['js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d-stage.js', 'js/hologram3d.js', 'hologram-demo/index.html']) assert.doesNotMatch(read(f), /EXPRO|فئة EXPRO/, f);
+  assert.ok(read('js/hologram3d.js').includes('SEVERITY_SOURCE_AR);'), 'the source sentence is on the sheet\'s note');
 });
