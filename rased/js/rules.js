@@ -1,18 +1,26 @@
 // Severity thresholds and treatment rules for Rased.
 //
-// Nothing here is final. The values are quoted from the public-domain
-// "PAVER Distress Identification Manual - Asphalt Surfaced Roads & Parking Lots"
-// (US Army Corps of Engineers ERDC-CERL, June 2009), from which ASTM D6433
-// derives. ASTM D6433 itself and the Saudi Highway Code (RGA) were not available.
+// The rule is the ASTM D6433 pothole matrix: maximum depth crossed with mean diameter (owner, 2026-12-19, after the
+// independent review of 17 Dec 2026; it replaces the earlier project rule «EXPRO, not PAVER»). D6433 itself was not
+// available, so the values are quoted from the public-domain "PAVER Distress Identification Manual - Asphalt Surfaced
+// Roads & Parking Lots" (US Army Corps of Engineers ERDC-CERL, June 2009), from which ASTM D6433 derives. EXPRO's
+// Pavement Maintenance Plan (Vol. 6 Ch. 14, Annex 1) copies the FHWA LTPP pothole definition and bands by depth alone;
+// Rased does not apply that table (SEVERITY_EXPRO_NOTE_AR). The Saudi Highway Code (RGA) was not available.
 // TODO: verify against the Saudi Highway Code first, then the current ASTM D6433.
 // The same table is planned as config/severity_thresholds.yaml on the server.
 
 export const SEVERITY_SOURCE = {
+  name: 'ASTM D6433 pothole matrix (maximum depth x mean diameter), values from the PAVER manual',
   document: 'PAVER Distress Identification Manual, Asphalt Surfaced Roads & Parking Lots (US Army ERDC-CERL, 2009)',
   location: 'Distress 13 (Potholes), p. 32, Table 1',
   url: 'https://transportation.erdc.dren.mil/triservice/downloads/PAVER/Road%20Asphalt%20Distress%20Manual.pdf',
+  not_applied: 'EXPRO Pavement Maintenance Plan (Vol. 6 Ch. 14, Annex 1), after FHWA LTPP: depth-only bands',
   status: 'TODO: verify against the Saudi Highway Code and ASTM D6433',
 };
+/** The rule's name wherever a severity is explained (owner, 2026-12-19). */
+export const SEVERITY_NAME_AR = 'مصفوفة العمق × القطر (PAVER / ASTM D6433)';
+/** The one note on EXPRO (owner's words, 2026-12-19). */
+export const SEVERITY_EXPRO_NOTE_AR = 'جدول إكسبرو (عن LTPP) يعتمد العمق وحده؛ نحن نطبق مصفوفة العمق × القطر وفق ASTM D6433';
 
 // Pothole matrix for average diameter up to 760 mm. Rows: maximum depth bands,
 // columns: average diameter bands. Band edges are inclusive at the upper end,
