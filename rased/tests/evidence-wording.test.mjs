@@ -65,6 +65,7 @@ test('the forecast sentence shows the Spearman skill with its 95% interval, from
     assert.ok(html.includes(`<b>${FC.classes?.[cls]?.backtest?.published?.spearman?.toFixed(2) ?? FC.backtest.published.spearman.toFixed(2)}</b>سبيرمان<span class="sh-dim" id="shFcRhoLast">الربع السابق ${sk.rho_last.toFixed(2)}</span>`));
   }
   assert.match(IMP.classes.road.skill.skill_ar, /أما نسبة البلاغات في أعلى 20% من الأحياء فلا يتفوق/);
+  assert.match(IMP.classes.lighting.skill.skill_ar, /ولم نحسب لهذا الفرق فترة ثقة/);   // no interval was computed for lighting coverage
 });
 
 test('without the coverage file the forecast keeps the old cautious sentence and claims no skill', () => {
