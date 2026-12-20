@@ -1,6 +1,6 @@
 // Report outputs: inspection overlay, cross-section chart, report JSON (the schema in
 // PLAN.md / the brief), and the report card PNG in the SAHOOD identity.
-import { SEVERITY_SOURCE, TREATMENT } from './rules.js';
+import { SEVERITY_SOURCE, TREATMENT, SEVERITY_NAME_AR } from './rules.js';
 import { demoSource } from './demo.js';
 import { LIMITS, DEPTH_HIDDEN_AR, LATERAL_HIDDEN_AR, AREA_ONLY_AR, BOTH_HIDDEN_AR, PRELIM_SEVERITY_AR, PENDING_INSPECTOR_AR, countedSeverityAr,
   SCAN_SEVERITY_AR, SCAN_LABEL_AR, NO_COST_SCAN_AR, scanMetrics, shownSeverity, REC_NEEDS_SCAN_AR, recommendationShown, recSourceAr } from './plausibility.js';
@@ -306,13 +306,13 @@ export function reportTexts(s) {
   const title = prelim ? `${title0} · ${PRELIM_SEVERITY_AR}` : reason === 'scan' ? `${title0} · ${SCAN_SEVERITY_AR}` : title0;
   const counted_ar = `الخطورة المعتمدة: ${countedSeverityAr(s.inspectorSeverity)}`;
   const sub0 = isVoid ? 'العمق مخفي تحت الأسفلت، فلا يُقدَّر من صورة: الخطورة عالية حتى الفحص الميداني.'
-    : scanOn ? `الأرقام ${SCAN_LABEL_AR}، والفئة وفق جدول PAVER، بانتظار التحقق من الكود السعودي`
+    : scanOn ? `الأرقام ${SCAN_LABEL_AR}، والفئة وفق ${SEVERITY_NAME_AR}، بانتظار التحقق من الكود السعودي`
     : depthHidden && !s.gate.lateral.shown ? BOTH_HIDDEN_AR
     : depthHidden ? DEPTH_HIDDEN_AR
     : s.gate && !s.gate.lateral.shown ? LATERAL_HIDDEN_AR
     : m.max_depth_cm?.lowerBound ? `قاع الحفرة غير ظاهر من هذه الزاوية: العمق لا يقل عن ${fmt(m.max_depth_cm.lo, 1)} سم.`
     : weak ? NO_PHOTO_DEPTH_AR
-      : 'فئة مؤقتة من نطاق القياس وفق جدول PAVER، بانتظار التحقق من الكود السعودي';
+      : `فئة مؤقتة من نطاق القياس وفق ${SEVERITY_NAME_AR}، بانتظار التحقق من الكود السعودي`;
   const sub = s.surface?.inPatch ? `${sub0} ${IN_PATCH.ar}.` : sub0;
   const hid = (k, v) => (!isVoid && s.gate?.hidden?.includes(k) ? 'غير مقيس' : v);
   const cells = scanOn ? [

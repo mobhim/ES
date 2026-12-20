@@ -13,16 +13,18 @@
   corrected by the owner (utility covers, patches); the test labels only by the blind cover review of amendment 3.
 - **Held-out test: one scoring, 2026-12-14** (2,985 VPP test images, cover-corrected labels, vs v13 at 0.37; the rule
   written before the run held on the full set and on the 2,595-image ticket-clean subset):
-  - does the photo contain a pothole: recall 93.01% upright / 93.60% as stored (v13: 86.86% / 92.36%); precision
-    91.2% / 91.1% (v13: 92.5% / 92.2%);
+  - does the photo contain a pothole: recall 93.01% upright / 93.60% as stored (1,875 / 1,887 of 2,016 pothole photos;
+    per pothole 1,484 / 1,497 of 2,423 = 61.3% / 61.8%) (v13: 86.86% / 92.36%); precision 91.2% / 91.1% (v13: 92.5% /
+    92.2%). A photo counts as found when at least one pothole box is suggested at or above the threshold;
   - pothole boxes (IoU 0.5): precision 0.695 upright / 0.696 as stored, **below 0.70**; box recall 61.3% / 61.8%
     (v13: 57.0% / 69.8%: lower than v13 as stored);
   - pothole AP50: upright +0.118 over v13 (95% CI +0.097 to +0.137); **as stored −0.045 vs v13 (95% CI −0.062 to
     −0.030, excludes zero): worse than v13 on photos in their stored orientation**;
   - pothole false alarms on utility covers (stored): 13 vs v13's 33;
   - not fully independent of training: 390 of the 2,985 test images share a report ticket with training images.
-- **Al-Ahsa candidates in the test set:** indicative only, n=46, about 16% chance links (membership by a time join, not a
-  recorded location). Image recall 96.7% vs v13's 90.0% as stored (29 vs 27 of 30).
+- **Al-Ahsa candidates in the test set:** indicative only, about 16% chance links (membership by a time join, not a
+  recorded location). 29 of 30 pothole photos (96.7%, Wilson 95% 83.3–99.4%) vs v13's 27 of 30; 46 photos in all, 16
+  without a pothole (4 got a suggestion).
 - **Use in Rased:** **suggestion only** («اقتراح آلي: يؤكده المفتش»); nothing is analysed or recorded until the inspector
   confirms the box. Not tested with inspectors.
 - **Size and time:** 68.1 MB of models on first use (v13: 41.4 MB). Per photo, desktop (Apple M5, 1 WASM thread) 1.83 s

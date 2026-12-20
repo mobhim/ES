@@ -25,7 +25,7 @@ test('indicators: four definitions, municipality level today, reliable quarters 
     const b = c.repeat_by_neighbourhood_size.map((x) => x.repeat_within_30_days);
     assert.ok(b[0] < b[1] && b[1] < b[2], cls);
   }
-  assert.match(IND.repeat_caveat_ar, /ليست نسبة فشل إصلاح/);
+  assert.match(IND.repeat_caveat_ar, /بالصدفة وحدها/); assert.match(IND.repeat_caveat_ar, /لا زيادة فوق الصدفة/);   // evidence rebuild 2026-12
 });
 
 test('indicators agree with the closure-time baseline published on the about page', () => {
@@ -73,7 +73,7 @@ test('dashboard: forecasts, recommendations, allocation, indicators with a class
   assert.equal((road.split('id="shInd"')[1].split('</table>')[0].match(/<tr/g) || []).length, 1 + 6 + 1);
   assert.match(road, /aria-pressed="true" data-ind-class="roads"/); assert.match(light, /aria-pressed="true" data-ind-class="lighting"/);
   assert.ok(light.includes(`<td class="sh-n">${IND.classes.lighting.closure.median_days.toLocaleString('en-US')}</td>`));
-  assert.match(road, /ليست نسبة فشل إصلاح/); assert.match(road, /تحتاج سجلات الصيانة/); assert.match(road, /لا تتوفر بيانات بعد/);
+  assert.ok(road.includes(IND.repeat_caveat_ar)); assert.match(road, /تحتاج سجلات الصيانة/); assert.match(road, /لا تتوفر بيانات بعد/);
   assert.match(road, /قياس الأثر قبل وبعد/); assert.match(road, /فرق الفروق/); assert.match(road, /لا يُدَّعى تحسّن/);
   assert.ok(!/الذكاء الاصطناعي/.test(road));
   // «مؤشر تكرار البلاغ بعد الإغلاق»: after-closure share beside each neighbourhood's base rate, never repair verification

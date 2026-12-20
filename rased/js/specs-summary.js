@@ -11,12 +11,14 @@ const pct1 = (x) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`);
 export const HELD_OUT_SHORT_AR = '390 منها تشترك في رقم البلاغ مع صور التدريب، والأرقام على الصور بالاتجاه المحفوظ، والصور القائمة كما يلتقطها الجوال سجّلت أقل على التحقق.';
 
 /** v14: the full held-out test in both orientations, with box precision under 0.70 said plainly. */
-const pct2 = (x) => (x == null ? '—' : `${(x * 100).toFixed(2)}%`);
+/** k of n as a percentage with one decimal (the counts are in the data file, A4). */
+export const kn = (c) => `${((c.k / c.n) * 100).toFixed(1)}%`;
 function v14Line(ev) {
   // owner condition 1a (2026-12-14): the in-browser detector can differ slightly from the evaluated pipeline (E5_PARITY.md)
   const page = ev.page_path?.ar ? ` ${ev.page_path.ar}` : '';
-  const u = ev.full.upright, st = ev.full.stored;
-  return `على صور بلدي المنشورة (اختبار VPP، ${n(ev.test.images)} صورة): يكتشف ${pct2(u.image_recall)} من صور الحفر القائمة و${pct2(st.image_recall)} بالاتجاه المحفوظ (v13: ${pct2(u.v13.image_recall)} و${pct2(st.v13.image_recall)})، ودقة مربعاته ${st.box_precision.toFixed(3)}، أقل من 0.70؛ ${HELD_OUT_V14_AR}${page}`;
+  // engineering review (owner, 2026-12-19, A1): counts, not bare percentages; image level and per pothole kept apart
+  const st = ev.full.stored, uc = ev.full.upright.counts, sc = st.counts;
+  return `على صور بلدي المنشورة (اختبار VPP، ${n(ev.test.images)} صورة): يكتشف وجود حفرة في ${n(uc.image_recall.k)} من ${n(uc.image_recall.n)} صورة حفر قائمة (${kn(uc.image_recall)}) و${n(sc.image_recall.k)} بالاتجاه المحفوظ (${kn(sc.image_recall)})؛ وعلى مستوى الحفرة الواحدة يجد ${n(sc.object_recall.k)} من ${n(sc.object_recall.n)} حفرة (${kn(sc.object_recall)})، ودقة مربعاته ${st.box_precision.toFixed(3)}، أقل من 0.70؛ ${HELD_OUT_V14_AR}${page}`;
 }
 export const HELD_OUT_V14_AR = '390 منها تشترك في رقم البلاغ مع صور التدريب.';
 export const FIELD_NOT_RERUN_AR = 'لم يُعَد الاختبار الميداني على هذا الإصدار بعد.';

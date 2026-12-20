@@ -221,7 +221,7 @@ export function gateMetrics(m, confidence) {
 
 const SEV_RANK = { below: 0, low: 1, medium: 2, high: 3 };
 
-/** PAVER classes a pothole of this mean diameter can have over every depth row (min or max). */
+/** PAVER / ASTM D6433 matrix classes a pothole of this mean diameter can have over every depth row (min or max). */
 function classOverDepth(diameterMm, which) {
   if (!(diameterMm >= POTHOLE.minDiameterMm)) return 'below';
   if (diameterMm > POTHOLE.diameterUpperMm[2]) return which === 'min' ? 'medium' : 'high'; // large-area rule
