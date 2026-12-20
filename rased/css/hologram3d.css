@@ -1,0 +1,154 @@
+/* Hologram demo viewer (rased/hologram-demo/index.html): the hologram on its dark stage and the report sheet.
+   SAHOOD tokens only; a level is never shown by colour alone and never in green. The sheet has a technical-drawing
+   look: thin rules, generous space, nothing decorative. */
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--sh-bg);color:var(--sh-text);font-family:'IBM Plex Sans Arabic','Inter',system-ui,sans-serif;font-size:16px;line-height:1.6}
+body{margin:0 auto;max-width:1180px;padding:16px 16px 48px}
+[hidden]{display:none!important}
+h1,h2,h3,p,dl,dd{margin:0}
+.h3-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border-bottom:1px solid var(--sh-border);padding-bottom:10px}
+.h3-top h1{font-family:'Noto Naskh Arabic','IBM Plex Sans Arabic',serif;font-size:26px;font-weight:600;flex:1 1 auto}
+.h3-brand,.h3-demo{font-size:13px;color:var(--sh-text-secondary)}
+.h3-brand a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
+.h3-demo{border:1px solid var(--sh-border-strong);border-radius:999px;padding:0 10px}
+.h3-modes{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+button{font:inherit;color:var(--sh-text);background:var(--sh-surface);border:1px solid var(--sh-border-strong);border-radius:4px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,#h3Grip:focus-visible{outline:2px solid var(--sh-focus-ring);outline-offset:2px}
+button[disabled]{color:var(--sh-text-muted);border-style:dashed;cursor:not-allowed}
+button[aria-current=true],button[aria-pressed=true]{background:var(--sh-primary);color:var(--sh-on-primary);border-color:var(--sh-primary)}
+.h3-locked{margin-top:6px;font-size:13px;color:var(--sh-text-secondary)}
+.h3-empty{margin:32px 0;padding:28px 12px;text-align:center;border:1px dashed var(--sh-border-strong);border-radius:4px;color:var(--sh-text-secondary)}
+.h3-screens{margin-top:14px}
+.h3-screens button{min-width:120px;font-weight:600}
+.h3-ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.h3-pick{display:flex;align-items:center;gap:8px}
+.h3-pick bdi,.h3-mono{font-family:'IBM Plex Mono',monospace;font-size:14px}
+.h3-group{display:flex}
+.h3-group button{border-radius:0;margin-inline-start:-1px}
+.h3-group button:first-child{border-start-start-radius:4px;border-end-start-radius:4px;margin-inline-start:0}
+.h3-group button:last-child{border-start-end-radius:4px;border-end-end-radius:4px}
+.h3-out{margin-inline-start:auto}
+.h3-note{font-size:13px;color:var(--sh-text-secondary)}
+.h3-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the hologram: the original's deep brown stage; labels and callouts float over the canvas */
+.h3-holo{margin-top:14px;background:#15100C;color:var(--sh-text);border:1px solid var(--sh-border);border-radius:6px;padding:10px;display:grid;gap:10px}
+.h3-holo-main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.h3-holo-box{position:relative;height:clamp(400px,74vh,640px);overflow:hidden;border-radius:4px}
+.h3-holo-box canvas{display:block;width:100%;height:100%;touch-action:none}
+.h3-holo-label{position:absolute;top:10px;right:10px;max-width:calc(100% - 20px);padding:3px 12px;border:1px solid var(--sh-text);border-inline-start-width:5px;background:#15100CD9;font-size:14px;font-weight:600;pointer-events:none}
+.h3-test{padding:1px 9px;border:1px dashed currentColor;font-size:12.5px;font-weight:600;color:var(--sh-text)}
+.h3-holo-test{position:absolute;top:12px;left:10px;background:#15100CD9;pointer-events:none}
+.h3-holo-foot{position:absolute;bottom:8px;right:10px;font-size:12.5px;color:var(--sh-text-secondary);pointer-events:none}
+.h3-holo-id{position:absolute;bottom:8px;left:10px;font-size:12px;color:var(--sh-text-secondary);pointer-events:none}
+.h3-callouts{position:absolute;inset:0;pointer-events:none;direction:rtl}
+.h3-chip{position:absolute;left:0;top:0;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 9px;background:#15100CD9;border:1px solid var(--sh-border-strong);border-radius:4px;font-size:13px;line-height:1.35;white-space:nowrap;will-change:transform,opacity}
+.h3-chip small{font-size:11px;color:var(--sh-text-secondary)}
+.h3-chip b{font-weight:600;font-size:15px}
+.h3-chip .h3-tape{font-size:12px;color:var(--sh-text)}
+.h3-chip[data-co=depth]{translate:-50% calc(-100% - 4px)}
+.h3-chip .h3-band{display:flex;align-items:center;gap:6px;font-size:12.5px;border-top:1px solid var(--sh-border);padding-top:2px;margin-top:2px}
+.h3-chip.h3-tag{flex-direction:row;gap:3px;padding:0 7px;font-size:11.5px;border-radius:999px}
+.h3-holo-side{display:flex;flex-direction:column;gap:6px;background:#1D150F;border:1px solid var(--sh-border);border-radius:4px;padding:10px;min-width:0}
+.h3-holo-side h3{font-size:14px;font-weight:600}
+.h3-holo-side canvas{display:block;width:100%;aspect-ratio:4/2.9}
+.h3-range{font-size:13px;color:var(--sh-text-secondary)}
+.h3-holo-side input[type=range]{width:100%;min-height:44px;margin:0;accent-color:#DFC7A2}
+.h3-holo-read{display:flex;flex-wrap:wrap;gap:6px 22px;padding:0 4px}
+.h3-holo-read div{display:flex;align-items:baseline;gap:6px}
+.h3-holo-read dt{font-size:12.5px;color:var(--sh-text-secondary)}
+.h3-holo-read dd{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:5px}
+.h3-holo .h3-note{padding:0 4px}
+.h3-holo .h3-note:empty{display:none}
+.h3-holo .h3-note a{color:var(--sh-text)}
+.h3-ar-overlay{position:fixed;inset-inline:0;inset-block-end:0;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;background:#15100CD9;color:#F1E8D7;font-size:15px;text-align:center}
+@media (min-width:980px){
+  .h3-holo-main:has(.h3-holo-side:not([hidden])){grid-template-columns:minmax(0,1fr) 330px}
+}
+
+/* the sheet */
+.h3-sheet{margin:14px auto 0;max-width:888px;background:var(--sh-surface);border:1px solid var(--sh-text);padding:22px 24px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px 20px}
+.h3-sheet h2{font-family:'Noto Naskh Arabic','IBM Plex Sans Arabic',serif;font-size:22px;font-weight:600}
+.h3-sheet h3{font-size:14px;font-weight:600}
+.h3-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;border-bottom:1px solid var(--sh-border);padding-bottom:10px}
+.h3-label{padding:4px 12px;border:1px solid var(--sh-text);border-inline-start-width:5px;font-size:14px;font-weight:600}
+.h3-plan,.h3-sec,.h3-three,.h3-data{display:flex;flex-direction:column;gap:6px;min-width:0}
+.h3-plan-box{position:relative}
+.h3-plan-box canvas,.h3-sec canvas{display:block;width:100%;aspect-ratio:4/2.9}
+#h3Grip{position:absolute;inset-inline:0;height:44px;cursor:ns-resize;touch-action:none}
+.h3-three{border-top:1px solid var(--sh-border);padding-top:12px}
+.h3-three-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.h3-three-box{position:relative;flex:1 1 auto;min-height:300px;height:clamp(300px,74vw,400px)}
+.h3-three-box #h3Viewer,.h3-three-box #h3Photo{position:absolute;inset:0;width:100%;height:100%}
+.h3-three-box #h3Viewer canvas{display:block;width:100%;height:100%;touch-action:none}
+/* a still of the 3D drawing, shown on paper only (a live WebGL canvas does not print reliably) */
+#h3Still{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.h3-three-head #h3Scale{display:block;width:230px;height:34px;margin-inline-start:auto}
+.h3-no3d{border-top:1px solid var(--sh-border);padding-top:12px}
+.h3-data{border-top:1px solid var(--sh-border);padding-top:12px}
+.h3-table{display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px}
+.h3-table div{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:baseline;gap:8px;border-bottom:1px solid var(--sh-border);padding:5px 0;min-height:34px}
+.h3-table dt{font-size:13px;color:var(--sh-text-secondary)}
+.h3-table dd{font-size:15px;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.h3-table dd.h3-meta{font-weight:400;font-size:13.5px}
+.h3-table dd small{flex-basis:100%;font-size:12px;font-weight:400;color:var(--sh-text-secondary)}
+.h3-none{color:var(--sh-text-secondary);font-weight:400!important}
+.h3-shape{--c:var(--sh-text);display:inline-block;width:12px;height:12px;flex:none}
+.h3-ring{border:2px solid var(--c);border-radius:50%}
+.h3-dot{background:var(--c);border-radius:50%}
+.h3-triangle{background:var(--c);clip-path:polygon(50% 4%,100% 96%,0 96%)}
+.h3-block{border-top:1px solid var(--sh-text);padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px 20px;align-items:start}
+.h3-logo{display:block;width:150px;height:auto}
+.h3-ids{display:grid;gap:4px}
+.h3-ids dt{font-size:12px;color:var(--sh-text-secondary)}
+.h3-ids dd{font-size:14px;font-weight:600}
+.h3-ids dd.h3-none{font-size:12px}
+.h3-info{font-size:12.5px;color:var(--sh-text-secondary)}
+.h3-info p{margin:0 0 4px}
+.h3-info a{color:var(--sh-link)}
+
+/* desktop: plan and section side by side, the 3D drawing below, A4 proportions */
+@media (min-width:720px){
+  .h3-sheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(340px,1fr) auto auto;aspect-ratio:210/297}
+  .h3-sheet.h3-flat{grid-template-rows:none;aspect-ratio:auto}
+  .h3-head,.h3-three,.h3-no3d,.h3-data,.h3-block{grid-column:1/-1}
+  .h3-three-box{height:auto}
+  .h3-table{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:column;grid-template-rows:repeat(5,auto)}
+  .h3-block{grid-template-columns:auto minmax(150px,auto) minmax(0,1fr)}
+  .h3-ids,.h3-info{border-inline-start:1px solid var(--sh-border);padding-inline-start:20px}
+}
+@media (max-width:719px){
+  body{padding:12px 12px 40px}
+  .h3-holo{padding:6px}
+  .h3-holo-box{height:clamp(360px,56vh,480px)}
+  .h3-holo-foot{left:10px;text-align:right}
+  .h3-holo-test{top:68px;left:auto;right:10px;font-size:11.5px}
+  .h3-holo-id{bottom:auto;left:auto;top:46px;right:10px}   /* under the label: the foot note needs the whole width */
+  .h3-holo-label{font-size:12.5px;padding:2px 9px}
+  .h3-chip{font-size:11.5px;padding:2px 6px}
+  .h3-chip b{font-size:13px}
+  .h3-chip small{font-size:10.5px}
+  .h3-chip .h3-band{font-size:11.5px}
+  .h3-top h1{font-size:22px}
+  .h3-sheet{padding:16px 14px 14px}
+  .h3-out{margin-inline-start:0}
+}
+
+/* print and PDF: the sheet alone on one A4 page */
+@media print{
+  @page{size:A4 portrait;margin:8mm}
+  html{background:#fff}
+  body{max-width:none;padding:0}
+  .h3-top,.h3-modes,.h3-locked,.h3-ctl,.h3-screens,.h3-holo,#h3Grip{display:none!important}
+  /* the sheet at its desktop size (888 px wide, A4 proportions), scaled to fit the page's 194 mm */
+  .h3-sheet{margin:0;width:888px;zoom:.82;border-width:1px;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(300px,1fr) auto auto;aspect-ratio:210/297;padding:22px 24px 18px}
+  .h3-sheet.h3-flat{grid-template-rows:none;aspect-ratio:auto}
+  #h3Viewer{display:none!important}
+  #h3Still{display:block}
+  #h3Photo{object-fit:contain}
+  .h3-head,.h3-three,.h3-no3d,.h3-data,.h3-block{grid-column:1/-1}
+  .h3-three-box{height:auto}
+  .h3-table{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:column;grid-template-rows:repeat(5,auto)}
+  .h3-block{grid-template-columns:auto minmax(150px,auto) minmax(0,1fr)}
+  .h3-ids,.h3-info{border-inline-start:1px solid var(--sh-border);padding-inline-start:20px}
+}

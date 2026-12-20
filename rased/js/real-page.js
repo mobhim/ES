@@ -1055,7 +1055,7 @@ export const SOURCES = [
  *  about page's word budget holds. */
 export const CREDITS = {
   data: [
-    'خريطة الأساس وشبكة الطرق وحدود الأحياء: © <a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">مساهمو OpenStreetMap</a>، رخصة <a class="more" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.',
+    'خريطة الأساس وشبكة الطرق وحدود الأحياء: © <a class="more" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">مساهمو OpenStreetMap</a>، رخصة <a class="more" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. والملفات المنشورة المشتقة منها (segments.js وmap-layer.json وhoods-940.json وغيرها) متاحة بالرخصة نفسها: <a class="more" href="data/LICENSE-ODbL.txt" target="_blank" rel="noopener">إشعار ODbL</a>.',
     'بلاغات 940 وتصاريح الحفريات: أمانة الأحساء، <a class="more" href="' + ODURL + '" target="_blank" rel="noopener">المنصة الوطنية للبيانات المفتوحة</a>؛ ' + OD_LICENCE_AR + ' من الوزارة أو الأمانة.',
     'الحرارة في اختبار الحر: ERA5-Land (Copernicus Climate Change Service، CC BY 4.0؛ Muñoz Sabater 2019، doi:10.24381/cds.e2161bac). Contains modified Copernicus Climate Change Service information [2026]. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.',
     'المطر اليومي: <a class="more" href="https://www.chc.ucsb.edu/data/chirps3" target="_blank" rel="noopener">CHIRPS v3</a> (Climate Hazards Center, UC Santa Barbara)، CC BY 4.0.',

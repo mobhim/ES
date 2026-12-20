@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- The 3D page «ثلاثي الأبعاد»: one pothole in 3D (the default view) and as a report sheet, linked (same pack, same
+     section A–A, same values). Public since 2026-12-15 (owner): linked from Rased's tabs (view.html), cached by ../../sw.js,
+     data in ./hologram-data/ (ES-rased scripts/hologram/export_site.py: VPP outlines, CC BY 4.0, and the owner's own
+     scans as geometry and measurements only; never Rui Fan, RSRD or PothRGBD). -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-FY02driTN7AVYmlwG2dfomF5ZapD4+/O6I7GPKhcXLk='; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>ثلاثي الأبعاد · مجسّم الحفرة · صاهود</title>
+<link rel="stylesheet" href="../../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../brand/sahood-tokens.min.css">
+<link rel="stylesheet" href="../css/hologram3d.css">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
+<script type="module" src="../js/hologram3d.js"></script>
+</head>
+<body>
+<header class="h3-top">
+  <p class="h3-brand"><a href="../../#rased">صاهود · راصد</a></p>
+  <h1>مجسّم الحفرة</h1>
+  <p class="h3-demo">عرض تجريبي</p>
+</header>
+<main>
+  <nav class="h3-modes" id="h3Modes" aria-label="نوع العرض"></nav>
+  <p class="h3-locked" id="h3Locked" hidden></p>
+  <p class="h3-empty" id="h3Empty" hidden>لا تتوفر بيانات بعد</p>
+  <div id="h3Stage" hidden>
+    <div class="h3-group h3-screens" id="h3Screens" role="group" aria-label="طريقة العرض">
+      <button type="button" data-screen="holo" aria-pressed="true">ثلاثي الأبعاد</button>
+      <button type="button" data-screen="sheet" aria-pressed="false">ورقة تقرير</button>
+    </div>
+    <div class="h3-ctl" aria-label="أدوات العرض">
+      <div class="h3-pick">
+        <button type="button" id="h3Prev">السابق</button>
+        <span id="h3Count"></span>
+        <button type="button" id="h3Next">التالي</button>
+      </div>
+      <div class="h3-group" id="h3When" role="group" aria-label="قبل الترقيع وبعده">
+        <button type="button" data-when="before" aria-pressed="true">قبل</button>
+        <button type="button" data-when="after" aria-pressed="false">بعد</button>
+      </div>
+      <div class="h3-group" id="h3Views" role="group" aria-label="الرسم الثالث">
+        <button type="button" data-view="solid" aria-pressed="true">مجسّم</button>
+        <button type="button" data-view="lines" aria-pressed="false">سطح</button>
+        <button type="button" data-view="photo" aria-pressed="false">صورة</button>
+      </div>
+      <button type="button" id="h3Blade" aria-pressed="false" aria-controls="h3HoloSide">مقطع <bdi dir="ltr">A–A</bdi></button>
+      <button type="button" id="h3Reset">إعادة الزاوية</button>
+      <button type="button" id="h3Ar" hidden>واقع معزّز</button>
+      <div class="h3-group h3-out" role="group" aria-label="تصدير الورقة">
+        <button type="button" id="h3Png">تنزيل PNG</button>
+        <button type="button" id="h3Print">طباعة / PDF</button>
+      </div>
+    </div>
+    <section class="h3-holo" id="h3Holo" data-theme="dark" aria-label="الحفرة ثلاثية الأبعاد">
+      <div class="h3-holo-main">
+        <div class="h3-holo-box" id="h3HoloBox">
+          <p class="h3-holo-label" id="h3HoloLabel" role="status"></p>
+          <p class="h3-test h3-holo-test" id="h3HoloTest" hidden></p>
+          <div class="h3-callouts" id="h3Callouts" aria-hidden="true"></div>
+          <p class="h3-holo-foot" id="h3HoloFoot"></p>
+          <bdi class="h3-holo-id h3-mono" dir="ltr" id="h3HoloId"></bdi>
+        </div>
+        <aside class="h3-holo-side" id="h3HoloSide" aria-label="مقطع A–A عند الشفرة" hidden>
+          <h3>مقطع <bdi dir="ltr">A–A</bdi></h3>
+          <canvas id="h3HoloProfile" role="img" aria-label="مقطع عرضي للحفرة عند شفرة A–A" aria-describedby="h3HoloProfileNote"></canvas>
+          <p class="h3-sr" id="h3HoloProfileNote" role="status"></p>
+          <label class="h3-range" for="h3BladeAt">موضع المقطع</label>
+          <input type="range" id="h3BladeAt" min="0" max="100" step="1" value="50">
+        </aside>
+      </div>
+      <dl class="h3-holo-read" id="h3HoloRead" aria-label="القراءات"></dl>
+      <p class="h3-note" id="h3HoloNote"></p>
+      <p class="h3-note" id="h3HoloInfo"></p>
+      <div class="h3-ar-overlay" id="h3ArOverlay" hidden>
+        <p>وجّه الكاميرا إلى الأرض، ثم انقر لوضع المجسّم بحجمه الحقيقي.</p>
+        <button type="button" id="h3ArEnd">إنهاء</button>
+      </div>
+    </section>
+    <article class="h3-sheet" id="h3Sheet" aria-label="ورقة تقرير الحفرة" hidden>
+      <header class="h3-head">
+        <h2>ورقة تقرير حفرة</h2>
+        <p class="h3-label" id="h3Label" role="status"></p>
+        <p class="h3-test" id="h3SheetTest" hidden></p>
+      </header>
+      <section class="h3-plan" aria-label="مسقط أفقي">
+        <h3>مسقط أفقي</h3>
+        <div class="h3-plan-box">
+          <canvas id="h3Plan" role="img" aria-label="مسقط أفقي للحفرة: حدودها، طولها وعرضها، وخط المقطع A–A"></canvas>
+          <div id="h3Grip" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-label="موضع خط المقطع A–A: اسحبه أو استخدم الأسهم"></div>
+        </div>
+      </section>
+      <section class="h3-sec" aria-label="مقطع A–A">
+        <h3>مقطع <bdi dir="ltr">A–A</bdi></h3>
+        <canvas id="h3Section" role="img" aria-label="مقطع عرضي للحفرة عند الخط A–A" aria-describedby="h3SecNote"></canvas>
+        <p class="h3-sr" id="h3SecNote" role="status"></p>
+      </section>
+      <section class="h3-three" id="h3Three" aria-labelledby="h3ThreeTitle">
+        <div class="h3-three-head">
+          <h3 id="h3ThreeTitle">منظور ثلاثي الأبعاد</h3>
+          <p class="h3-note" id="h3ThreeNote"></p>
+          <canvas id="h3Scale" role="img" aria-label="مقياس تدرّج العمق: الأغمق أعمق"></canvas>
+        </div>
+        <div class="h3-three-box">
+          <div id="h3Viewer"></div>
+          <canvas id="h3Still" aria-hidden="true"></canvas>
+          <canvas id="h3Photo" role="img" aria-label="الصورة الأصلية وحدود الحفرة فوقها" hidden></canvas>
+        </div>
+      </section>
+      <p class="h3-note h3-no3d" id="h3No3d" hidden></p>
+      <section class="h3-data" aria-label="البيانات">
+        <h3>البيانات</h3>
+        <dl class="h3-table" id="h3Table"></dl>
+        <p class="h3-note" id="h3TableNote"></p>
+      </section>
+      <footer class="h3-block">
+        <img id="h3Logo" class="h3-logo" src="../../brand/assets/logo-secondary-light.png" width="458" height="194" alt="صاهود SAHOOD">
+        <dl class="h3-ids">
+          <div><dt>المعرّف</dt><dd><bdi dir="ltr" class="h3-mono" id="h3Id"></bdi></dd></div>
+          <div><dt>نوع العرض</dt><dd id="h3BlockMode"></dd></div>
+          <div><dd class="h3-none">عرض تجريبي</dd></div>
+        </dl>
+        <div class="h3-info" id="h3Info"></div>
+      </footer>
+    </article>
+  </div>
+</main>
+</body>
+</html>

@@ -629,7 +629,7 @@ function printReport(a, st, rw, box = $('#twPrint')) {
     sec('الطقس ونافذة الإصلاح', el('p', { text: rw.available ? rw.rain_ar : rw.missing_ar }), ev(`${D.index.climate.source}، ${D.index.climate.period.join(' – ')}`)),
     sec('اعتماد المهندس', el('div', { class: 'sign' },
       ...['الاسم', 'رقم الهيئة السعودية للمهندسين', 'القرار (اعتماد / تعديل / رفض)', 'التاريخ', 'التوقيع'].map((t) => el('p', {}, el('span', { text: t }), el('span', { class: 'line' }))))),
-    el('footer', { text: 'بيانات حقيقية فقط؛ ما لا تتوفر له بيانات مذكور كذلك. © OpenStreetMap contributors (ODbL).' }));
+    el('footer', { text: 'بيانات حقيقية فقط؛ ما لا تتوفر له بيانات مذكور كذلك. © OpenStreetMap contributors (ODbL). الارتفاعات: Copernicus DEM GLO-90، © DLR e.V. 2010-2014 و© Airbus Defence and Space GmbH 2014-2018، برنامج كوبرنيكوس (الاتحاد الأوروبي وESA).' }));
   document.documentElement.classList.add('twin-printing');
   const done = () => { document.documentElement.classList.remove('twin-printing'); removeEventListener('afterprint', done); };
   addEventListener('afterprint', done);
