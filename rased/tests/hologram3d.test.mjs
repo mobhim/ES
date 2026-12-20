@@ -688,7 +688,7 @@ test('severity of a measured pothole: only the site\'s PAVER / ASTM D6433 functi
     assert.equal(tableRows(p).find((r) => r.key === 'band').value, 'الخطورة غير قابلة للحساب');
   }
   assert.equal(SEVERITY_LABEL_AR, 'الخطورة (PAVER)');
-  assert.match(SEVERITY_SOURCE_AR, /PAVER.*ASTM D6433.*أقصى العمق ومتوسط القطر/);
+  assert.equal(SEVERITY_SOURCE_AR, 'الخطورة وفق مصفوفة العمق × القطر (PAVER / ASTM D6433)، بأقصى العمق ومتوسط القطر؛ قيمها من دليل PAVER العام.', 'the site\'s own rule name (rules.js SEVERITY_NAME_AR)');
   assert.deepEqual(Object.values(SEVERITY_MARKS).map((m) => m.shape), ['ring', 'ring', 'dot', 'triangle']);
   // no EXPRO left on the 3D page's files
   for (const f of ['js/hologram3d-core.js', 'js/hologram3d-draw.js', 'js/hologram3d-stage.js', 'js/hologram3d.js', 'hologram-demo/index.html']) assert.doesNotMatch(read(f), /EXPRO|فئة EXPRO/, f);

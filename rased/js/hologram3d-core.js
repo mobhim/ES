@@ -20,7 +20,7 @@
 // RSRD and PothRGBD packs never ship.
 
 import { scanSeverity } from './plausibility.js';
-import { POTHOLE, SEVERITY_AR } from './rules.js';
+import { POTHOLE, SEVERITY_AR, SEVERITY_NAME_AR } from './rules.js';
 
 export const MODES = Object.freeze({
   illustrative: { ar: 'توضيحي', label: 'تمثيل توضيحي، ليس قياسًا', numbers: false, bands: false },
@@ -99,12 +99,13 @@ export const BANDS = Object.freeze([
 export const BAND_EDGES_MM = Object.freeze([...POTHOLE.depthUpperMm.filter(Number.isFinite)]);
 
 // A measured pothole's severity (owner, 2026-12-19): only the site's own function, plausibility.js scanSeverity
-// (rules.js PAVER table, the provisional source for ASTM D6433), from max depth × mean diameter, with no threshold of
+// (rules.js: the ASTM D6433 pothole matrix, values from the PAVER manual), max depth × mean diameter, with no threshold of
 // this viewer's own. A field scan gives it the scan's own numbers (pack.scan, the record's); another measured pack its
 // max depth, length, width and area as one value. Without a diameter: «الخطورة غير قابلة للحساب».
 export const SEVERITY_LABEL_AR = 'الخطورة (PAVER)';
 export const SEVERITY_NONE_AR = 'الخطورة غير قابلة للحساب';
-export const SEVERITY_SOURCE_AR = 'الخطورة من جدول PAVER (المصدر المؤقت لمعيار ASTM D6433) بأقصى العمق ومتوسط القطر.';
+// the rule's name as the rest of the site writes it (rules.js SEVERITY_NAME_AR, main since 2026-12-19)
+export const SEVERITY_SOURCE_AR = `الخطورة وفق ${SEVERITY_NAME_AR}، بأقصى العمق ومتوسط القطر؛ قيمها من دليل PAVER العام.`;
 // the guide's marks, by severity: the shape goes with the words, never the colour alone
 export const SEVERITY_MARKS = Object.freeze({
   below: { key: 'below', color: '#8B8070', shape: 'ring' }, low: { key: 'low', color: '#8B8070', shape: 'ring' },
