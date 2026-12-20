@@ -1,4 +1,5 @@
-// The 3D page «ثلاثي الأبعاد» (rased/hologram-demo/index.html; linked from Rased's tabs in view.html since 2026-12-15).
+// The standalone 3D page (rased/hologram-demo/index.html; public since 2026-12-15). Since 2026-12-20 Rased's «ثلاثي الأبعاد»
+// tab shows the owner's real scans inside the section (js/scanmesh.js) and no longer links here; this URL keeps working.
 // Two linked views of one pothole, on the same pack, the same section A–A and the same values:
 //   «ثلاثي الأبعاد» (opens first) the hologram on its dark stage (hologram3d-stage.js): build-in, idle rotation, floating
 //                             callouts, the section blade with its live profile, the morph to the patched surface;

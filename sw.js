@@ -9,7 +9,7 @@
 //   rased/models/                                     not cached here: rased/js/model-loader.js keeps
 //                                                      SHA-256-verified model files in its own cache;
 //   rased/api/, rased/demo_local/                     never cached.
-const VERSION = 'sahood-rased-2026-12-15-d26';
+const VERSION = 'sahood-rased-2026-12-20-d27';
 const SHELL = `sahood-shell-${VERSION}`, PINNED = 'sahood-pinned-v1';
 
 const R = (p) => `rased/${p}`;
@@ -25,7 +25,7 @@ const SHELL_FILES = [
     'outbox', 'privacy', 'report', 'rules', 'scale', 'timeline', 'viewer3d', 'closeout', 'closeout-view',
     'model-files', 'model-loader', 'model-runtime', 'model-worker', 'runtime-core', 'surface', 'recalc', 'rectify', 'twin', 'twin-engine', 'twin-map', 'twin-map-core', 'real-page',
     'audit', 'report-pdf', 'causes', 'case-record', 'verify', 'verify-view', 'dispatch', 'reference-scale', 'reference-view', 'segment-history', 'detector-eval-view', 'detector-post', 'device-privacy', 'scan3d', 'specs-summary', 'timing-core', 'timing-view',
-    'hologram3d', 'hologram3d-core', 'hologram3d-draw', 'hologram3d-stage', 'hologram3d-view', 'plausibility', 'suggestion'].map((m) => R(`js/${m}.js`)),
+    'hologram3d', 'hologram3d-core', 'hologram3d-draw', 'hologram3d-stage', 'hologram3d-view', 'plausibility', 'scanmesh', 'scanmesh-core', 'suggestion'].map((m) => R(`js/${m}.js`)),
   R('css/twin.css'), R('css/twin-map.css'), R('css/real-page.css'), R('css/timing.css'), R('twin/v1/index.json'), R('twin/v1/config.json'),
   R('img/home-map.jpg'), 'data/real/forecast-940.json', 'data/real/causes-940.json', 'data/real/central-db.json', 'data/real/alerts-940.json', 'data/real/forecast-why-940.json', 'data/real/indicators-940.json', R('data/detector-eval.json'), R('data/detector-eval-v14.json'), R('data/field-check.json'),
   // The VPP examples' manifest; their thumbnails and photos are cached when first opened.

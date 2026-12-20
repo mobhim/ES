@@ -18,9 +18,10 @@ test('no H1 in the Rased section: the seven step / view headings are H2 with the
 });
 
 test('sub-tabs: same order, labels and links', () => {
-  const tabs = [...view.matchAll(/<a class="toplink" href="#rased" data-sub="([a-z]*)"(?: aria-current="page")?>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
-  // «التوأم الرقمي» renamed «سجل الطرق» (board review C13, owner 2026-12-11)
-  assert.deepEqual(tabs, [['', 'الفحص'], ['map', 'الخريطة'], ['closeout', 'إغلاق بلاغ'], ['twin', 'سجل الطرق'], ['specs', 'المواصفات']]);
+  const tabs = [...view.matchAll(/<a class="toplink" href="#rased" data-sub="([a-z0-9]*)"(?: aria-current="page")?>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
+  // «التوأم الرقمي» renamed «سجل الطرق» (board review C13, owner 2026-12-11); «ثلاثي الأبعاد» a sub-view of its own (owner, 2026-12-20)
+  assert.deepEqual(tabs, [['', 'الفحص'], ['map', 'الخريطة'], ['closeout', 'إغلاق بلاغ'], ['twin', 'سجل الطرق'], ['specs', 'المواصفات'], ['3d', 'ثلاثي الأبعاد']]);
+  assert.equal((view.split('</nav>')[0].match(/<a /g) || []).length, 6, 'six tabs, every one a sub-view of the section');
 });
 
 test('sub-tabs: one row that scrolls, 44px targets, a distinct current tab', () => {

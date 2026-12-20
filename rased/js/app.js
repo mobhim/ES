@@ -1677,7 +1677,7 @@ function init() {
     agentApi.clearCode();
     showError('#agentErr', 'سُجّل الخروج: حُذف رمز الوصول من هذا الجهاز، وسيُطلب عند استعمال الوكيل مرة أخرى.');
   });
-  // Sub-views (map, close-out, specs) switch inside the section: the URL hash belongs to the
+  // Sub-views (map, close-out, specs, twin, 3D) switch inside the section: the URL hash belongs to the
   // SAHOOD page's router (#rased). A report card opens from ?card=<id> or from a map pin.
   document.querySelectorAll('[data-sub]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goSub(a.dataset.sub); }));
   addEventListener('rased:card', (e) => openCard(cleanId(e.detail)));
@@ -1730,30 +1730,33 @@ async function openCard(id) {
 }
 
 const cleanId = (s) => String(s || '').replace(/[^\w-]/g, '').slice(0, 64);
-let sub = ''; // '' (the inspection), 'map', 'closeout', 'specs'
+let sub = ''; // '' (the inspection), 'map', 'closeout', 'specs', 'twin', '3d'
 
 let twinOpts = {};
 function goSub(s, opts = {}) {
-  sub = ['map', 'closeout', 'specs', 'twin'].includes(s) ? s : '';
+  sub = ['map', 'closeout', 'specs', 'twin', '3d'].includes(s) ? s : '';
   twinOpts = opts;
   route();
   if (sub === 'specs') $('#specs').scrollIntoView({ block: 'start' });
 }
 
 function route() {
-  const view = sub === 'map' ? 'mapView' : sub === 'closeout' ? 'closeoutView' : sub === 'twin' ? 'twinView' : null;
+  const view = sub === 'map' ? 'mapView' : sub === 'closeout' ? 'closeoutView' : sub === 'twin' ? 'twinView' : sub === '3d' ? 'scan3dView' : null;
   $('#main').hidden = !!view;
   document.querySelector('.stepnav').hidden = !!view;
   $('#mapView').hidden = view !== 'mapView';
   $('#closeoutView').hidden = view !== 'closeoutView';
   $('#twinView').hidden = view !== 'twinView';
+  $('#scan3dView').hidden = view !== 'scan3dView';
   // The specs block belongs to the inspection view; the twin has its own sources section.
-  $('#specs').hidden = view === 'twinView';
+  $('#specs').hidden = view === 'twinView' || view === 'scan3dView';
   if (view === 'twinView') import('./twin.js').then((m) => m.openTwin(twinOpts)).then(() => $('#h-twin').focus({ preventScroll: true }));
   document.querySelectorAll('.toplink').forEach((a) => {
     if (a.dataset.sub === sub) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (view === 'mapView') import('./mapview.js').then((m) => m.openMap()).then(() => $('#h-map').focus({ preventScroll: true }));
+  // «ثلاثي الأبعاد» (owner, 2026-12-20): the owner's real scans in the section itself, not a page of their own
+  if (view === 'scan3dView') import('./scanmesh.js').then((m) => { const p = m.openScans($('#scan3dView')); $('#h-scan3d').focus({ preventScroll: true }); return p; });
   if (view === 'closeoutView') import('./closeout-view.js').then((m) => m.openCloseout()).then(() => $('#h-closeout').focus({ preventScroll: true }));
   if (view) window.scrollTo({ top: 0 });
 }
