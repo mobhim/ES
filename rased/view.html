@@ -6,7 +6,7 @@
   <a class="toplink" href="#rased" data-sub="closeout">إغلاق بلاغ</a>
   <a class="toplink" href="#rased" data-sub="twin">سجل الطرق</a>
   <a class="toplink" href="#rased" data-sub="specs">المواصفات</a>
-  <a class="toplink" href="rased/hologram-demo/">ثلاثي الأبعاد</a>
+  <a class="toplink" href="#rased" data-sub="3d">ثلاثي الأبعاد</a>
 </nav>
 
 <p class="demo-flag" id="demoFlag" hidden>
@@ -457,6 +457,26 @@
   <div class="tw-sec" id="twSources"></div>
   <div class="row"><a class="btn ghost" href="#rased" data-sub="">رجوع إلى الفحص</a></div>
   <div class="tw-print" id="twPrint" aria-hidden="true"></div>
+</section>
+
+<!-- «ثلاثي الأبعاد» (owner, 2026-12-20): the owner's real LiDAR scans, shown here in the section (js/scanmesh.js). -->
+<section class="rview s3" id="scan3dView" aria-labelledby="h-scan3d" hidden>
+  <h2 class="h2" id="h-scan3d" tabindex="-1">الحفرة كما مُسحت</h2>
+  <p class="s3-label" id="s3Label" role="status">قياس حقيقي — مسح ميداني، الأحساء</p>
+  <div class="seg s3-pick" id="s3Pick" role="group" aria-label="اختر المسح"></div>
+  <div class="s3-grid">
+    <div class="s3-box" id="s3Box">
+      <p class="s3-status" id="s3Status" role="status"></p>
+      <button type="button" class="btn small s3-reset" id="s3Reset">إعادة الزاوية</button>
+    </div>
+    <div class="s3-side">
+      <dl class="s3-read" id="s3Read" aria-label="القراءات"></dl>
+      <div class="s3-legend" id="s3Legend" aria-hidden="true"><span>سطح الطريق</span><i></i><span>أعمق · <bdi data-deep></bdi></span></div>
+    </div>
+  </div>
+  <p class="s3-hint" id="s3Hint"></p>
+  <p class="s3-nogl" id="s3NoGl" hidden></p>
+  <div class="s3-notes" id="s3Notes"></div>
 </section>
 
 <section class="specs" id="specs" aria-labelledby="h-specs">

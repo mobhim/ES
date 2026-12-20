@@ -598,12 +598,15 @@ const DENY = /\bfan\b|fan_dataset|ruirangerfan|stereo[_ ]pothole|ozgunalp|\brsrd
 const texts = (o) => (o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => (k.endsWith('_b64') ? [k] : [k, ...texts(v)])) : typeof o === 'string' ? [o] : []);
 const shipped = () => {
   const index = JSON.parse(readFileSync(new URL('index.json', DATA), 'utf8'));
-  const files = readdirSync(DATA, { recursive: true }).map(String).filter((f) => f.endsWith('.json') && f !== 'index.json').sort();
+  // the scans' own meshes (mesh/, owner 2026-12-20) are not packs: rased/tests/scanmesh.test.mjs checks them
+  const files = readdirSync(DATA, { recursive: true }).map(String).filter((f) => f.endsWith('.json') && f !== 'index.json' && !f.startsWith('mesh/')).sort();
   return { index, files, packs: files.map((f) => JSON.parse(readFileSync(new URL(f, DATA), 'utf8'))) };
 };
 
-test('the public 3D page: «ثلاثي الأبعاد» in Rased\'s tabs, cached by the service worker, every «هولوقرام» label renamed', () => {
-  assert.match(read('view.html'), /<a class="toplink" href="rased\/hologram-demo\/">ثلاثي الأبعاد<\/a>\n<\/nav>/, 'the last Rased tab, a plain link');
+test('the 3D page: «ثلاثي الأبعاد» is Rased\'s own sub-view now (no link out), the old page still served and cached, every «هولوقرام» label renamed', () => {
+  // owner, 2026-12-20: the tab shows the scans inside the section (js/scanmesh.js); the old URL keeps working, unlinked
+  assert.match(read('view.html'), /<a class="toplink" href="#rased" data-sub="3d">ثلاثي الأبعاد<\/a>\n<\/nav>/, 'the last Rased tab, a sub-view');
+  assert.doesNotMatch(read('view.html'), /href="[^"]*hologram-demo/, 'the section no longer links to the standalone page');
   const sw = read('sw.js', ES);
   for (const f of ["R('hologram-demo/index.html')", "R('css/hologram3d.css')", "R('hologram-demo/hologram-data/index.json')"]) assert.ok(sw.includes(f), f);
   for (const m of ['hologram3d', 'hologram3d-core', 'hologram3d-draw', 'hologram3d-stage', 'hologram3d-view']) assert.ok(sw.includes(`'${m}'`), m);

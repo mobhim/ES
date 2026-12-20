@@ -477,3 +477,32 @@
 #v-rased .rv-fold > summary:focus-visible, #v-rased .rv-next a:focus-visible{outline: 2px solid var(--beige); outline-offset: 2px;}
 #v-rased .rv-fold > :not(summary):first-of-type{margin-top: var(--s1);}
 #v-rased .rv-next{max-width: 760px; margin: var(--s4) auto 0; padding: 0 var(--s2);}
+
+/* «ثلاثي الأبعاد» (js/scanmesh.js; owner, 2026-12-20): the owner's real scans, phone first. */
+#v-rased .s3{max-width: 1120px; margin: 0 auto; padding: var(--s3) var(--s2) var(--s5);}
+#v-rased .s3-label{display: inline-block; margin: 0 0 var(--s2); padding: 4px var(--s1); border: 1px solid var(--beige); border-radius: var(--r); color: var(--text); font-weight: 600; font-size: 15px;}
+#v-rased .s3-pick{display: flex; width: 100%; max-width: 420px; margin-bottom: var(--s2);}
+#v-rased .s3-pick button{flex: 1; min-height: 44px;}
+#v-rased .s3-grid{display: grid; gap: var(--s2);}
+@media (min-width: 860px){#v-rased .s3-grid{grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); align-items: start;}}
+#v-rased .s3-box{position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 70vh; background: #1D150F; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;}
+#v-rased .s3-canvas{display: block; width: 100%; height: 100%; touch-action: none;}
+#v-rased .s3-status{position: absolute; inset-inline-start: var(--s2); top: var(--s2); margin: 0; color: #BDB1A6; font-size: 14px; pointer-events: none;}
+#v-rased .s3-status:empty{display: none;}
+#v-rased .btn.s3-reset{position: absolute; inset-inline-end: var(--s1); top: var(--s1); min-height: 44px; color: #F1E8D7; background: rgba(29, 21, 15, .82); border-color: #524032;}
+#v-rased .btn.s3-reset:hover{border-color: #DFC7A2;}
+#v-rased .s3-read{display: grid; gap: 0; margin: 0; border-top: 1px solid var(--line);}
+#v-rased .s3-row{display: flex; justify-content: space-between; gap: var(--s2); padding: 10px 0; border-bottom: 1px solid var(--line);}
+#v-rased .s3-row dt{color: var(--text-2); font-size: 14px;}
+#v-rased .s3-row dd{margin: 0; text-align: end; font-weight: 600; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;}
+#v-rased .s3-row[data-key=severity] dd{flex-direction: row; align-items: center; gap: var(--s1);}
+#v-rased .s3-row dd small{font-weight: 400; color: var(--text-2); font-size: 13px;}
+#v-rased .s3-mono{font-family: var(--mono); direction: ltr;}
+#v-rased .s3-mark{display: inline-block; width: 12px; height: 12px; flex: none;}
+#v-rased .s3-ring{border: 2px solid currentColor; border-radius: 50%;}
+#v-rased .s3-dot{background: currentColor; border-radius: 50%;}
+#v-rased .s3-triangle{background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%);}
+#v-rased .s3-legend{display: flex; align-items: center; gap: var(--s1); margin-top: var(--s2); color: var(--text-2); font-size: 13px;}
+#v-rased .s3-legend i{flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(to left, #E9DDC5, #DFC7A2 29%, #6F4E33);}
+#v-rased .s3-hint, #v-rased .s3-nogl{color: var(--text-2); font-size: 14px; margin: var(--s1) 0 0;}
+#v-rased .s3-notes p{color: var(--text-2); font-size: 13px; line-height: 1.7; margin: var(--s1) 0 0; max-width: var(--measure);}
